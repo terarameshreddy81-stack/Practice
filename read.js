@@ -223,6 +223,10 @@ else{
 /* ---------- live recording: on an ordinary website (not inside claude.ai) the page may use the microphone ---------- */
 const LIVE=!!(window.self===window.top&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let LREC=null;
+function level(stream){ // how loud the microphone is, to show the student it hears them
+ const o={now:0,max:0,get ok(){return!!(o.ac&&o.ac.state==="running")},close(){}};try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return o;const ac=new AC();o.ac=ac;const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+ const buf=new Float32Array(an.fftSize),iv=setInterval(()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;o.now=Math.sqrt(s/buf.length);o.max=Math.max(o.max,o.now)},100);
+ o.close=()=>{clearInterval(iv);try{ac.close()}catch(e){}};if(ac.state==="suspended"&&ac.resume)ac.resume().catch(()=>{})}catch(e){}return o}
 if(LIVE){
  const lb=document.createElement("button");lb.type="button";lb.className="btn";lb.id="rdLive";lb.textContent="🎙 Record here";
  $("#rdRecL").before(lb);$("#rdRecL").hidden=false;$("#rdRecL").classList.add("alt");
@@ -235,18 +239,18 @@ if(LIVE){
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
   catch(e){fmsg(e&&(e.name==="NotAllowedError"||e.name==="SecurityError")?"The microphone isn't allowed. Allow it in the browser's address bar or site settings, or open a recording instead.":"No microphone was found. Open a recording instead.",true);return}
-  const types=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg"],type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  const types=IOS?["audio/mp4","audio/webm;codecs=opus","audio/webm"]:["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"],type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
   let mr;try{mr=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());fmsg("This browser can't record here. Open a recording instead.",true);return}
-  const parts=[],t0=Date.now();let tick=null,cap=null;
-  const end=()=>{clearInterval(tick);clearTimeout(cap);stream.getTracks().forEach(t=>t.stop());lb.textContent="🎙 Record here";lb.classList.remove("live");LREC=null};
+  const parts=[],t0=Date.now();let tick=null,cap=null;const L=level(stream);
+  const end=()=>{clearInterval(tick);clearTimeout(cap);L.close();stream.getTracks().forEach(t=>t.stop());lb.textContent="🎙 Record here";lb.classList.remove("live");LREC=null};
   mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
-  mr.onstop=()=>{end();const tp=mr.mimeType||type||"audio/webm",ext=/mp4/.test(tp)?"m4a":/ogg/.test(tp)?"ogg":"webm";
+  mr.onstop=()=>{const heard=L.ok?L.max:1;end();if(heard<0.01)fmsg("The microphone heard almost nothing. Check that no other app is using it and that the browser may use the microphone, then record again.",true);const tp=mr.mimeType||type||"audio/webm",ext=/mp4/.test(tp)?"m4a":/ogg/.test(tp)?"ogg":"webm";
    const f=new File(parts,"my-reading-"+new Date().toISOString().slice(0,19).replace(/\D/g,"")+"."+ext,{type:tp});
    if(!f.size){fmsg("Nothing was recorded. Try again.",true);return}onFile(f,true)};
   mr.start(1000);LREC={stop:()=>{if(mr.state!=="inactive")mr.stop()}};lb.classList.add("live");
-  const show=()=>{lb.textContent="■ Stop ("+dur2(Math.floor((Date.now()-t0)/1000))+")"};show();tick=setInterval(show,500);
+  const show=()=>{lb.textContent="■ Stop ("+dur2(Math.floor((Date.now()-t0)/1000))+")";fmsg(!L.ok?"🔴 Recording… tap Stop when you finish.":L.now>0.02?"🔴 Recording, and the microphone hears you. Tap Stop when you finish.":"🔴 Recording… the microphone isn't hearing much yet. Speak up, or move closer.")};show();tick=setInterval(show,500);
   cap=setTimeout(()=>LREC&&LREC.stop(),300000);
-  fmsg("Recording… read the passage, then tap Stop. It stops by itself after 5 minutes.");
+
  });
 }
 /* ---------- open the recording ---------- */

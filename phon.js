@@ -177,23 +177,26 @@ function wireRec(id,onAudio,maxS){
 }
 /* ---------- live recording, where the page is allowed the microphone ---------- */
 let REC=null;
+function level(stream){ // how loud the microphone is, to show the student it hears them
+ const o={now:0,max:0,get ok(){return!!(o.ac&&o.ac.state==="running")},close(){}};try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return o;const ac=new AC();o.ac=ac;const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+ const buf=new Float32Array(an.fftSize),iv=setInterval(()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;o.now=Math.sqrt(s/buf.length);o.max=Math.max(o.max,o.now)},100);
+ o.close=()=>{clearInterval(iv);try{ac.close()}catch(e){}};if(ac.state==="suspended"&&ac.resume)ac.resume().catch(()=>{})}catch(e){}return o}
 async function live(btn,go,msg,maxS){
  if(REC&&REC.btn===btn){REC.stop();return}
  if(REC)REC.stop();
  let stream;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
  catch(e){msg(e&&(e.name==="NotAllowedError"||e.name==="SecurityError")?"The microphone isn't allowed. Allow it in the browser's address bar or site settings, or use the phone's recorder below.":"No microphone was found. Use the phone's recorder or open a recording below.",true);return}
- const types=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg"],type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+ const types=IOS?["audio/mp4","audio/webm;codecs=opus","audio/webm"]:["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"],type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
  let mr;try{mr=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());msg("This browser can't record here. Use the phone's recorder below.",true);return}
- const parts=[],label=btn.textContent,t0=Date.now();let tick=null,cap=null;
- const end=()=>{clearInterval(tick);clearTimeout(cap);stream.getTracks().forEach(t=>t.stop());btn.textContent=label;btn.setAttribute("aria-pressed","false");btn.classList.remove("live");REC=null};
+ const parts=[],label=btn.textContent,t0=Date.now();let tick=null,cap=null;const L=level(stream);
+ const end=()=>{clearInterval(tick);clearTimeout(cap);L.close();stream.getTracks().forEach(t=>t.stop());btn.textContent=label;btn.setAttribute("aria-pressed","false");btn.classList.remove("live");REC=null};
  mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
- mr.onstop=()=>{end();const f=new Blob(parts,{type:mr.mimeType||type||"audio/webm"});if(!f.size){msg("Nothing was recorded. Try again.",true);return}go(f)};
+ mr.onstop=()=>{const heard=L.ok?L.max:1;end();if(heard<0.01){msg("The microphone heard almost nothing. Check that no other app is using it and that the browser may use the microphone, then record again.",true)}const f=new Blob(parts,{type:mr.mimeType||type||"audio/webm"});if(!f.size){msg("Nothing was recorded. Try again.",true);return}go(f)};
  mr.start();REC={btn,stop:()=>{if(mr.state!=="inactive")mr.stop()}};
  btn.setAttribute("aria-pressed","true");btn.classList.add("live");
- const show=()=>{btn.textContent=`■ Stop (${Math.floor((Date.now()-t0)/1000)} s)`};show();tick=setInterval(show,500);
+ const show=()=>{btn.textContent=`■ Stop (${Math.floor((Date.now()-t0)/1000)} s)`;msg(!L.ok?"🔴 Recording… tap Stop when you finish.":L.now>0.02?"🔴 Recording, and the microphone hears you. Tap Stop when you finish.":"🔴 Recording… the microphone isn't hearing much yet. Speak up, or move closer.")};show();tick=setInterval(show,500);
  cap=setTimeout(()=>REC&&REC.stop(),maxS*1000);
- msg(`Recording… say the words, then tap Stop. It stops by itself after ${maxS} seconds.`);
 }
 async function decode(f){
  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)throw Object.assign(new Error("no audio"),{why:"browser"});
