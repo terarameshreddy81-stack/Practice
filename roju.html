@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roju English</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@500;700;800&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, warm and encouraging, clear working parts
+   IDEA a daily tear-off wall calendar from a Telugu home: one page per day, tear and move on
+   PICTURE the day's calendar sheet, large, with its phrase of the day; beside it a 30-square streak grid
+   COLOUR marigold band, white paper, ink, vermilion accent; night: deep brown with marigold ink
+   TYPE Baloo Tammudu 2 (Latin + Telugu) for display, Noto Sans + Noto Sans Telugu for text
+   LAYOUT laptop: calendar left, progress right inside the band, lesson below; phone: title, calendar, progress, lesson */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141210);--ink:light-dark(#1d1a16,#f4efe6);--muted:light-dark(#6a6157,#b6ad9f);
+--band:light-dark(#ffbe2e,#2b2210);--bink:light-dark(#1d1a16,#ffd36b);
+--card:light-dark(#ffffff,#201c17);--line:light-dark(#e8e1d4,#3b352c);--soft:light-dark(#fff5d9,#2a2419);
+--red:light-dark(#d23a1f,#ff7a5c);--redink:light-dark(#ffffff,#1a0f0b);--ok:light-dark(#1d7a3a,#6fd68e);--okbg:light-dark(#e6f5ea,#173322);--badbg:light-dark(#fde9e4,#3a1d16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans","Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Baloo Tammudu 2","Noto Sans Telugu",system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.top{background:var(--band);color:var(--bink);padding-block:clamp(20px,3vw,40px) clamp(28px,4vw,56px)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(18px,3vw,32px)}
+.bar h1{font-size:clamp(32px,4.4vw,48px);font-weight:800}
+.bar p{margin:4px 0 0;font-size:16px}
+.lang{display:flex;border:2px solid var(--bink);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:none;padding:8px 16px;min-height:44px;font-weight:700}
+.lang button[aria-pressed=true]{background:var(--bink);color:var(--band)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.cal{position:relative;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 8px 0 -3px color-mix(in srgb,var(--card) 70%,var(--bink)),0 16px 0 -6px color-mix(in srgb,var(--card) 45%,var(--bink));display:flex;flex-direction:column}
+.cal .hd{background:var(--red);color:var(--redink);border-radius:16px 16px 0 0;padding:22px 24px 12px;display:flex;justify-content:space-between;align-items:baseline;font-weight:700;position:relative}
+.rings{position:absolute;top:-10px;left:0;right:0;display:flex;justify-content:space-around;pointer-events:none}
+.rings i{width:14px;height:24px;border-radius:8px;background:var(--bink);border:3px solid var(--band)}
+.cal .bd{padding:18px 24px 24px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;align-items:center;align-content:center;flex:1}
+.big{font-size:clamp(88px,12vw,148px);font-weight:800;line-height:.85;color:var(--red);font-family:"Baloo Tammudu 2",sans-serif}
+.cal h2{font-size:clamp(26px,3vw,36px)}
+.cal .tt{font-family:"Noto Sans Telugu",sans-serif;font-size:18px;color:var(--muted);margin-top:6px}
+.pod{grid-column:1/-1;background:var(--soft);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:center;margin-top:10px}
+.pod.snd{background:transparent;border:2px solid var(--line)}
+.pod small{display:block;color:var(--muted);font-size:13px}
+.pod .en{font-size:20px;font-weight:700;line-height:1.3}
+.pod .te{font-family:"Noto Sans Telugu",sans-serif;font-size:16px}
+.prog{display:flex;flex-direction:column;gap:16px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font-family:"Baloo Tammudu 2",sans-serif;font-size:clamp(40px,5vw,56px);line-height:1}
+.stat span{font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.grid button{aspect-ratio:1;border:2px solid var(--bink);background:transparent;border-radius:8px;font-weight:700;font-size:14px;padding:0;min-height:30px;color:var(--bink)}
+.grid button.dn{background:var(--bink);color:var(--band)}
+.grid button.cur{outline:3px solid var(--red);outline-offset:1px}
+.cta{background:var(--red);color:var(--redink);border:0;border-radius:12px;padding:14px 20px;min-height:52px;font-weight:700;font-size:18px;align-self:flex-start}
+.note{font-size:13px;opacity:.85}
+.lesson{padding-block:clamp(28px,4vw,56px)}
+.lh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
+.lh h2{font-size:clamp(28px,3.4vw,40px)}
+.lh .tt{font-family:"Noto Sans Telugu",sans-serif;color:var(--muted);font-size:18px}
+.dnav{display:flex;gap:8px}
+.btn{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.steps{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px;scrollbar-width:thin}
+.steps button{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600;display:flex;gap:8px;align-items:center}
+.steps button[aria-current=true]{background:var(--band);border-color:var(--band);color:var(--bink)}
+.steps .n{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px}
+.steps .ck .n{background:var(--ok)}
+.hint{background:var(--soft);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:16px}
+.phs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.ph{border:2px solid var(--line);border-radius:14px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.ph .en{font-size:20px;font-weight:700;line-height:1.35}
+.ph .te,.te{font-family:"Noto Sans Telugu",sans-serif}
+.ph .te{font-size:17px;color:var(--muted)}
+.acts{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.ic{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0;flex:none}
+.ic svg{width:22px;height:22px}
+.ic.mic{background:var(--red);border-color:var(--red);color:var(--redink)}
+.ic.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.ic.on{animation:none;outline:3px solid var(--red)}}
+.cnt{border:2px solid var(--line);background:var(--card);border-radius:999px;min-height:44px;padding:0 16px;font-weight:700}
+.cnt.full{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.fb{font-size:15px}
+.fb .w{padding:1px 3px;border-radius:4px}
+.fb .y{background:var(--okbg);color:var(--ok)}.fb .x{background:var(--badbg);color:var(--red)}
+.fb .msg{font-weight:700;margin-top:4px}
+.slow{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.slow input{width:20px;height:20px}
+.conv{display:flex;flex-direction:column;gap:10px;max-width:760px}
+.ln{display:flex;gap:12px;align-items:flex-start}
+.ln .who{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--band);color:var(--bink)}
+.ln.b{flex-direction:row-reverse}
+.ln.b .who{background:var(--red);color:var(--redink)}
+.ln p{margin:0;background:var(--soft);padding:10px 14px;border-radius:14px;font-size:18px;max-width:560px}
+.fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.fx{border-radius:14px;padding:18px;border:2px solid}
+.fx small{font-weight:700;font-size:14px}
+.fx p{margin:6px 0 0;font-size:22px;font-weight:700;line-height:1.3}
+.fx.w{border-color:var(--red);background:var(--badbg)}.fx.w p{text-decoration:line-through;text-decoration-thickness:2px;color:var(--red)}
+.fx.r{border-color:var(--ok);background:var(--okbg)}.fx.r small{color:var(--ok)}
+.why{margin-top:14px;font-size:17px;line-height:1.7}
+.pron{background:var(--soft);border-radius:14px;padding:16px 18px;margin-bottom:16px;max-width:820px}
+.pron h3{font-size:clamp(24px,2.6vw,30px)}
+.pron .pe{font-size:18px;margin:8px 0 4px}
+.pron .pt{font-size:17px;color:var(--muted);margin:0}
+.quiz{max-width:720px}
+.qtop{display:flex;justify-content:space-between;color:var(--muted);font-size:15px;margin-bottom:8px}
+.qp{font-size:24px;font-weight:600;margin:0 0 14px;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opts button{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;min-height:52px;font-size:17px}
+.opts button.ok{border-color:var(--ok);background:var(--okbg)}
+.opts button.no{border-color:var(--red);background:var(--badbg)}
+.done{border:2px solid var(--ok);background:var(--okbg);border-radius:14px;padding:20px}
+.done h3{font-size:30px;color:var(--ok)}
+.talk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.talk .pr{font-size:22px;font-weight:700;line-height:1.35;margin:0}
+.talk .pt{font-size:18px;margin:6px 0 14px}
+.clock{display:grid;place-items:center;position:relative;width:min(240px,70vw);aspect-ratio:1;margin:0 auto}
+.clock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.clock b{font-family:"Baloo Tammudu 2",sans-serif;font-size:64px;line-height:1}
+.clock span{font-size:14px;color:var(--muted);display:block;text-align:center}
+.tr{border:2px dashed var(--line);border-radius:12px;padding:12px;min-height:80px;font-size:16px;margin-top:12px}
+.use{margin:0;padding-left:20px}
+.use li{margin:4px 0}
+.foot{border-top:2px solid var(--line);padding-block:28px 40px}
+.foot details{max-width:820px}
+.foot summary{font-weight:700;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.foot ol{padding-left:22px}.foot li{margin:6px 0}
+.reset{margin-top:14px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.talk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cal .bd{grid-template-columns:minmax(0,1fr)}.big{font-size:84px}.cta{align-self:stretch}.lh{align-items:start}.qp{font-size:21px}}
+.me{border-top:2px solid color-mix(in srgb,var(--bink) 30%,transparent);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.me form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.me label{display:flex;flex-direction:column;font-size:14px;font-weight:600;gap:2px}
+.me input,.tv textarea,.tv select{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid var(--bink);background:var(--card);color:var(--ink);min-height:44px}
+.me input{width:12em}.me #fCls{width:7em}
+.me .who{font-weight:700;font-size:18px}
+.me .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.me .btn{border-color:var(--bink);background:transparent;color:var(--bink)}
+.me .btn.pri{background:var(--bink);color:var(--band)}
+.me textarea{width:100%;font-size:14px;border-radius:8px;border:2px solid var(--bink);background:var(--card);color:var(--ink);padding:8px}
+.tv{background:var(--soft);padding-block:clamp(24px,3.5vw,48px)}
+.tv h2{font-size:clamp(28px,3.4vw,40px)}
+.tvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:18px 0}
+.tvs div{background:var(--card);border-radius:12px;padding:14px 16px}
+.tvs b{display:block;font-family:"Baloo Tammudu 2",sans-serif;font-size:40px;line-height:1}
+.tvs span{font-size:14px;color:var(--muted)}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.scroll{overflow-x:auto}
+.tv table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+.tv th,.tv td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.tv th{font-size:14px;color:var(--muted);font-weight:600}
+.tv td.num{text-align:right;font-variant-numeric:tabular-nums}
+.cells{display:inline-grid;grid-template-columns:repeat(60,5px);gap:2px;vertical-align:middle;margin-right:8px}
+.cells i{height:14px;border-radius:2px;background:var(--line)}.cells i.y{background:var(--red)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--muted)}
+.tv .del{border:0;background:none;color:var(--red);font-weight:600;min-height:44px;padding:0 8px}
+.tv details{margin-top:18px;max-width:760px}
+.tv summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.tv textarea{width:100%;min-height:110px;border-color:var(--line)}
+.empty{background:var(--card);border-radius:12px;padding:18px}
+[hidden]{display:none!important}
+/* Wisdom & Words brand: maroon, gold, cream */
+:root{--band:light-dark(#5c0a17,#2a0b10);--bink:light-dark(#f6e7c8,#f0d79a);--bg:light-dark(#fdf9f1,#140d0f);--card:light-dark(#ffffff,#1d1417);--soft:light-dark(#fbf3e3,#2a1b1f);--line:light-dark(#ecdfc6,#3b2a2e);--gold:#c9a14a;--maroon:#7a1424;--mink:light-dark(#7a1424,#eab0b9)}
+.top{background:radial-gradient(120% 160% at 0% 0%,#8a1a2c 0%,#5c0a17 55%,#3d050f 100%);border-bottom:3px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{width:112px;height:112px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 8px 24px rgb(0 0 0/.35);flex:none;object-fit:cover}
+.wwline{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:20px;color:#f0d79a;line-height:1.15;margin-bottom:4px}
+.bar h1,.lh h2,.cal h2,.tv h2,.done h3,.pron h3{font-family:Cinzel,"Baloo Tammudu 2","Noto Sans Telugu",Georgia,serif;letter-spacing:.01em}
+.bar h1{color:#fff}.bar h1 .te{font-family:"Baloo Tammudu 2",sans-serif;color:#f0d79a}
+.bar p{color:#f3e6cf}
+.lang{border-color:var(--gold)}.lang button{color:#f6e7c8}.lang button[aria-pressed=true]{background:var(--gold);color:#3d050f}
+.cal{border:2px solid var(--gold)}
+.cal .hd{background:linear-gradient(90deg,#7a1424,#5c0a17);color:#f0d79a;border-bottom:2px solid var(--gold)}
+.rings i{background:var(--gold);border-color:#5c0a17}
+.big{color:var(--mink);font-family:Cinzel,Georgia,serif}
+.cal h2,.lh h2,.tv h2{color:var(--mink)}
+.stat b{color:#f0d79a;font-family:Cinzel,Georgia,serif}
+.grid button{border-color:rgb(201 161 74/.8);color:#f6e7c8}
+.grid button.dn{background:var(--gold);border-color:var(--gold);color:#3d050f}
+.grid button.cur{outline-color:#f6e7c8}
+.cta{background:linear-gradient(135deg,#dcb763,#b8892f);color:#3d050f;box-shadow:0 4px 14px rgb(0 0 0/.25)}
+.me{border-top-color:rgb(201 161 74/.5)}
+.me .btn{border-color:var(--gold);color:#f6e7c8}
+.me .btn.pri{background:var(--gold);border-color:var(--gold);color:#3d050f}
+.me input,.me textarea{border-color:var(--gold)}
+.steps button[aria-current=true]{background:var(--maroon);border-color:var(--maroon);color:#f6e7c8}
+.steps .n{background:var(--maroon);color:#f6e7c8}
+.btn.pri{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.ic.mic{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.ln .who{background:var(--maroon);color:#f6e7c8}
+.ln.b .who{background:var(--gold);color:#3d050f}
+.ph{border-top:3px solid var(--gold)}
+.pod.snd{border-color:var(--gold)}
+.tv{border-top:3px solid var(--gold);border-bottom:3px solid var(--gold)}
+.tvs div{border:1px solid var(--line);border-top:3px solid var(--gold);box-shadow:0 2px 12px rgb(92 10 23/.06)}
+.tvs b{color:var(--mink);font-family:Cinzel,Georgia,serif}
+.tv th{border-bottom:2px solid var(--gold)}
+.cells i.y{background:var(--maroon)}
+.tvhead{display:flex;align-items:center;gap:14px}
+.tvhead img{width:56px;height:56px;border-radius:50%;border:2px solid var(--gold);flex:none}
+.foot{border-top:3px solid var(--gold)}
+.coach,.coachbox{display:flex;gap:12px;align-items:flex-start;background:var(--soft);color:var(--ink);border:1px solid var(--gold);border-left:5px solid var(--gold);border-radius:12px;padding:12px 14px;margin:14px 0}
+.coach img,.coachbox img{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);flex:none}
+.coach small,.coachbox small{font-weight:700;color:var(--mink);font-size:13px;display:block}
+.coach p,.coachbox p{margin:4px 0 0;font-size:17px;line-height:1.5}
+.sccard{border:2px solid var(--gold);border-radius:14px;background:var(--card);padding:16px 18px;margin-top:18px}
+.sccard h4{font-family:Cinzel,Georgia,serif;color:var(--mink);font-size:20px;margin:0 0 10px}
+.sccard h5{font-size:16px;margin:14px 0 6px}
+.scbig b,.scgrid b{font-family:Cinzel,Georgia,serif;font-size:34px;color:var(--mink);line-height:1;display:block}
+.scbig{margin-bottom:10px}.scbig span,.scgrid span{font-size:14px;color:var(--muted)}
+.scgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-bottom:10px}
+.scgrid div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.scrow{display:grid;grid-template-columns:minmax(0,1fr) 28% 3.4em;gap:10px;align-items:center;font-size:15px;padding:4px 0}
+.scbar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.scbar i{display:block;height:100%;background:linear-gradient(90deg,var(--maroon),var(--gold))}
+.scrow .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.scstars{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:6px 16px;margin:6px 0 10px}.scstars div{display:flex;justify-content:space-between;gap:8px}.scstars b{color:var(--gold);letter-spacing:2px}
+.accsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;font-size:15px;font-weight:600}
+.chip{border:2px solid var(--gold);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.mis{display:grid;gap:8px}.mi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.mi .x{color:var(--red);text-decoration:line-through}.mi .y{color:var(--ok);font-weight:700}
+@media(max-width:600px){.scrow{grid-template-columns:minmax(0,1fr) 22% 3.2em}}
+@media(max-width:600px){.brand{gap:12px}.brand img{width:72px;height:72px}.wwline{font-size:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <div class="bar">
+   <div class="brand"><img src="logo.jpg" alt="Wisdom &amp; Words logo"><div><div class="wwline">Wisdom &amp; Words · Learn. Speak. Grow. · by Dr. T. Ramesh Reddy</div><h1>Roju English <span class="te">రోజూ ఇంగ్లీష్</span></h1><p data-i="tag">Ten minutes a day, for learners of every age. Listen, repeat, speak.</p></div></div>
+   <div class="lang" role="group" aria-label="Instructions language"><button id="lEn" aria-pressed="true">English</button><button id="lTe" aria-pressed="false" class="te">తెలుగు</button></div>
+  </div>
+  <div class="hero">
+   <article class="cal" aria-label="Today's page">
+    <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="hd"><span data-i="day">Day</span><span id="calOf">of 30</span></div>
+    <div class="bd">
+     <div class="big" id="calN">1</div>
+     <div><h2 id="calT"></h2><div class="tt" id="calTT"></div></div>
+     <div class="pod snd"><div><small data-i="sod">Sound of the day</small><div class="en" id="sodT"></div><div class="te" id="sodW"></div></div></div>
+     <div class="pod"><button class="ic" id="podSay" aria-label="Listen"></button><div><small data-i="pod">Phrase of the day</small><div class="en" id="podEn"></div><div class="te" id="podTe"></div></div></div>
+    </div>
+   </article>
+   <section class="prog" aria-label="Progress">
+    <div class="stats"><div class="stat"><b id="stS">0</b><span data-i="streak">day streak</span></div><div class="stat"><b id="stD">0/60</b><span data-i="done">days done</span></div></div>
+    <div><div class="note" data-i="course" style="margin-bottom:6px">60-day course. Tap any day to open it.</div><div class="grid" id="grid"></div></div>
+    <button class="cta" id="cta"></button>
+    <div class="coachbox" id="coachHero" hidden><img src="logo.jpg" alt=""><div><small id="coachHeroDay"></small><p id="coachHeroTxt"></p></div></div>
+    <div class="me" id="me">
+     <form id="nameForm"><label for="fName"><span data-i="yourName">Your name</span><input id="fName" maxlength="40" autocomplete="name" required></label><label for="fCls"><span data-i="cls">Class</span><input id="fCls" maxlength="20"></label><button class="btn pri" data-i="saveName">Save</button></form>
+     <div id="meShow" hidden><div class="row"><span class="who" id="meWho"></span><button class="btn" id="meEdit" type="button" data-i="change">Change</button><button class="btn" id="meSend" type="button" data-i="send">Copy progress for teacher</button></div></div>
+     <div class="note" id="meNote"></div>
+     <textarea id="meCode" rows="3" readonly hidden aria-label="Progress message"></textarea>
+    </div>
+   </section>
+  </div>
+ </div>
+</header>
+
+<section class="tv" id="tv" hidden aria-labelledby="tvH">
+ <div class="wrap">
+  <div class="tvhead"><img src="logo.jpg" alt=""><h2 id="tvH" data-i="tv">Teacher view</h2></div>
+  <p class="note" data-i="tvSub" style="margin:6px 0 0">Only you and the page's editors see this section.</p>
+  <div class="tvs" id="tvStats"></div>
+  <div class="tbar"><label class="slow" for="tvSort"><span data-i="sort">Sort by</span> <select id="tvSort"></select></label><span class="acts" style="margin:0"><button class="btn pri" id="tvDl" data-i="dl" hidden>Download CSV</button><button class="btn" id="tvCsv" data-i="csv">Copy as CSV</button></span></div>
+  <div id="tvTable"></div>
+  <details><summary data-i="paste">Add progress codes from WhatsApp</summary><p class="note" data-i="pasteHint"></p><textarea id="tvPaste" aria-label="Paste progress messages"></textarea><div class="acts"><button class="btn pri" id="tvAdd" data-i="add">Add</button><span class="note" id="tvMsg"></span></div></details>
+ </div>
+</section>
+
+<main class="lesson" id="lesson">
+ <div class="wrap">
+  <div class="lh"><div><h2 id="lT"></h2><div class="tt" id="lTT"></div></div>
+   <div class="dnav"><button class="btn" id="prev" data-i="prevDay">Previous day</button><button class="btn" id="next" data-i="nextDay">Next day</button></div></div>
+  <nav class="steps" id="steps" aria-label="Lesson steps"></nav>
+  <div id="panel"></div>
+ </div>
+</main>
+
+<footer class="foot">
+ <div class="wrap">
+  <details>
+   <summary data-i="teach">For teachers: a 10-minute daily class routine</summary>
+   <ol id="routine"></ol>
+   <p class="note" data-i="tip">Listening uses the device's voice. The mic check works in Chrome or the Claude desktop app; on other browsers students read aloud and tap the counter.</p>
+  </details>
+  <button class="btn reset" id="reset" data-i="reset">Reset my progress</button>
+ </div>
+</footer>
+
+<script>
+{
+const D=[
+["Greetings and introductions","పలకరింపులు, పరిచయం",[["Good morning! How are you?","శుభోదయం! మీరు ఎలా ఉన్నారు?"],["I'm fine, thank you. And you?","నేను బాగున్నాను, ధన్యవాదాలు. మరి మీరు?"],["My name is Ravi.","నా పేరు రవి."],["I'm from Warangal.","మాది వరంగల్."],["Nice to meet you.","మిమ్మల్ని కలవడం సంతోషంగా ఉంది."]],["Hi, I'm Sita. What's your name?","Hi Sita, I'm Ravi. Nice to meet you.","Nice to meet you too. Where are you from?","I'm from Warangal. And you?"],["What is your good name?","What is your name? / May I know your name?","'Good name' అనేది 'శుభనామం' అనే మాటకు నేరుగా చేసిన అనువాదం. ఇంగ్లీష్ మాట్లాడేవాళ్ళు అలా అనరు."],["Introduce yourself: your name, your place, your class and one thing you like.","మీ గురించి చెప్పండి: మీ పేరు, మీ ఊరు, మీ తరగతి, మీకు నచ్చిన ఒక విషయం."]],
+["My family","నా కుటుంబం",[["There are five people in my family.","మా కుటుంబంలో ఐదుగురు ఉన్నారు."],["My father is a farmer.","మా నాన్న రైతు."],["My mother is a teacher.","మా అమ్మ ఉపాధ్యాయురాలు."],["I have one elder sister.","నాకు ఒక అక్క ఉంది."],["We live together in a small house.","మేమంతా కలిసి ఒక చిన్న ఇంట్లో ఉంటాం."]],["How many people are there in your family?","There are five people in my family.","What does your father do?","He is a farmer. He grows rice and cotton."],["My father is having two brothers.","My father has two brothers.","ఏదైనా కలిగి ఉండటం చెప్పడానికి 'is having' వాడరు. 'has / have' సరిపోతుంది."],["Talk about your family: who they are and what they do.","మీ కుటుంబం గురించి చెప్పండి: ఎవరెవరు ఉన్నారు, ఏం చేస్తారు."]],
+["Daily routine","రోజువారీ దినచర్య",[["I get up at six o'clock.","నేను ఆరు గంటలకు లేస్తాను."],["I brush my teeth and take a bath.","నేను పళ్ళు తోముకుని స్నానం చేస్తాను."],["I have breakfast at eight.","నేను ఎనిమిదింటికి టిఫిన్ చేస్తాను."],["I go to school by bus.","నేను బస్సులో బడికి వెళ్తాను."],["I go to bed at ten.","నేను పదింటికి పడుకుంటాను."]],["What time do you get up?","I get up at six.","How do you go to school?","I go by bus. It takes twenty minutes."],["I am getting up at six daily.","I get up at six every day.","రోజూ జరిగే పనులకు simple present (I get up) వాడాలి, 'am getting' కాదు."],["Describe your day from morning to night.","ఉదయం నుండి రాత్రి వరకు మీ రోజు ఎలా గడుస్తుందో చెప్పండి."]],
+["In the classroom","తరగతి గదిలో",[["May I come in, sir?","లోపలికి రావచ్చా, సార్?"],["I have a question.","నాకు ఒక ప్రశ్న ఉంది."],["Could you repeat that, please?","దయచేసి మళ్ళీ ఒకసారి చెప్తారా?"],["I didn't understand this part.","ఈ భాగం నాకు అర్థం కాలేదు."],["Can I borrow your notebook?","నీ నోట్‌బుక్ ఒకసారి ఇస్తావా?"]],["Ma'am, I have a question.","Yes, go ahead.","I didn't understand the last sum. Could you explain it again?","Of course. Let's do it step by step."],["I have a doubt.","I have a question.","ఇంగ్లీష్‌లో 'doubt' అంటే అనుమానం లేదా నమ్మకం లేకపోవడం. ఏదైనా అడగాలంటే 'question' అనాలి."],["Ask your teacher three polite questions about today's lesson.","ఈరోజు పాఠం గురించి మీ టీచర్‌ని మర్యాదగా మూడు ప్రశ్నలు అడగండి."]],
+["Asking for help politely","మర్యాదగా సహాయం అడగడం",[["Excuse me, can you help me?","క్షమించండి, మీరు నాకు సహాయం చేయగలరా?"],["Could you please show me how to do this?","ఇది ఎలా చేయాలో దయచేసి చూపిస్తారా?"],["Thank you so much for your help.","మీ సహాయానికి చాలా ధన్యవాదాలు."],["No problem. Happy to help.","పర్వాలేదు. సహాయం చేయడం నాకు సంతోషమే."],["Sorry to trouble you.","మిమ్మల్ని ఇబ్బంది పెడుతున్నందుకు క్షమించండి."]],["Excuse me, could you help me fill in this form?","Sure. What do you need?","I don't know what to write here.","Write your date of birth there."],["Please do the needful.","Could you please help me with this?","'Do the needful' పాత ఆఫీస్ భాష. మీకు ఏం కావాలో స్పష్టంగా, మర్యాదగా అడగండి."],["Ask a shopkeeper or a neighbour for help with something.","ఏదైనా విషయంలో ఒక దుకాణదారుడిని లేదా పక్కింటివాళ్ళని సహాయం అడగండి."]],
+["Food and eating","ఆహారం",[["I'm hungry. Let's eat.","నాకు ఆకలిగా ఉంది. తిందాం పద."],["What would you like to eat?","నువ్వు ఏం తినాలనుకుంటున్నావు?"],["I'd like idli and sambar, please.","నాకు ఇడ్లీ సాంబార్ కావాలి."],["This curry is very tasty.","ఈ కూర చాలా రుచిగా ఉంది."],["Could I have some water, please?","కొంచెం నీళ్ళు ఇస్తారా?"]],["What would you like to order?","I'd like two dosas and a cup of tea, please.","Anything else?","No, that's all. Thank you."],["Give me one tea.","Could I have a cup of tea, please?","'Give me' అనేది ఆజ్ఞలా వినిపిస్తుంది. 'Could I have … please?' అంటే మర్యాదగా ఉంటుంది."],["Describe your favourite food and how it is made.","మీకు ఇష్టమైన ఆహారం, అది ఎలా చేస్తారో చెప్పండి."]],
+["Shopping","షాపింగ్",[["How much does this cost?","ఇది ఎంత?"],["It's too expensive.","ఇది చాలా ఖరీదు."],["Can you give me a discount?","కొంచెం తగ్గిస్తారా?"],["Do you have this in a bigger size?","ఇది ఇంకా పెద్ద సైజులో ఉందా?"],["I'll take it.","నేను ఇది తీసుకుంటాను."]],["How much is this shirt?","It's five hundred rupees.","That's a bit expensive. Can you make it four hundred?","Okay, four hundred and fifty. Final price."],["How much cost?","How much does it cost? / How much is it?","ఇంగ్లీష్ ప్రశ్నలో క్రియ (does / is) తప్పనిసరి."],["Act out buying a shirt and bargaining for a better price.","ఒక చొక్కా కొంటూ, ధర తగ్గించమని బేరం ఆడుతున్నట్టు మాట్లాడండి."]],
+["Asking for directions","దారి అడగడం",[["Excuse me, where is the bus stand?","క్షమించండి, బస్టాండ్ ఎక్కడ ఉంది?"],["Go straight and turn left.","నేరుగా వెళ్ళి ఎడమవైపు తిరగండి."],["It's next to the temple.","అది గుడి పక్కనే ఉంది."],["Is it far from here?","ఇక్కడి నుండి దూరమా?"],["It's a five-minute walk.","నడిస్తే ఐదు నిమిషాలు."]],["Excuse me, how do I get to the post office?","Go straight and take the second right.","Is it far?","No, it's a five-minute walk. It's opposite the bank."],["Where is the bus stand is?","Where is the bus stand?","ప్రశ్నలో 'is' ఒక్కసారే వస్తుంది, ముందు భాగంలో."],["Tell a visitor how to go from your school to your house.","మీ బడి నుండి మీ ఇంటికి ఎలా రావాలో ఒక కొత్త వ్యక్తికి చెప్పండి."]],
+["Talking on the phone","ఫోన్‌లో మాట్లాడటం",[["Hello, this is Ravi speaking.","హలో, నేను రవిని మాట్లాడుతున్నాను."],["May I speak to Kiran, please?","కిరణ్‌తో మాట్లాడవచ్చా?"],["Please hold on a minute.","ఒక నిమిషం లైన్‌లో ఉండండి."],["Sorry, I can't hear you clearly.","క్షమించండి, మీ మాట సరిగా వినపడటం లేదు."],["I'll call you back later.","నేను మళ్ళీ తర్వాత ఫోన్ చేస్తాను."]],["Hello, may I speak to Kiran?","May I know who's calling?","This is Ravi, his classmate.","Please hold on. I'll call him."],["Who are you?","May I know who's calling?","ఫోన్‌లో 'Who are you?' అంటే మొరటుగా వినిపిస్తుంది."],["Pretend to call a friend and invite them to study together.","ఒక స్నేహితుడికి ఫోన్ చేసినట్టు నటించి, కలిసి చదువుకుందాం అని పిలవండి."]],
+["The weather","వాతావరణం",[["It's very hot today.","ఈరోజు చాలా ఎండగా ఉంది."],["It looks like it's going to rain.","వర్షం వచ్చేలా ఉంది."],["Take an umbrella with you.","నీతో గొడుగు తీసుకెళ్ళు."],["It was very cold last night.","నిన్న రాత్రి చాలా చలిగా ఉంది."],["I love the rainy season.","నాకు వర్షాకాలం అంటే చాలా ఇష్టం."]],["It's so hot today!","Yes, it's almost forty degrees.","I hope it rains this evening.","Me too. Let's stay inside till then."],["Today climate is very hot.","The weather is very hot today.","'Climate' అంటే చాలా ఏళ్ళ సగటు వాతావరణం. ఈరోజు గురించి చెప్పాలంటే 'weather' అనాలి."],["Describe today's weather and what you will wear.","ఈరోజు వాతావరణం ఎలా ఉంది, మీరు ఏం వేసుకుంటారో చెప్పండి."]],
+["Hobbies","అభిరుచులు",[["What do you do in your free time?","ఖాళీ సమయంలో నువ్వు ఏం చేస్తావు?"],["I like playing cricket.","నాకు క్రికెట్ ఆడటం ఇష్టం."],["I enjoy drawing and painting.","నాకు బొమ్మలు గీయడం, రంగులు వేయడం ఇష్టం."],["I'm learning to play the guitar.","నేను గిటార్ వాయించడం నేర్చుకుంటున్నాను."],["How often do you practise?","నువ్వు ఎంత తరచుగా సాధన చేస్తావు?"]],["What do you do in your free time?","I like reading stories. What about you?","I enjoy playing kabaddi with my friends.","That sounds fun!"],["I am liking cricket.","I like cricket.","ఇష్టం, తెలుసు, అర్థమవడం లాంటి భావాలకు సాధారణంగా '-ing' వాడరు: I like, I know, I understand."],["Talk about your hobby: what it is, when you do it, and why you like it.","మీ అభిరుచి గురించి చెప్పండి: ఏమిటి, ఎప్పుడు చేస్తారు, ఎందుకు ఇష్టం."]],
+["Feelings","భావాలు",[["I'm very happy today.","ఈరోజు నేను చాలా సంతోషంగా ఉన్నాను."],["I'm a little nervous about the exam.","పరీక్ష గురించి నాకు కొంచెం భయంగా ఉంది."],["Don't worry, you'll do well.","కంగారు పడకు, నువ్వు బాగా రాస్తావు."],["I'm tired. I need some rest.","నేను అలసిపోయాను. కొంచెం విశ్రాంతి కావాలి."],["Why are you upset?","నువ్వు ఎందుకు బాధగా ఉన్నావు?"]],["You look upset. What happened?","I'm nervous about tomorrow's exam.","Don't worry. You studied hard.","Thanks. That makes me feel better."],["I am feeling boring.","I am feeling bored.","'Bored' = నాకు విసుగ్గా ఉంది. 'Boring' = ఆ విషయం విసుగు పుట్టిస్తుంది. (The class is boring. I am bored.)"],["Say how you feel today and why.","ఈరోజు మీకు ఎలా అనిపిస్తోంది, ఎందుకు అనేది చెప్పండి."]],
+["At the doctor","డాక్టర్ దగ్గర",[["I have a headache.","నాకు తలనొప్పిగా ఉంది."],["I have a fever and a cold.","నాకు జ్వరం, జలుబు ఉన్నాయి."],["How long have you had this pain?","ఈ నొప్పి ఎప్పటి నుండి ఉంది?"],["Take this tablet twice a day.","ఈ మాత్ర రోజుకు రెండుసార్లు వేసుకోండి."],["Get well soon!","త్వరగా కోలుకో!"]],["Good morning, doctor. I have a fever.","How long have you had it?","Since last night.","Take rest and drink a lot of water."],["I am having fever.","I have a fever.","జబ్బు గురించి చెప్పేటప్పుడు 'I have a …' అనాలి: I have a fever, I have a cold."],["Act out visiting a doctor and explaining what's wrong.","డాక్టర్ దగ్గరకి వెళ్ళి మీ సమస్య చెబుతున్నట్టు మాట్లాడండి."]],
+["Making plans with friends","స్నేహితులతో ప్లాన్లు",[["Are you free this Sunday?","ఈ ఆదివారం నువ్వు ఖాళీగా ఉన్నావా?"],["Let's go to a movie.","సినిమాకి వెళ్దాం."],["What time shall we meet?","ఎన్ని గంటలకు కలుద్దాం?"],["Let's meet at the bus stop at four.","నాలుగింటికి బస్ స్టాప్ దగ్గర కలుద్దాం."],["Sorry, I can't make it.","సారీ, నేను రాలేను."]],["Are you free this Sunday?","Yes, why?","Let's go to a movie.","Great idea! What time shall we meet?"],["Let's go to movie.","Let's go to a movie.","ఇంగ్లీష్‌లో ఒక వస్తువు పేరు ముందు తరచుగా 'a / an / the' కావాలి."],["Plan a weekend trip with a friend: where, when and how.","స్నేహితుడితో వారాంతపు ప్రయాణం ప్లాన్ చేయండి: ఎక్కడికి, ఎప్పుడు, ఎలా."]],
+["Travelling by bus and train","బస్సు, రైలు ప్రయాణం",[["One ticket to Vijayawada, please.","విజయవాడకి ఒక టికెట్ ఇవ్వండి."],["Which platform does the train leave from?","రైలు ఏ ప్లాట్‌ఫామ్ నుండి బయలుదేరుతుంది?"],["Is this seat taken?","ఈ సీటులో ఎవరైనా ఉన్నారా?"],["The bus is running late.","బస్సు ఆలస్యంగా వస్తోంది."],["Please tell me when we reach Guntur.","గుంటూరు వచ్చినప్పుడు దయచేసి నాకు చెప్పండి."]],["Excuse me, is this seat taken?","No, please sit.","Thanks. Does this bus go to Guntur?","Yes. It will reach there in about an hour."],["Which time the train will come?","What time will the train arrive?","ప్రశ్నలో 'will' అనేది విషయం (the train) కంటే ముందు రావాలి."],["Describe a journey you took by bus or train.","బస్సులో లేదా రైలులో మీరు చేసిన ఒక ప్రయాణం గురించి చెప్పండి."]],
+["Talking about the past","గతం గురించి మాట్లాడటం",[["I went to my grandmother's village last week.","గత వారం నేను మా అమ్మమ్మ ఊరికి వెళ్ళాను."],["We had a lot of fun.","మేము చాలా సరదాగా గడిపాం."],["What did you do yesterday?","నిన్న నువ్వు ఏం చేశావు?"],["I watched a cricket match on TV.","నేను టీవీలో క్రికెట్ మ్యాచ్ చూశాను."],["I didn't go to school on Monday.","సోమవారం నేను బడికి వెళ్ళలేదు."]],["What did you do last weekend?","I went to my uncle's farm.","What did you do there?","We picked mangoes and swam in the canal."],["I go to market yesterday.","I went to the market yesterday.","జరిగిపోయిన పనికి past tense (went, saw, ate) వాడాలి."],["Tell the story of your last holiday.","మీ గత సెలవుల్లో ఏం జరిగిందో కథలా చెప్పండి."]],
+["Future plans","భవిష్యత్తు ప్రణాళికలు",[["I'm going to visit Hyderabad next month.","వచ్చే నెల నేను హైదరాబాద్ వెళ్ళబోతున్నాను."],["I want to become an engineer.","నేను ఇంజనీర్ అవ్వాలనుకుంటున్నాను."],["What will you do next year?","వచ్చే సంవత్సరం నువ్వు ఏం చేస్తావు?"],["I'll study hard for the exams.","పరీక్షల కోసం కష్టపడి చదువుతాను."],["I hope to get a good job.","నాకు మంచి ఉద్యోగం వస్తుందని ఆశిస్తున్నాను."]],["What do you want to become?","I want to become a doctor.","That's wonderful. How will you prepare?","I'm going to join a coaching class next year."],["I will going to Hyderabad.","I will go to Hyderabad. / I am going to Hyderabad.","'will' తర్వాత క్రియ మూల రూపం (go) వస్తుంది, 'going' కాదు."],["Talk about your dream job and your plan to get there.","మీ కలల ఉద్యోగం, దాన్ని ఎలా సాధిస్తారో చెప్పండి."]],
+["Agreeing and disagreeing","ఒప్పుకోవడం, విభేదించడం",[["I agree with you.","నేను నీతో ఏకీభవిస్తున్నాను."],["That's a good point.","అది మంచి పాయింట్."],["I'm not sure about that.","దాని గురించి నాకు ఖచ్చితంగా తెలియదు."],["Sorry, but I don't agree.","క్షమించు, కానీ నేను ఒప్పుకోను."],["You're absolutely right.","నువ్వు చెప్పింది పూర్తిగా నిజం."]],["I think mobile phones should be allowed in school.","I'm not sure about that. They can distract students.","That's a good point, but they help with projects.","True. Maybe only for some classes."],["I am agree.","I agree.","'Agree' అనేది క్రియ. దాని ముందు 'am' అవసరం లేదు."],["Give your opinion: should homework be stopped? Agree or disagree.","మీ అభిప్రాయం చెప్పండి: హోంవర్క్ ఆపేయాలా? ఒప్పుకుంటారా, లేదా?"]],
+["Saying sorry and thank you","క్షమాపణ, కృతజ్ఞత",[["I'm sorry I'm late.","ఆలస్యమైనందుకు క్షమించండి."],["It won't happen again.","మళ్ళీ ఇలా జరగదు."],["That's okay. Don't worry.","పర్వాలేదు. బాధపడకు."],["Thank you for everything.","అన్నింటికీ ధన్యవాదాలు."],["You're welcome.","దానిదేముంది, పర్వాలేదు."]],["Sorry I'm late, sir. The bus was late.","That's okay. Please sit down.","Thank you, sir. It won't happen again.","Good. Let's start the lesson."],["Sorry for the late.","Sorry I'm late. / Sorry for being late.","'Late' విశేషణం, నామవాచకం కాదు. 'for the late' అనరు."],["Apologise to a friend for forgetting their birthday.","స్నేహితుడి పుట్టినరోజు మర్చిపోయినందుకు క్షమాపణ చెప్పండి."]],
+["Requests and permission","అనుమతి, అభ్యర్థనలు",[["May I go to the washroom?","నేను వాష్‌రూమ్‌కి వెళ్ళవచ్చా?"],["Could you lend me your pen?","నీ పెన్ను కొంచెం ఇస్తావా?"],["Would you mind closing the window?","ఏమీ అనుకోకపోతే కిటికీ మూస్తారా?"],["Can I use your phone for a minute?","ఒక నిమిషం నీ ఫోన్ వాడుకోవచ్చా?"],["Of course. Go ahead.","తప్పకుండా. తీసుకో."]],["Could you lend me your eraser?","Sure, here you are.","Thanks. I'll give it back after class.","No hurry."],["Give me your pen.","Could you lend me your pen?","ఏదైనా అడిగేటప్పుడు 'Could you…?' లేదా 'Can I…?' వాడితే మర్యాదగా ఉంటుంది."],["Make five polite requests to people at home.","ఇంట్లోవాళ్ళని మర్యాదగా ఐదు విషయాలు అడగండి."]],
+["Work at home","ఇంటి పనులు",[["Please switch off the fan.","దయచేసి ఫ్యాన్ ఆపేయ్."],["I help my mother in the kitchen.","నేను వంటింట్లో అమ్మకి సహాయం చేస్తాను."],["Whose turn is it to wash the dishes?","గిన్నెలు కడగడం ఎవరి వంతు?"],["I'll clean my room today.","ఈరోజు నా గది శుభ్రం చేస్తాను."],["Dinner is ready. Come and eat.","భోజనం సిద్ధం. రండి తిందాం."]],["Can you help me in the kitchen?","Sure, Amma. What should I do?","Cut these onions, please.","Okay. Then I'll set the plates."],["Off the light.","Switch off the light. / Turn off the light.","'Off' ఒక్కటే క్రియ కాదు. 'switch off' లేదా 'turn off' అనాలి."],["Describe the work you do at home every week.","ప్రతి వారం ఇంట్లో మీరు చేసే పనుల గురించి చెప్పండి."]],
+["Festivals","పండుగలు",[["Happy Sankranti to you and your family!","మీకు, మీ కుటుంబానికి సంక్రాంతి శుభాకాంక్షలు!"],["We draw rangoli in front of our house.","మేము ఇంటి ముందు ముగ్గులు వేస్తాం."],["We fly kites on Sankranti.","సంక్రాంతికి మేము గాలిపటాలు ఎగరేస్తాం."],["My favourite festival is Diwali.","నాకు ఇష్టమైన పండుగ దీపావళి."],["All our relatives come home.","మా బంధువులంతా ఇంటికి వస్తారు."]],["Happy Sankranti!","Same to you! How are you celebrating?","We're flying kites and making ariselu.","Sounds delicious!"],["Happy Diwali to you also.","Happy Diwali to you too! / Same to you!","వాక్యం చివర 'too' వాడాలి. 'also' సాధారణంగా క్రియ ముందు వస్తుంది."],["Describe how your family celebrates your favourite festival.","మీకు ఇష్టమైన పండుగని మీ కుటుంబం ఎలా జరుపుకుంటుందో చెప్పండి."]],
+["Sports and games","ఆటలు",[["Who won the match?","మ్యాచ్ ఎవరు గెలిచారు?"],["Our team won by five wickets.","మా జట్టు ఐదు వికెట్ల తేడాతో గెలిచింది."],["Do you want to play with us?","మాతో ఆడతావా?"],["He is a very good bowler.","అతను చాలా మంచి బౌలర్."],["Let's practise every evening.","రోజూ సాయంత్రం సాధన చేద్దాం."]],["Did you watch the match yesterday?","Yes! India won by five wickets.","Who was the best player?","The opening batsman. He scored a century."],["Yesterday I saw cricket match in TV.","Yesterday I watched a cricket match on TV.","ఆట లేదా సినిమా అయితే 'watch', టీవీలో అయితే 'on TV' అనాలి."],["Talk about your favourite sport and player.","మీకు ఇష్టమైన ఆట, ఆటగాడి గురించి చెప్పండి."]],
+["Describing people","మనుషులను వర్ణించడం",[["She is tall and has long hair.","ఆమె పొడవుగా ఉంటుంది, ఆమెకు పొడవాటి జుట్టు ఉంది."],["He is very kind and helpful.","అతను చాలా మంచివాడు, అందరికీ సహాయం చేస్తాడు."],["My best friend is very funny.","నా ప్రాణ స్నేహితుడు చాలా సరదా మనిషి."],["She looks like her mother.","ఆమె వాళ్ళ అమ్మలా ఉంటుంది."],["He wears glasses.","అతను కళ్ళజోడు పెట్టుకుంటాడు."]],["Who is your favourite teacher?","Lakshmi ma'am. She teaches science.","What is she like?","She is very patient and explains everything clearly."],["She is very much beautiful.","She is very beautiful.","విశేషణం ముందు 'very' చాలు. 'very much' క్రియలతో వస్తుంది (I like it very much)."],["Describe your best friend: how they look and what they are like.","మీ ప్రాణ స్నేహితుడిని వర్ణించండి: రూపం, స్వభావం."]],
+["Describing places","ప్రదేశాలను వర్ణించడం",[["I'm from a small village near Guntur.","నేను గుంటూరు దగ్గర ఒక చిన్న ఊరి నుండి వచ్చాను."],["There is a big lake in our village.","మా ఊరిలో ఒక పెద్ద చెరువు ఉంది."],["It's quiet and peaceful.","అక్కడ ప్రశాంతంగా ఉంటుంది."],["The city is crowded and noisy.","నగరం రద్దీగా, గోలగా ఉంటుంది."],["You should visit it once.","నువ్వు ఒకసారి అక్కడికి వెళ్ళాలి."]],["Where are you from?","I'm from Tenali, near Guntur.","What is it like?","It's a busy town with many canals. You should visit it once."],["My native is Guntur.","I'm from Guntur. / My native place is Guntur.","'Native' ఒక్కటే ఊరు అనే అర్థం ఇవ్వదు. 'I'm from …' అనడం సహజంగా ఉంటుంది."],["Describe your village or town to a visitor.","మీ ఊరు లేదా పట్టణం గురించి ఒక అతిథికి చెప్పండి."]],
+["Money and the bank","డబ్బు, బ్యాంకు",[["I want to open a savings account.","నేను సేవింగ్స్ ఖాతా తెరవాలనుకుంటున్నాను."],["How much money do you need?","నీకు ఎంత డబ్బు కావాలి?"],["Do you have change for five hundred?","ఐదు వందలకి చిల్లర ఉందా?"],["Can I pay by UPI?","UPI ద్వారా డబ్బు కట్టవచ్చా?"],["I'm saving money to buy a bicycle.","సైకిల్ కొనడానికి డబ్బు దాచుకుంటున్నాను."]],["Can I pay by UPI?","Yes, scan this QR code.","Done. Please check.","Yes, I got it. Thank you."],["Give me change of 500.","Do you have change for 500?","చిల్లర అడిగేటప్పుడు 'change for' అనాలి. ప్రశ్నగా అడిగితే మర్యాదగా ఉంటుంది."],["Explain how you would save money for something you want.","మీకు కావాల్సిన దాని కోసం డబ్బు ఎలా దాచుకుంటారో చెప్పండి."]],
+["Phones and technology","ఫోన్లు, టెక్నాలజీ",[["My phone battery is low.","నా ఫోన్‌లో ఛార్జింగ్ తక్కువగా ఉంది."],["Can you send me the notes on WhatsApp?","నోట్స్ నాకు వాట్సాప్‌లో పంపిస్తావా?"],["The internet is very slow today.","ఈరోజు ఇంటర్నెట్ చాలా నెమ్మదిగా ఉంది."],["I watch English videos to learn.","నేర్చుకోవడానికి నేను ఇంగ్లీష్ వీడియోలు చూస్తాను."],["Don't spend too much time on your phone.","ఫోన్‌తో ఎక్కువ సమయం గడపకు."]],["Did you get my message?","No, my phone was switched off.","I sent you the homework.","Thanks, I'll check it now."],["My mobile got hanged.","My phone froze. / My phone stopped working.","'Hanged' అంటే ఉరి తీయడం! ఫోన్ ఆగిపోతే 'froze' లేదా 'stopped working' అనాలి."],["Talk about how you use your phone in a day.","రోజులో మీరు ఫోన్‌ని ఎలా ఉపయోగిస్తారో చెప్పండి."]],
+["Job interview basics","ఉద్యోగ ఇంటర్వ్యూ",[["Tell me about yourself.","మీ గురించి చెప్పండి."],["I have completed my degree in commerce.","నేను కామర్స్‌లో డిగ్రీ పూర్తి చేశాను."],["My strength is that I learn quickly.","నేను త్వరగా నేర్చుకోగలను, అదే నా బలం."],["I'm good at working in a team.","నేను టీమ్‌తో కలిసి బాగా పని చేయగలను."],["Thank you for this opportunity.","ఈ అవకాశం ఇచ్చినందుకు ధన్యవాదాలు."]],["Please tell me about yourself.","I'm Ravi. I completed my B.Com this year.","Why do you want this job?","I want to learn and grow with a good company."],["Myself Ravi.","I am Ravi. / My name is Ravi.","'Myself' అనే మాటతో పరిచయం మొదలుపెట్టరు. 'I am …' లేదా 'My name is …' అనాలి."],["Answer for one minute: tell me about yourself.","ఒక నిమిషం పాటు సమాధానం చెప్పండి: మీ గురించి చెప్పండి."]],
+["Giving opinions","అభిప్రాయాలు చెప్పడం",[["In my opinion, reading is important.","నా అభిప్రాయం ప్రకారం, చదవడం ముఖ్యం."],["I think online classes are useful.","ఆన్‌లైన్ క్లాసులు ఉపయోగకరం అని నేను అనుకుంటున్నాను."],["What do you think about this?","దీని గురించి నువ్వేమనుకుంటున్నావు?"],["There are good and bad sides.","దీనికి మంచి, చెడు రెండూ ఉన్నాయి."],["For example, it saves time.","ఉదాహరణకి, ఇది సమయం ఆదా చేస్తుంది."]],["What do you think about school uniforms?","I think they are good.","Why?","Because everyone looks equal, and it saves time in the morning."],["According to me, …","In my opinion, … / I think …","'According to' ఇతరుల మాటకు వాడతారు (according to the news). మీ అభిప్రాయానికి 'I think' అనండి."],["Give your opinion on one topic with two reasons.","ఒక విషయంపై రెండు కారణాలతో మీ అభిప్రాయం చెప్పండి."]],
+["Small talk and saying goodbye","చిన్న ముచ్చట్లు, వీడ్కోలు",[["Long time no see! How have you been?","చాలా రోజులైంది! ఎలా ఉన్నావు?"],["What's new with you?","కొత్త విశేషాలు ఏంటి?"],["It was nice talking to you.","నీతో మాట్లాడటం బాగుంది."],["Let's keep in touch.","టచ్‌లో ఉందాం."],["Take care. See you soon!","జాగ్రత్త. త్వరలో కలుద్దాం!"]],["Hey Kiran! Long time no see!","Hi Sita! I've been busy with exams.","How did they go?","Pretty well. It was nice talking to you. Let's keep in touch!"],["Revert back to me.","Get back to me. / Reply to me.","'Revert' అంటే పాత స్థితికి వెళ్ళడం, పైగా 'back' కూడా అనవసరం. 'Get back to me' సరైనది."],["Pretend you meet an old friend: greet them, chat and say goodbye.","పాత స్నేహితుడిని కలిసినట్టు: పలకరించి, మాట్లాడి, వీడ్కోలు చెప్పండి."]],
+["Work and studies","పని, చదువు",[["What do you do?","మీరు ఏం చేస్తుంటారు?"],["I work at a hospital as a nurse.","నేను ఒక ఆసుపత్రిలో నర్సుగా పని చేస్తున్నాను."],["I'm in the second year of my B.Sc.","నేను బి.ఎస్సీ రెండో సంవత్సరం చదువుతున్నాను."],["My office is near the railway station.","మా ఆఫీసు రైల్వే స్టేషన్ దగ్గర ఉంది."],["I usually work from nine to five.","నేను సాధారణంగా తొమ్మిది నుండి ఐదు వరకు పని చేస్తాను."]],["What do you do, Lakshmi?","I'm a teacher at a government school.","Do you enjoy it?","Yes, I love working with children."],["I am working in this company since 2020.","I have been working in this company since 2020.","గతంలో మొదలై ఇప్పటికీ జరుగుతున్న పనికి 'since' తో 'have been working' వాడాలి."],["Describe your work or studies: where, what you do, and what you like about it.","మీ పని లేదా చదువు గురించి చెప్పండి: ఎక్కడ, ఏం చేస్తారు, మీకు ఏం నచ్చుతుంది."]],
+["At an office: forms and documents","ఆఫీసులో: ఫారాలు, పత్రాలు",[["Which documents do I need to bring?","నేను ఏ పత్రాలు తీసుకురావాలి?"],["Please bring a copy of your Aadhaar card.","దయచేసి మీ ఆధార్ కార్డు కాపీ తీసుకురండి."],["Where should I sign?","నేను ఎక్కడ సంతకం చేయాలి?"],["How long will it take?","దీనికి ఎంత సమయం పడుతుంది?"],["Which counter should I go to?","నేను ఏ కౌంటర్ దగ్గరకు వెళ్ళాలి?"]],["Good morning. I want to apply for a new ration card.","Please fill in this form and attach a copy of your Aadhaar.","Where should I sign?","Here, at the bottom. Then go to counter three."],["Please give me xerox of this.","Could you make a photocopy of this, please?","'Xerox' ఒక కంపెనీ పేరు. సాధారణంగా 'photocopy' లేదా 'copy' అంటారు."],["Explain to an officer what you need and ask which documents to bring.","మీకు ఏం కావాలో ఒక అధికారికి చెప్పి, ఏ పత్రాలు తేవాలో అడగండి."]],
+["Cooking","వంట",[["First, wash the rice and soak it.","ముందు బియ్యం కడిగి నానబెట్టండి."],["Heat some oil in a pan.","బాణలిలో కొంచెం నూనె వేడి చేయండి."],["Add salt and chilli powder.","ఉప్పు, కారం వేయండి."],["Cook it on a low flame for ten minutes.","పది నిమిషాలు సన్నని మంటపై ఉడికించండి."],["It smells delicious!","దీని వాసన అద్భుతంగా ఉంది!"]],["How do you make upma?","First, roast the rava. Then fry onions and chillies.","When do I add water?","Add hot water after that, then stir in the rava slowly."],["Close the gas.","Turn off the gas. / Turn off the stove.","స్టవ్ ఆపడానికి 'turn off' అనాలి. 'close' తలుపులకి, డబ్బాలకి వాడతారు."],["Explain step by step how to make your favourite dish.","మీకు ఇష్టమైన వంటకం ఎలా చేయాలో దశలవారీగా చెప్పండి."]],
+["Healthy habits","ఆరోగ్య అలవాట్లు",[["I go for a walk every morning.","నేను రోజూ ఉదయం నడకకి వెళ్తాను."],["I'm trying to eat less sugar.","నేను చక్కెర తక్కువగా తినడానికి ప్రయత్నిస్తున్నాను."],["You should drink more water.","నువ్వు ఇంకా ఎక్కువ నీళ్ళు తాగాలి."],["I do yoga for twenty minutes.","నేను ఇరవై నిమిషాలు యోగా చేస్తాను."],["Sleep is very important for health.","ఆరోగ్యానికి నిద్ర చాలా ముఖ్యం."]],["You look fresh today!","Thanks. I've started walking every morning.","How long do you walk?","About thirty minutes. I feel much better."],["I am doing walking daily.","I walk every day. / I go for a walk every day.","'doing walking' అనరు. 'I walk' లేదా 'I go for a walk' సహజం."],["Talk about your health habits and one habit you want to change.","మీ ఆరోగ్య అలవాట్లు, మీరు మార్చుకోవాలనుకునే ఒక అలవాటు గురించి చెప్పండి."]],
+["Complaining politely","మర్యాదగా ఫిర్యాదు చేయడం",[["Excuse me, there's a problem with my order.","క్షమించండి, నా ఆర్డర్‌లో ఒక సమస్య ఉంది."],["This isn't what I ordered.","నేను ఆర్డర్ చేసింది ఇది కాదు."],["The fan in my room is not working.","నా గదిలో ఫ్యాన్ పనిచేయడం లేదు."],["Could you please change it?","దయచేసి దీన్ని మార్చగలరా?"],["I'd like to speak to the manager.","నేను మేనేజర్‌తో మాట్లాడాలనుకుంటున్నాను."]],["Excuse me, this phone cover is broken.","Oh, I'm sorry about that.","Could you please change it?","Of course. Here's a new one."],["This shirt is having a hole.","This shirt has a hole in it.","వస్తువులో ఏదైనా ఉంటే 'has' అనాలి, 'is having' కాదు."],["Complain politely about a broken item you bought.","మీరు కొన్న ఒక పాడైన వస్తువు గురించి మర్యాదగా ఫిర్యాదు చేయండి."]],
+["Booking tickets and rooms","టికెట్లు, గదులు బుక్ చేయడం",[["I'd like to book two tickets to Tirupati.","తిరుపతికి రెండు టికెట్లు బుక్ చేయాలి."],["Is an AC sleeper available?","AC స్లీపర్ దొరుకుతుందా?"],["Do you have a room for tonight?","ఈ రాత్రికి గది ఉందా?"],["What time is check-out?","చెకౌట్ ఎన్ని గంటలకు?"],["Can I cancel the booking?","బుకింగ్ క్యాన్సిల్ చేయవచ్చా?"]],["Good evening. Do you have a room for two nights?","Yes. A double room is two thousand rupees a night.","Does it include breakfast?","Yes, breakfast is from seven to ten."],["I want to book one ticket for tomorrow to Chennai.","I'd like to book a ticket to Chennai for tomorrow.","ఇంగ్లీష్‌లో సాధారణంగా ముందు స్థలం (to Chennai), తర్వాత సమయం (for tomorrow) వస్తాయి."],["Book a hotel room by phone: dates, price and breakfast.","ఫోన్‌లో హోటల్ గది బుక్ చేయండి: తేదీలు, ధర, టిఫిన్."]],
+["At the pharmacy","మందుల షాపులో",[["Do you have something for a cough?","దగ్గుకి ఏదైనా మందు ఉందా?"],["Here is my prescription.","ఇదిగో నా డాక్టర్ చీటీ."],["How many times a day should I take it?","దీన్ని రోజుకు ఎన్నిసార్లు వేసుకోవాలి?"],["Take it after food.","భోజనం తర్వాత వేసుకోండి."],["Are there any side effects?","దీనికి ఏమైనా సైడ్ ఎఫెక్ట్స్ ఉన్నాయా?"]],["Good evening. I need these medicines.","Let me see the prescription. Yes, we have them.","How should I take this syrup?","Exactly as your doctor wrote here: two spoons after food."],["Give me one strip of tablets for headache.","Do you have something for a headache?","మందుల షాపులో సమస్య చెప్పి అడగడం సహజం. 'a headache' లో 'a' మర్చిపోకండి."],["Ask a pharmacist about a medicine and how to take it.","ఒక మందు గురించి, దాన్ని ఎలా వేసుకోవాలో ఫార్మసిస్ట్‌ని అడగండి."]],
+["Invitations","ఆహ్వానాలు",[["You're invited to my sister's wedding.","మా అక్క పెళ్ళికి మిమ్మల్ని ఆహ్వానిస్తున్నాను."],["It's on the twelfth of February.","అది ఫిబ్రవరి పన్నెండున ఉంది."],["Please come with your family.","దయచేసి కుటుంబంతో సహా రండి."],["I'd love to come.","తప్పకుండా వస్తాను."],["Sorry, I have another function that day.","క్షమించండి, ఆ రోజు నాకు వేరే ఫంక్షన్ ఉంది."]],["Hi Kiran, we're having a housewarming on Sunday. Please come.","Thank you! What time?","From eleven in the morning, with lunch.","I'd love to come. See you then."],["Kindly grace the occasion with your presence.","We'd love you to come. / Please join us.","ఆ పాత శైలి వాక్యం పెళ్ళి కార్డులో పర్వాలేదు, కానీ మాట్లాడేటప్పుడు సింపుల్‌గా చెప్పండి."],["Invite a friend to a function: what, when and where.","ఒక ఫంక్షన్‌కి స్నేహితుడిని పిలవండి: ఏమిటి, ఎప్పుడు, ఎక్కడ."]],
+["Giving instructions","సూచనలు ఇవ్వడం",[["First, open the app.","ముందుగా యాప్ తెరవండి."],["Then, tap this button.","తర్వాత ఈ బటన్ నొక్కండి."],["After that, enter your password.","ఆ తర్వాత మీ పాస్‌వర్డ్ ఎంటర్ చేయండి."],["Finally, press OK.","చివరగా OK నొక్కండి."],["Be careful not to touch the wire.","వైరు తాకకుండా జాగ్రత్తగా ఉండండి."]],["How do I send a photo on WhatsApp?","First, open the chat. Then tap the clip icon.","And after that?","Choose the photo, and finally tap send."],["First you open, then you click, then finish.","First, open the app. Then tap Start. Finally, press OK.","సూచనల్లో ప్రతి దశకీ స్పష్టమైన క్రియ, ఏ వస్తువో చెప్పాలి."],["Teach someone how to make tea, step by step.","టీ ఎలా పెట్టాలో ఒకరికి దశలవారీగా నేర్పించండి."]],
+["Comparing things","పోల్చడం",[["This phone is cheaper than that one.","ఈ ఫోన్ ఆ ఫోన్ కంటే చవక."],["Hyderabad is bigger than Warangal.","వరంగల్ కంటే హైదరాబాద్ పెద్దది."],["This is the best mango I've ever eaten.","నేను తిన్న మామిడిపండ్లలో ఇదే అన్నిటికంటే బాగుంది."],["Buses are slower than trains.","రైళ్ళ కంటే బస్సులు నెమ్మది."],["Both are good, but I prefer this one.","రెండూ బాగున్నాయి, కానీ నాకు ఇదే ఇష్టం."]],["Which phone should I buy?","This one is cheaper, but that one has a better camera.","Which is more important for you?","The camera. I'll take the second one."],["This is more better.","This is better.","'better' లోనే 'more' అర్థం ఉంది. 'more better' అనరు."],["Compare two places you know: which is better and why?","మీకు తెలిసిన రెండు ప్రదేశాలను పోల్చండి: ఏది బాగుంటుంది, ఎందుకు?"]],
+["Talking about experiences","అనుభవాల గురించి",[["Have you ever been to Goa?","నువ్వు ఎప్పుడైనా గోవా వెళ్ళావా?"],["Yes, I've been there twice.","అవును, రెండుసార్లు వెళ్ళాను."],["I've never seen snow.","నేను ఎప్పుడూ మంచు చూడలేదు."],["I have just finished my work.","నేను ఇప్పుడే నా పని పూర్తి చేశాను."],["Have you eaten yet?","తిన్నావా?"]],["Have you ever travelled by plane?","Yes, I flew to Delhi last year.","How was it?","Exciting! But I've never been abroad."],["I have seen that movie yesterday.","I saw that movie yesterday.","'yesterday', 'last year' లాంటి సమయం చెప్తే simple past (saw) వాడాలి, 'have seen' కాదు."],["Talk about something you have never done but want to try.","మీరు ఇంతవరకు చేయని, కానీ చేయాలనుకునే ఒక పని గురించి చెప్పండి."]],
+["How life used to be","ఒకప్పటి జీవితం",[["I used to live in a village.","నేను ఒకప్పుడు ఒక పల్లెటూరిలో ఉండేవాడిని."],["We used to play in the fields.","మేము పొలాల్లో ఆడుకునేవాళ్ళం."],["There were no mobile phones then.","అప్పట్లో మొబైల్ ఫోన్లు లేవు."],["Things have changed a lot.","చాలా మారిపోయింది."],["Did you use to walk to school?","నువ్వు బడికి నడిచి వెళ్ళేవాడివా?"]],["What was your childhood like?","We used to live near a river.","Did you swim there?","Every summer! Now the river is almost dry."],["I am used to go to the temple every Sunday.","I used to go to the temple every Sunday.","గతంలోని అలవాటుకి 'used to go'. 'am used to' అంటే 'అలవాటు పడ్డాను' (I am used to the noise)."],["Describe what life used to be like when you were a child.","మీ చిన్నతనంలో జీవితం ఎలా ఉండేదో చెప్పండి."]],
+["Giving advice","సలహాలు ఇవ్వడం",[["You should see a doctor.","నువ్వు డాక్టర్‌ని కలవాలి."],["You shouldn't stay up so late.","నువ్వు అంత రాత్రి వరకు మేల్కొని ఉండకూడదు."],["If I were you, I'd take the job.","నేను నీ స్థానంలో ఉంటే ఆ ఉద్యోగం తీసుకుంటాను."],["What do you suggest?","నువ్వేం సూచిస్తావు?"],["That's good advice. Thanks.","మంచి సలహా. ధన్యవాదాలు."]],["I always feel tired these days.","You should sleep earlier.","I look at my phone till midnight.","You shouldn't do that. Keep it away an hour before bed."],["Give me one advice.","Can you give me some advice?","'Advice' లెక్కపెట్టలేని నామవాచకం. 'one advice', 'advices' అనరు."],["Give advice to a friend who is worried about exams.","పరీక్షల గురించి భయపడుతున్న స్నేహితుడికి సలహా ఇవ్వండి."]],
+["Making suggestions","సూచనలు చేయడం",[["Why don't we take a break?","కొంచెం విరామం తీసుకుందామా?"],["How about going to the park?","పార్క్‌కి వెళ్తే ఎలా ఉంటుంది?"],["Let's order food tonight.","ఈ రాత్రి భోజనం ఆర్డర్ చేద్దాం."],["That's a great idea!","అది చాలా మంచి ఆలోచన!"],["I'd rather stay at home.","నేను ఇంట్లోనే ఉండటానికి ఇష్టపడతాను."]],["I'm bored. What shall we do?","How about watching a movie?","I'd rather go out. Why don't we go to the beach?","Good idea! Let's go."],["How about we will go to the park?","How about going to the park?","'How about' తర్వాత '-ing' రూపం వస్తుంది."],["Suggest three things to do this weekend with your family.","ఈ వారాంతం కుటుంబంతో చేయడానికి మూడు సూచనలు చెప్పండి."]],
+["If this, then that","షరతులు (if)",[["If it rains, we'll stay inside.","వర్షం వస్తే మేము లోపలే ఉంటాం."],["If you practise daily, you'll improve.","రోజూ సాధన చేస్తే నువ్వు మెరుగవుతావు."],["If I have time, I'll call you.","నాకు సమయం ఉంటే నీకు ఫోన్ చేస్తాను."],["What will you do if you miss the bus?","బస్సు మిస్ అయితే ఏం చేస్తావు?"],["If I won a lottery, I'd build a school.","నాకు లాటరీ తగిలితే నేను ఒక బడి కట్టిస్తాను."]],["Are we going to the fair tomorrow?","Yes, if it doesn't rain.","What if it rains?","Then we'll go next Sunday."],["If it will rain, I will not come.","If it rains, I won't come.","'if' ఉన్న భాగంలో 'will' రాదు: If it rains, …"],["Answer: what would you do if you had one free month?","సమాధానం చెప్పండి: మీకు ఒక నెల సెలవు దొరికితే ఏం చేస్తారు?"]],
+["News and events","వార్తలు",[["Did you hear the news?","వార్త విన్నావా?"],["I read it in the newspaper this morning.","ఈరోజు ఉదయం పేపర్‌లో చదివాను."],["Prices have gone up again.","ధరలు మళ్ళీ పెరిగాయి."],["The new bridge will open next month.","కొత్త వంతెన వచ్చే నెల తెరుస్తారు."],["That's really good news.","అది నిజంగా మంచి వార్త."]],["Did you hear? Our town is getting a new hospital.","Really? When?","They say it will open next year.","That's really good news for everyone."],["I saw one news today.","I heard some news today. / I read a news story today.","'News' లెక్కపెట్టలేనిది. 'one news' అనరు; 'some news' లేదా 'a news story' అనాలి."],["Talk about one piece of news you heard this week.","ఈ వారం మీరు విన్న ఒక వార్త గురించి చెప్పండి."]],
+["A clean environment","పర్యావరణం, పరిశుభ్రత",[["Please don't throw plastic on the road.","దయచేసి రోడ్డు మీద ప్లాస్టిక్ వేయకండి."],["Let's plant a tree this weekend.","ఈ వారాంతం ఒక మొక్క నాటుదాం."],["We should save water.","మనం నీటిని పొదుపు చేయాలి."],["Carry a cloth bag when you go shopping.","షాపింగ్‌కి వెళ్ళేటప్పుడు గుడ్డ సంచి తీసుకెళ్ళండి."],["Switch off the lights when you leave.","బయటికి వెళ్ళేటప్పుడు లైట్లు ఆపేయండి."]],["Look at all this garbage near the lake.","It's sad. Let's clean it on Sunday.","Good idea. I'll ask our neighbours too.","Let's also put a dustbin here."],["Don't put dust on the road.","Don't throw garbage on the road.","'Dust' అంటే దుమ్ము. చెత్తకి 'garbage', 'rubbish' లేదా 'waste' అనాలి."],["Suggest three ways to keep your street or village clean.","మీ వీధి లేదా ఊరు శుభ్రంగా ఉండడానికి మూడు మార్గాలు చెప్పండి."]],
+["Online shopping","ఆన్‌లైన్ షాపింగ్",[["I ordered a pair of shoes online.","నేను ఆన్‌లైన్‌లో ఒక జత షూస్ ఆర్డర్ చేశాను."],["When will it be delivered?","ఇది ఎప్పుడు డెలివరీ అవుతుంది?"],["The size is wrong. I want to return it.","సైజు సరిగా లేదు. దీన్ని తిరిగి ఇచ్చేయాలి."],["Is cash on delivery available?","క్యాష్ ఆన్ డెలివరీ ఉందా?"],["I got the refund yesterday.","నిన్న నాకు డబ్బు తిరిగి వచ్చింది."]],["Hello, I'm calling about my order. It hasn't arrived.","May I have your order number?","Yes, it's four five seven two one.","Thank you. It will be delivered tomorrow."],["My parcel is not yet came.","My parcel hasn't arrived yet.","'yet' ఉన్న వాక్యాల్లో 'hasn't arrived' లేదా 'hasn't come' వాడాలి."],["Call customer care about a late delivery.","ఆలస్యమైన డెలివరీ గురించి కస్టమర్ కేర్‌కి ఫోన్ చేసినట్టు మాట్లాడండి."]],
+["Emergencies","అత్యవసర పరిస్థితులు",[["Help! Please call an ambulance.","సహాయం! దయచేసి అంబులెన్స్‌కి ఫోన్ చేయండి."],["There has been an accident.","ఇక్కడ ప్రమాదం జరిగింది."],["Is anyone hurt?","ఎవరికైనా దెబ్బలు తగిలాయా?"],["Stay calm. Help is coming.","కంగారు పడకండి. సహాయం వస్తోంది."],["I've lost my wallet.","నా పర్సు పోయింది."]],["Excuse me, I've lost my bag on the bus.","Don't worry. What colour is it?","It's black, with my documents inside.","Let's go to the depot office and report it."],["My purse is missing somewhere.","I've lost my wallet. / I can't find my wallet.","'missing somewhere' సహజంగా ఉండదు. మగవాళ్ళ పర్సుని ఇంగ్లీష్‌లో 'wallet' అంటారు."],["Tell a police officer you lost your phone: where, when, and what it looks like.","మీ ఫోన్ పోయిందని పోలీసులకు చెప్పండి: ఎక్కడ, ఎప్పుడు, అది ఎలా ఉంటుంది."]],
+["Neighbours","ఇరుగుపొరుగు",[["Hi, we've just moved in next door.","నమస్కారం, మేము పక్కింట్లోకి కొత్తగా వచ్చాం."],["Let me know if you need anything.","ఏదైనా కావాలంటే నాకు చెప్పండి."],["Could you keep an eye on our house?","మా ఇంటిని కొంచెం చూసుకుంటారా?"],["There's no water supply today.","ఈరోజు నీళ్ళు రావు."],["Please come over for tea sometime.","ఎప్పుడైనా టీకి రండి."]],["Hello! I'm Padma. We've just moved in next door.","Welcome! I'm Suresh. Let me know if you need anything.","Thank you. When does the milkman come?","Around six every morning."],["We are going to native for one week, see our house.","We're going to our village for a week. Could you keep an eye on our house?","'native' ఒక్కటే ఊరు అనే అర్థం ఇవ్వదు. 'see our house' బదులు 'keep an eye on our house' అనాలి."],["Introduce yourself to a new neighbour and offer help.","కొత్త పక్కింటివాళ్ళకి మిమ్మల్ని పరిచయం చేసుకుని సహాయం చేస్తానని చెప్పండి."]],
+["Parents and teachers","తల్లిదండ్రులు, టీచర్లు",[["How is my son doing in class?","మా అబ్బాయి క్లాసులో ఎలా చదువుతున్నాడు?"],["She is good at maths but finds English difficult.","తను లెక్కల్లో బాగుంది, కానీ ఇంగ్లీష్ కష్టంగా ఉంది."],["How can we help at home?","ఇంట్లో మేము ఎలా సహాయం చేయగలం?"],["He needs to read every day.","అతను రోజూ చదవాలి."],["Thank you for your time.","మీ సమయానికి ధన్యవాదాలు."]],["Good morning, ma'am. I'm Ravi's father.","Good morning. Ravi is doing well in science.","What about English?","He needs more speaking practice. Please encourage him at home."],["My daughter is very weak in English. What to do?","My daughter finds English difficult. What can we do to help her?","'What to do?' అసంపూర్ణ ప్రశ్న. 'What can we do?' పూర్తి ప్రశ్న."],["Act out a parent-teacher meeting about a child's progress.","పిల్లల చదువు గురించి టీచర్-తల్లిదండ్రుల సమావేశం జరిగినట్టు మాట్లాడండి."]],
+["Meetings at work","ఆఫీసు మీటింగ్‌లు",[["Shall we start the meeting?","మీటింగ్ మొదలుపెడదామా?"],["Let's discuss the plan for next week.","వచ్చే వారం ప్లాన్ గురించి చర్చిద్దాం."],["Can I add something?","నేను ఒక విషయం చెప్పవచ్చా?"],["I'll send the details by email.","వివరాలు ఈమెయిల్‌లో పంపిస్తాను."],["Let's meet again on Friday.","శుక్రవారం మళ్ళీ కలుద్దాం."]],["Good morning, everyone. Shall we start?","Yes. First, let's look at last month's sales.","Can I add something? Sales grew in the villages.","Good point. Let's discuss that next."],["Let us discuss about the plan.","Let's discuss the plan. / Let's talk about the plan.","'discuss' తర్వాత 'about' అవసరం లేదు."],["Start a short meeting: greet everyone, give the topic and ask for ideas.","ఒక చిన్న మీటింగ్ మొదలుపెట్టండి: పలకరించి, విషయం చెప్పి, ఆలోచనలు అడగండి."]],
+["Helping customers","కస్టమర్లకు సహాయం",[["Good morning! How can I help you?","శుభోదయం! మీకు ఎలా సహాయం చేయగలను?"],["Please have a seat.","దయచేసి కూర్చోండి."],["Let me check that for you.","మీ కోసం అది చూసి చెప్తాను."],["Sorry for the wait.","వేచి ఉండేలా చేసినందుకు క్షమించండి."],["Is there anything else I can do?","నేను ఇంకేమైనా చేయగలనా?"]],["Good afternoon! How can I help you?","I'm looking for a gift for my mother.","Let me show you some sarees. What colour does she like?","She likes green."],["Tell me, what you want?","How can I help you? / What can I do for you?","'Tell me, what you want?' మొరటుగా వినిపిస్తుంది."],["You work in a shop. Greet a customer and help them choose something.","మీరు ఒక షాపులో పని చేస్తున్నారు. కస్టమర్‌ని పలకరించి, ఏదైనా ఎంచుకోవడంలో సహాయం చేయండి."]],
+["Telling a story","కథ చెప్పడం",[["Once upon a time, there was a clever crow.","అనగనగా ఒక తెలివైన కాకి ఉండేది."],["One day, it felt very thirsty.","ఒక రోజు దానికి చాలా దాహం వేసింది."],["Suddenly, it saw a pot of water.","అకస్మాత్తుగా దానికి ఒక నీళ్ళ కుండ కనిపించింది."],["In the end, it drank the water happily.","చివరికి అది సంతోషంగా నీళ్ళు తాగింది."],["The moral of the story is: never give up.","ఈ కథలో నీతి: ఎప్పుడూ ప్రయత్నం వదలకూడదు."]],["Tell me a story, Grandma.","Once upon a time, a crow was very thirsty.","What did it do?","It dropped stones into a pot until the water came up."],["Then what happened means, the crow drank water.","Then the crow drank the water.","'means' అనే మాట వాక్యం మధ్యలో అనవసరం. నేరుగా చెప్పండి."],["Tell a short story you know, using first, then, suddenly and in the end.","first, then, suddenly, in the end వాడుతూ మీకు తెలిసిన ఒక చిన్న కథ చెప్పండి."]],
+["Compliments","మెచ్చుకోవడం",[["You did a great job!","నువ్వు చాలా బాగా చేశావు!"],["Your English is getting better every day.","నీ ఇంగ్లీష్ రోజురోజుకీ మెరుగవుతోంది."],["That colour looks nice on you.","ఆ రంగు నీకు బాగా నప్పింది."],["Thank you, that's very kind of you.","ధన్యవాదాలు, మీరు చాలా మంచివారు."],["Keep it up!","ఇలాగే కొనసాగించు!"]],["Your speech today was excellent!","Thank you! I was very nervous.","It didn't show at all. Keep it up!","That's very kind of you."],["Thank you for your compliment, I am not that much.","Thank you! That's very kind of you.","ఎవరైనా మెచ్చుకుంటే సింపుల్‌గా 'Thank you' అనండి. మిమ్మల్ని మీరు తక్కువ చేసుకోనక్కర్లేదు."],["Give three honest compliments to people in your family.","మీ కుటుంబంలో ముగ్గురిని నిజాయితీగా మెచ్చుకోండి."]],
+["Time and appointments","సమయం, అపాయింట్‌మెంట్లు",[["I'd like to make an appointment.","నేను అపాయింట్‌మెంట్ తీసుకోవాలనుకుంటున్నాను."],["Are you free on Tuesday morning?","మంగళవారం ఉదయం మీకు వీలుందా?"],["Can we make it a little later?","కొంచెం ఆలస్యంగా పెట్టుకుందామా?"],["I'm running ten minutes late.","నేను పది నిమిషాలు ఆలస్యంగా వస్తున్నాను."],["Let's postpone it to next week.","దాన్ని వచ్చే వారానికి వాయిదా వేద్దాం."]],["Hello, I'd like to see the doctor tomorrow.","Is ten thirty okay?","Could we make it a little later? Maybe twelve?","Yes, twelve is fine. See you then."],["Let's prepone the meeting.","Let's move the meeting earlier. / Let's bring the meeting forward.","'Prepone' భారతదేశంలోనే వాడతారు. మిగతాచోట్ల 'bring forward' లేదా 'move earlier' అంటారు."],["Call to change an appointment to a different day and time.","ఒక అపాయింట్‌మెంట్‌ని వేరే రోజు, సమయానికి మార్చమని ఫోన్ చేసినట్టు మాట్లాడండి."]],
+["Asking for clarification","స్పష్టత అడగడం",[["Sorry, could you say that again?","క్షమించండి, మళ్ళీ చెప్తారా?"],["What do you mean by that?","దాని అర్థం ఏమిటి?"],["Could you speak a little slowly?","కొంచెం నెమ్మదిగా మాట్లాడగలరా?"],["How do you spell that?","దాని స్పెల్లింగ్ ఏమిటి?"],["So, you mean the meeting is at three?","అంటే మీటింగ్ మూడింటికా?"]],["The office is on the fourth floor, room four zero two.","Sorry, could you say that again?","Fourth floor, room four zero two.","Thank you. So I take the lift to the fourth floor?"],["What? / Haan?","Sorry? / Pardon? / Could you repeat that?","అర్థం కాకపోతే 'What?' అనడం మొరటుగా ఉంటుంది. 'Sorry?' లేదా 'Pardon?' అనండి."],["A friend speaks fast: ask them to repeat, slow down and spell a name.","ఒక స్నేహితుడు వేగంగా మాట్లాడుతున్నాడు: మళ్ళీ చెప్పమని, నెమ్మదిగా మాట్లాడమని, పేరు స్పెల్లింగ్ చెప్పమని అడగండి."]],
+["Speaking in front of people","అందరి ముందు మాట్లాడటం",[["Good morning, everyone. Thank you for coming.","అందరికీ శుభోదయం. వచ్చినందుకు ధన్యవాదాలు."],["Today, I'm going to talk about saving water.","ఈరోజు నేను నీటి పొదుపు గురించి మాట్లాడబోతున్నాను."],["Let me start with a simple question.","ఒక చిన్న ప్రశ్నతో మొదలుపెడతాను."],["To sum up, every drop counts.","మొత్తంగా చెప్పాలంటే, ప్రతి చుక్కా విలువైనదే."],["Do you have any questions?","మీకేమైనా ప్రశ్నలు ఉన్నాయా?"]],["Good morning, everyone. Today I'm going to talk about trees.","Can you tell us why they are important?","Yes. First, they give us clean air.","Great. Do you have any more points?"],["Today I am going to tell about my topic is water.","Today I'm going to talk about water.","'tell about' బదులు 'talk about' అనాలి. ఒకే వాక్యంలో 'am', 'is' రెండూ అవసరం లేదు."],["Give a one-minute speech on any topic: an opening, two points and a closing.","ఏదైనా విషయంపై ఒక నిమిషం ప్రసంగం: ప్రారంభం, రెండు పాయింట్లు, ముగింపు."]],
+["Goals","లక్ష్యాలు",[["My goal is to speak English confidently.","ధైర్యంగా ఇంగ్లీష్ మాట్లాడటమే నా లక్ష్యం."],["I practise for fifteen minutes every day.","నేను రోజూ పదిహేను నిమిషాలు సాధన చేస్తాను."],["I want to read one English book this month.","ఈ నెల ఒక ఇంగ్లీష్ పుస్తకం చదవాలనుకుంటున్నాను."],["Mistakes help me learn.","తప్పులు నేను నేర్చుకోవడానికి సహాయపడతాయి."],["Step by step, I'm getting better.","కొద్దికొద్దిగా నేను మెరుగవుతున్నాను."]],["What are your goals for this year?","I want to get a job in a bank.","How are you preparing?","I study every evening and practise English with my friends."],["My aim is to become doctor.","My aim is to become a doctor.","వృత్తి పేరు ముందు 'a / an' కావాలి: a doctor, an engineer."],["Talk about one goal for this year and three steps to reach it.","ఈ సంవత్సరం ఒక లక్ష్యం, దాన్ని చేరుకోవడానికి మూడు అడుగుల గురించి చెప్పండి."]],
+["My English journey","నా ఇంగ్లీష్ ప్రయాణం",[["When I started, I was afraid to speak.","మొదలుపెట్టినప్పుడు నాకు మాట్లాడాలంటే భయంగా ఉండేది."],["Now I can talk about my day in English.","ఇప్పుడు నా రోజు గురించి ఇంగ్లీష్‌లో చెప్పగలను."],["Practising every day helped me the most.","రోజూ సాధన చేయడమే నాకు చాలా ఉపయోగపడింది."],["I still make mistakes, and that's okay.","నేను ఇప్పటికీ తప్పులు చేస్తాను, అది పర్వాలేదు."],["I'm proud of myself.","నన్ను చూసి నాకు గర్వంగా ఉంది."]],["Congratulations! You finished sixty days.","Thank you! I can't believe it.","What changed for you?","I'm not afraid to speak English anymore."],["I am knowing English little bit.","I know a little English.","'know' కి '-ing' రాదు. 'a little English' అనడం సహజం."],["Talk about your English journey: before, now, and what's next.","మీ ఇంగ్లీష్ ప్రయాణం గురించి చెప్పండి: ముందు, ఇప్పుడు, తర్వాత."]]
+];
+const P=[
+["v and w","For v, touch your top teeth to your lower lip and hum. For w, round your lips like a kiss; your teeth don't touch.","v కి పై పళ్ళు కింది పెదవిని తాకాలి. w కి పెదాలు గుండ్రంగా చేయాలి, పళ్ళు తాకవు.",["very / wary","vest / west","vine / wine","village","water"]],
+["No extra i before s","Start school, station and street straight on the s. Don't say iskool or istation.","school ని 'ఇస్కూల్' అనకండి. s తో నేరుగా మొదలుపెట్టండి: స్కూల్, స్టేషన్.",["school","station","spoon","street","smile"]],
+["z is not j","z is a buzzing s, like a bee: zzz. Zoo does not start with a j sound.","z అనేది తేనెటీగ ఝుమ్మనే శబ్దం లాంటి s. zoo లో 'జ' శబ్దం రాదు.",["zoo","zero","lazy","easy","because"]],
+["Soft f","For f, rest your top teeth on your lower lip and blow. It is softer than the Telugu ఫ.","f కి పై పళ్ళు కింది పెదవిపై ఉంచి గాలి ఊదండి. ఇది తెలుగు 'ఫ' కంటే మెత్తగా ఉంటుంది.",["fan","coffee","phone","family","laugh"]],
+["th in think","Put your tongue lightly between your teeth and blow air: think, three. It is not ట or థ.","నాలుకని పళ్ళ మధ్య తేలికగా ఉంచి గాలి ఊదండి: think, three. ఇది 'ట' లేదా 'థ' కాదు.",["think","three","thank you","month","birthday"]],
+["th in this","The th in this and mother is the same tongue position, but with your voice buzzing.","this, mother లోని th కి కూడా నాలుక పళ్ళ మధ్యే ఉంటుంది, కానీ గొంతు కంపిస్తుంది.",["this","that","mother","weather","together"]],
+["Short i and long ee","ship has a short, relaxed i. sheep has a long ee. The length changes the meaning.","ship లో చిన్న 'ఇ', sheep లో దీర్ఘ 'ఈ'. పొడవు మారితే అర్థం మారుతుంది.",["ship / sheep","sit / seat","live / leave","fill / feel"]],
+["u in cup","cup, bus and sun have a short అ sound. Say బస్, not బుస్.","cup, bus, sun లో చిన్న 'అ' శబ్దం వస్తుంది. 'బస్' అనాలి, 'బుస్' కాదు.",["cup","bus","sun","money","mother"]],
+["a in cat","For cat, bag and man, open your mouth wide: the sound sits between ఏ and అ.","cat, bag, man లో నోరు బాగా తెరవాలి; శబ్దం 'ఏ', 'అ' మధ్యలో ఉంటుంది.",["cat","bag","man","apple","happy"]],
+["Silent letters","Some letters are not spoken: k in know, w in write, b in climb, l in walk, h in hour.","కొన్ని అక్షరాలు పలకరు: know లో k, write లో w, climb లో b, walk లో l, hour లో h.",["know","write","climb","walk","hour"]],
+["Word stress","Every English word has one strong part: PHO-to, but pho-TO-gra-phy; ho-TEL, com-PU-ter.","ఇంగ్లీష్ పదంలో ఒక భాగం గట్టిగా పలుకుతారు: PHO-to, pho-TO-gra-phy, ho-TEL, com-PU-ter.",["photo","photography","hotel","banana","computer"]],
+["-ed endings","-ed sounds like t (walked), d (played), or id only after t or d (wanted, needed).","-ed మూడు రకాలు: walked (ట్), played (డ్), wanted (ఇడ్). t లేదా d తర్వాతే 'ఇడ్'.",["walked","played","wanted","watched","needed"]],
+["-s endings","Plural -s sounds like s (books), z (dogs) or iz (buses, boxes).","బహువచన -s: books (స్), dogs (జ్), buses (ఇజ్).",["books","dogs","buses","friends","boxes"]],
+["No extra u at the end","Finish words cleanly. Say book, not booku; six, not sixu.","పదం చివర 'ఉ' చేర్చకండి: 'బుక్' అనాలి, 'బుక్కు' కాదు.",["book","six","bus","fast","help"]],
+["o in hot and go","hot is short and open. In go and home, the o glides towards u at the end: go-w.","hot లో చిన్న, తెరిచిన శబ్దం. go, home లో 'ఓ' చివర కొంచెం 'ఉ' వైపు జారుతుంది.",["hot","go","home","clock","phone"]],
+["Soft r","Don't roll the r strongly. In car, water and teacher, the final r is very soft.","r ని గట్టిగా రోల్ చేయకండి. car, water, teacher లో చివరి r చాలా మెత్తగా ఉంటుంది.",["car","water","teacher","river","bird"]],
+["ng in sing","ng is made at the back of the mouth. End sing and morning softly, without a hard g.","ng నోటి వెనుక భాగంలో పలుకుతుంది. sing, morning చివర గట్టిగా 'గ్' అనకండి.",["sing","morning","long","going","thing"]],
+["sh and s","For sh, push your lips forward (she, shop). For s, smile (see, sun). Keep them apart.","sh కి పెదాలు ముందుకి (she, shop). s కి నవ్వినట్టు (see, sun). రెండూ కలపకండి.",["she / see","sheet / seat","sun","ship","sugar"]],
+["-tion sounds like shun","-tion at the end is pronounced షన్: station, nation. In question it is చన్.","-tion ని 'షన్' అని పలకాలి: station = స్టేషన్. question లో 'చన్'.",["station","nation","education","information","question"]],
+["Question tunes","Yes/no questions rise at the end: Are you ready? Wh- questions fall: Where do you live?","అవును/కాదు ప్రశ్నల చివర స్వరం పైకి వెళ్తుంది (Are you ready?). Wh- ప్రశ్నల చివర కిందికి (Where do you live?).",["Are you ready?","Is it far?","Where do you live?","What's your name?"]],
+["Short forms","In speech we join words: I am becomes I'm, do not becomes don't. It sounds natural.","మాట్లాడేటప్పుడు పదాలు కలుపుతాం: I am → I'm, do not → don't. ఇది సహజంగా ఉంటుంది.",["I'm","don't","it's","can't","I'll"]],
+["the: thuh or thee","Say thuh before a consonant sound (the bus) and thee before a vowel sound (the apple).","హల్లు శబ్దానికి ముందు 'థ' (the bus), అచ్చు శబ్దానికి ముందు 'థీ' (the apple).",["the bus","the apple","the end","the book"]],
+["Linking words","Join a final consonant to the next vowel: an apple sounds like a-napple; turn off like tur-noff.","పదం చివరి హల్లుని తర్వాతి అచ్చుతో కలపండి: an apple → అ-నాపుల్.",["an apple","turn off","pick it up","come in"]],
+["Weak to and for","Inside sentences, to and for are short and light: I want tuh go. This is fer you.","వాక్యం మధ్యలో to, for తేలికగా, త్వరగా పలుకుతారు: I want tuh go.",["I want to go.","This is for you.","Go to sleep."]],
+["can and can't","can is light and quick (I k'n swim). can't is strong and long (I CAN'T swim).","can తేలికగా (I k'n swim). can't గట్టిగా, పొడవుగా (I CAN'T swim).",["I can swim.","I can't swim.","Can you help me?"]],
+["thirteen or thirty?","thir-TEEN is strong at the end. THIR-ty is strong at the start. The same goes for 14/40 and 15/50.","thir-TEEN చివర గట్టిగా; THIR-ty మొదట గట్టిగా. 14/40, 15/50 కూడా అంతే.",["thirteen / thirty","fourteen / forty","fifteen / fifty"]],
+["Sentence stress","Say the important words strongly and the small words lightly: I WANT a CUP of TEA.","ముఖ్యమైన పదాలు గట్టిగా, చిన్న పదాలు తేలికగా: I WANT a CUP of TEA.",["I want a cup of tea.","Where is the bus stop?","Nice to meet you."]],
+["-ture sounds like cher","-ture is pronounced చర్: picture, future, nature. Not ట్యూర్.","-ture ని 'చర్' అని పలకాలి: picture = పిక్చర్, future = ఫ్యూచర్.",["picture","future","nature","temperature","culture"]],
+["ou in house","house, out and down glide from ఆ to ఉ: హౌస్, ఔట్, డౌన్.","house, out, down లో 'ఆ' నుండి 'ఉ' వైపు జారుతుంది: హౌస్, ఔట్.",["house","out","down","mouth","now"]],
+["Silent final e","A final e is not spoken, but it makes the vowel before it long: hat → hate, kit → kite.","చివరి e పలకరు, కానీ ముందున్న అచ్చుని దీర్ఘం చేస్తుంది: hat → hate, kit → kite.",["hat / hate","kit / kite","not / note","cut / cute"]]
+];
+
+const T={en:{tag:"Ten minutes a day, for learners of every age. Listen, repeat, speak.",day:"Day",of:"of 60",pod:"Phrase of the day",sod:"Sound of the day",streak:"day streak",done:"days done",course:"60-day course. Tap any day to open it.",saved:"Progress is saved on this device only.",start:n=>"Start Day "+n,cont:n=>"Continue Day "+n,rev:n=>"Review Day "+n,prevDay:"Previous day",nextDay:"Next day",
+pr:"Listen and copy the sound. Tap the mic to check yourself on each word.",prn:"Listen to each word and copy the sound out loud.",revis:n=>"Revision of the tip from Day "+n,
+s:["Phrases","Pronunciation","Conversation","Fix the mistake","Quiz","Speak 1 minute"],
+h0:"First tap the speaker to listen. Then tap the mic and repeat the sentence. You'll get an accuracy score and can hear your own voice.",h0n:"Listen to each sentence, then say it aloud 3 times. Tap the counter each time.",
+h1:"Listen to the conversation. Then practise it with a partner, and swap roles.",play:"Play conversation",slow:"Slow voice",
+h2:"Many Telugu speakers say the first sentence. Learn the natural way.",wrong:"Don't say",right:"Say",
+h3:"Choose the English sentence that means the same as the Telugu.",qfix:"Which sentence is correct?",q:"Question",score:"Score",
+h4:"Speak for one minute without stopping. Mistakes are okay!",use:"Try to use today's phrases:",go:"Start 1-minute timer",stop:"Stop",resume:"Continue speaking",left:"seconds left",words:"words spoken",again:"Start again",tr:"Your words appear here as you speak.",
+next:"Next",finish:"See score",great:"Excellent!",almost:"Almost! Try once more.",retry:"Try again, slowly and clearly.",said:"You said:",heard:"Didn't catch that. Tap the mic and speak a little louder.",listening:"Listening…",nomic:"Microphone is off. Say it aloud and tap the counter instead.",
+cdone:"Day complete!",cnext:n=>"Come back tomorrow for Day "+n+".",call:"You finished all 60 days. Keep practising any day you like.",retryq:"Try quiz again",toTalk:"Go to Speak 1 minute",
+teach:"For teachers: a 10-minute daily class routine",tip:"Listening uses the device's voice. The mic check works in Chrome or the Claude desktop app; on other browsers students read aloud and tap the counter.",reset:"Reset my progress",sure:"Tap again to erase all progress",
+yourName:"Your name",cls:"Class",saveName:"Save",hi:n=>"Hi, "+n,change:"Change",send:"Copy progress for teacher",copied:"Copied. Paste it in WhatsApp and send it to your teacher.",copyFail:"Select the message below, copy it, and send it to your teacher.",
+synced:"Your name and progress reach your teacher automatically.",syncing:"Saving to your teacher…",local:"Progress is saved on this device. Tap the button to send it to your teacher.",askName:"Type your name so your teacher can see your progress.",
+tv:"Teacher view",tvSub:"Only you and the page's editors see this section. Students see only their own progress.",tvStats:["students","active today","average days done","finished all 60","joined in the last 7 days"],sort:"Sort by",sorts:["Days done","Name","Class","Last active","Newest joined"],csv:"Copy as CSV",dl:"Download CSV",coachT:"Your coach's note (AI)",coachWait:"Writing your personal message…",coachFrom:n=>"Your coach's note (AI) · after Day "+n,micRetry:"Switched to another speech checker. Tap the mic again.",jWords:"Words",jClar:"Clarity",acc_in:"checked as Indian English",acc_gb:"checked as British English",acc_auto:"checked by Claude's speech tool",accL:"Check my speech as:",accIN:"Indian English",accGB:"British English",scT:"Your speaking score card",scEmpty:"Listen first, then tap the mic and repeat. Your scores appear here.",scAvg:(n,m)=>"average of "+n+" of "+m+" tried",myVoice:"Hear my voice",tT:"Your 1-minute score card",tBusy:"Checking your speech for mistakes…",tWords:"words spoken",tWpm:"words per minute",tUsed:"today's phrases used",tOverall:"overall score /100",tGr:"Grammar",tVo:"Vocabulary",tFl:"Fluency",tRe:"On topic",tStr:"What you did well",tMis:"Mistakes to fix",tNoMis:"No grammar mistakes found. Well done!",tTip:"Tip for tomorrow",tNoAI:"The detailed mistake check isn't available here, so only your word count and phrases are shown.",tNoMic:"The speaking check needs a microphone. Open this page in Chrome on a phone or computer and allow the mic.",dlOk:"Downloaded",dlNo:"Download didn't work. Use Copy as CSV.",csvOk:"Copied. Paste it into a spreadsheet.",
+cols:["Student","Class","Joined","Learning day","Days done","Streak","Avg quiz","Last active",""],paste:"Add progress codes from WhatsApp",pasteHint:"Paste one or more messages your students sent. Each code updates that student's row. If a student sends again, the row is replaced with the newer progress.",add:"Add",added:n=>n+(n===1?" student updated.":" students updated."),none:"No progress codes found in that text.",
+empty:"No students yet. Share this page with your class. Rows appear when students save their name, or when you paste their codes below.",del:"Remove",delSure:"Tap again",today:"Today",yday:"Yesterday",ago:n=>n+" days ago",viaCode:"code",slowDb:"Can't reach saved progress yet. Rows will appear when the connection returns.",
+routine:["Phrases (3 min): play each sentence; the whole class repeats it twice together, then two students say it alone.","Conversation (3 min): students practise in pairs, then swap roles. One pair performs.","Fix the mistake (1 min): write both sentences on the board; ask who has heard the wrong one.","Quiz (2 min): read the Telugu aloud and let the class shout the English answer.","Speak 1 minute (2 min): in pairs, one speaks while the other times. Praise effort, not perfection.","Rule of the day: during English period, answer in English even if it's only three words."]},
+te:{tag:"ఏ వయసువారికైనా, రోజుకు పది నిమిషాలు. వినండి, మళ్ళీ చెప్పండి, మాట్లాడండి.",day:"రోజు",of:"/ 60",pod:"ఈరోజు వాక్యం",sod:"ఈరోజు శబ్దం",streak:"రోజుల వరుస",done:"రోజులు పూర్తి",course:"60 రోజుల కోర్సు. ఏ రోజునైనా తెరవడానికి నొక్కండి.",saved:"మీ ప్రోగ్రెస్ ఈ పరికరంలో మాత్రమే సేవ్ అవుతుంది.",start:n=>n+"వ రోజు మొదలుపెట్టండి",cont:n=>n+"వ రోజు కొనసాగించండి",rev:n=>n+"వ రోజు మళ్ళీ చూడండి",prevDay:"ముందు రోజు",nextDay:"తర్వాతి రోజు",
+pr:"విని, ఆ శబ్దాన్ని అనుకరించండి. ప్రతి పదాన్ని మైక్‌తో చెక్ చేసుకోండి.",prn:"ప్రతి పదం విని, ఆ శబ్దాన్ని గట్టిగా అనుకరించండి.",revis:n=>n+"వ రోజు చిట్కా పునశ్చరణ",
+s:["వాక్యాలు","ఉచ్చారణ","సంభాషణ","తప్పు సరిదిద్దు","క్విజ్","1 నిమిషం మాట్లాడు"],
+h0:"ముందు స్పీకర్ నొక్కి వినండి. తర్వాత మైక్ నొక్కి అదే వాక్యం చెప్పండి. మీ ఖచ్చితత్వం స్కోరు వస్తుంది, మీ గొంతు కూడా వినవచ్చు.",h0n:"ప్రతి వాక్యం విని, మూడుసార్లు గట్టిగా చెప్పండి. ప్రతిసారీ కౌంటర్ నొక్కండి.",
+h1:"సంభాషణ వినండి. తర్వాత ఒక జతతో కలిసి సాధన చేయండి, పాత్రలు మార్చుకోండి.",play:"సంభాషణ వినండి",slow:"నెమ్మది గొంతు",
+h2:"చాలామంది తెలుగువాళ్ళు మొదటి వాక్యంలా అంటారు. సహజమైన పద్ధతి నేర్చుకోండి.",wrong:"ఇలా అనకండి",right:"ఇలా అనండి",
+h3:"తెలుగు వాక్యానికి సరిపోయే ఇంగ్లీష్ వాక్యం ఎంచుకోండి.",qfix:"ఏ వాక్యం సరైనది?",q:"ప్రశ్న",score:"స్కోరు",
+h4:"ఆపకుండా ఒక నిమిషం మాట్లాడండి. తప్పులు వచ్చినా పర్వాలేదు!",use:"ఈరోజు వాక్యాలు వాడటానికి ప్రయత్నించండి:",go:"1 నిమిషం టైమర్ మొదలుపెట్టండి",stop:"ఆపు",resume:"మాట్లాడటం కొనసాగించండి",left:"సెకన్లు మిగిలాయి",words:"పదాలు మాట్లాడారు",again:"మళ్ళీ మొదలుపెట్టండి",tr:"మీరు మాట్లాడే మాటలు ఇక్కడ కనిపిస్తాయి.",
+next:"తర్వాత",finish:"స్కోరు చూడండి",great:"అద్భుతం!",almost:"దాదాపు సరిగ్గా! ఇంకోసారి ప్రయత్నించండి.",retry:"నెమ్మదిగా, స్పష్టంగా మళ్ళీ చెప్పండి.",said:"మీరు చెప్పింది:",heard:"సరిగా వినపడలేదు. మైక్ నొక్కి కొంచెం గట్టిగా చెప్పండి.",listening:"వింటున్నాను…",nomic:"మైక్ ఆన్ కాలేదు. గట్టిగా చెప్పి, కౌంటర్ నొక్కండి.",
+cdone:"ఈరోజు పాఠం పూర్తి!",cnext:n=>n+"వ రోజు కోసం రేపు మళ్ళీ రండి.",call:"60 రోజులూ పూర్తి చేశారు! ఏ రోజునైనా మళ్ళీ సాధన చేయండి.",retryq:"క్విజ్ మళ్ళీ",toTalk:"1 నిమిషం మాట్లాడు కి వెళ్ళండి",
+teach:"టీచర్ల కోసం: తరగతిలో రోజూ 10 నిమిషాల పద్ధతి",tip:"వినడానికి పరికరంలోని గొంతు వాడుతుంది. మైక్ చెక్ Chrome లేదా Claude డెస్క్‌టాప్ యాప్‌లో పనిచేస్తుంది; మిగతా బ్రౌజర్లలో విద్యార్థులు గట్టిగా చదివి కౌంటర్ నొక్కవచ్చు.",reset:"నా ప్రోగ్రెస్ తొలగించు",sure:"అంతా తొలగించడానికి మళ్ళీ నొక్కండి",
+yourName:"మీ పేరు",cls:"తరగతి",saveName:"సేవ్",hi:n=>"నమస్తే, "+n,change:"మార్చు",send:"టీచర్ కోసం ప్రోగ్రెస్ కాపీ చేయండి",copied:"కాపీ అయింది. వాట్సాప్‌లో పేస్ట్ చేసి మీ టీచర్‌కి పంపండి.",copyFail:"కింద ఉన్న మెసేజ్‌ని సెలెక్ట్ చేసి, కాపీ చేసి మీ టీచర్‌కి పంపండి.",
+synced:"మీ పేరు, ప్రోగ్రెస్ ఆటోమేటిక్‌గా మీ టీచర్‌కి చేరుతాయి.",syncing:"టీచర్‌కి సేవ్ అవుతోంది…",local:"ప్రోగ్రెస్ ఈ పరికరంలో సేవ్ అవుతుంది. టీచర్‌కి పంపడానికి బటన్ నొక్కండి.",askName:"మీ ప్రోగ్రెస్ మీ టీచర్ చూడాలంటే మీ పేరు టైప్ చేయండి.",
+tv:"టీచర్ వ్యూ",tvSub:"ఈ భాగం మీకు, ఈ పేజీ ఎడిటర్లకు మాత్రమే కనిపిస్తుంది. విద్యార్థులు తమ ప్రోగ్రెస్ మాత్రమే చూస్తారు.",tvStats:["విద్యార్థులు","ఈరోజు చదివారు","సగటు పూర్తి రోజులు","60 రోజులూ పూర్తి","గత 7 రోజుల్లో చేరారు"],sort:"క్రమం",sorts:["పూర్తైన రోజులు","పేరు","తరగతి","చివరిసారి","కొత్తగా చేరినవాళ్ళు"],csv:"CSV కాపీ",dl:"CSV డౌన్‌లోడ్",coachT:"మీ కోచ్ సందేశం (AI)",coachWait:"మీ సందేశం సిద్ధమవుతోంది…",coachFrom:n=>"మీ కోచ్ సందేశం (AI) · "+n+"వ రోజు తర్వాత",micRetry:"వేరే స్పీచ్ చెకర్‌కి మారింది. మైక్ మళ్ళీ నొక్కండి.",jWords:"పదాలు",jClar:"స్పష్టత",acc_in:"ఇండియన్ ఇంగ్లీష్‌గా చెక్ చేశాం",acc_gb:"బ్రిటిష్ ఇంగ్లీష్‌గా చెక్ చేశాం",acc_auto:"Claude స్పీచ్ టూల్ చెక్ చేసింది",accL:"నా మాటను ఇలా చెక్ చేయండి:",accIN:"ఇండియన్ ఇంగ్లీష్",accGB:"బ్రిటిష్ ఇంగ్లీష్",scT:"మీ స్పీకింగ్ స్కోర్ కార్డ్",scEmpty:"ముందు వినండి, తర్వాత మైక్ నొక్కి అదే చెప్పండి. మీ స్కోర్లు ఇక్కడ కనిపిస్తాయి.",scAvg:(n,m)=>m+" లో "+n+" ప్రయత్నించారు, సగటు",myVoice:"నా గొంతు విను",tT:"మీ 1 నిమిషం స్కోర్ కార్డ్",tBusy:"మీ మాటల్లో తప్పులు చెక్ చేస్తున్నాం…",tWords:"పదాలు మాట్లాడారు",tWpm:"నిమిషానికి పదాలు",tUsed:"ఈరోజు వాక్యాలు వాడారు",tOverall:"మొత్తం స్కోరు /100",tGr:"వ్యాకరణం",tVo:"పదజాలం",tFl:"ధారాళత",tRe:"విషయానికి తగినట్టు",tStr:"మీరు బాగా చేసింది",tMis:"సరిదిద్దుకోవాల్సిన తప్పులు",tNoMis:"వ్యాకరణ తప్పులు కనిపించలేదు. చాలా బాగుంది!",tTip:"రేపటికి చిట్కా",tNoAI:"వివరమైన తప్పుల చెక్ ఇక్కడ అందుబాటులో లేదు; మీ పదాలు, వాక్యాల లెక్క మాత్రమే చూపిస్తున్నాం.",tNoMic:"స్పీకింగ్ చెక్‌కి మైక్ కావాలి. ఈ పేజీని ఫోన్ లేదా కంప్యూటర్‌లో Chrome లో తెరిచి, మైక్‌కి అనుమతి ఇవ్వండి.",dlOk:"డౌన్‌లోడ్ అయింది",dlNo:"డౌన్‌లోడ్ కాలేదు. CSV కాపీ వాడండి.",csvOk:"కాపీ అయింది. స్ప్రెడ్‌షీట్‌లో పేస్ట్ చేయండి.",
+cols:["విద్యార్థి","తరగతి","చేరిన తేదీ","ప్రస్తుత రోజు","పూర్తైన రోజులు","వరుస","సగటు క్విజ్","చివరిసారి",""],paste:"వాట్సాప్ నుండి ప్రోగ్రెస్ కోడ్‌లు చేర్చండి",pasteHint:"విద్యార్థులు పంపిన మెసేజ్‌లు ఇక్కడ పేస్ట్ చేయండి. ప్రతి కోడ్ ఆ విద్యార్థి వరుసని అప్‌డేట్ చేస్తుంది. మళ్ళీ పంపితే కొత్త ప్రోగ్రెస్‌తో మారుతుంది.",add:"చేర్చు",added:n=>n+" మంది విద్యార్థుల వివరాలు అప్‌డేట్ అయ్యాయి.",none:"ఆ మెసేజ్‌లో ప్రోగ్రెస్ కోడ్ కనిపించలేదు.",
+empty:"ఇంకా విద్యార్థులు లేరు. ఈ పేజీని మీ తరగతితో షేర్ చేయండి. విద్యార్థులు పేరు సేవ్ చేసినప్పుడు, లేదా మీరు వాళ్ళ కోడ్‌లు పేస్ట్ చేసినప్పుడు వరుసలు కనిపిస్తాయి.",del:"తొలగించు",delSure:"మళ్ళీ నొక్కండి",today:"ఈరోజు",yday:"నిన్న",ago:n=>n+" రోజుల క్రితం",viaCode:"కోడ్",slowDb:"సేవ్ చేసిన ప్రోగ్రెస్ ఇంకా అందలేదు. కనెక్షన్ వచ్చాక వరుసలు కనిపిస్తాయి.",
+routine:["వాక్యాలు (3 ని.): ప్రతి వాక్యం వినిపించండి; తరగతి అంతా కలిసి రెండుసార్లు చెప్పాలి, తర్వాత ఇద్దరు విద్యార్థులు ఒక్కొక్కరుగా చెప్పాలి.","సంభాషణ (3 ని.): జతలుగా సాధన చేసి, పాత్రలు మార్చుకోవాలి. ఒక జత అందరి ముందు చెప్పాలి.","తప్పు సరిదిద్దు (1 ని.): రెండు వాక్యాలూ బోర్డు మీద రాయండి; తప్పు వాక్యం ఎవరు విన్నారో అడగండి.","క్విజ్ (2 ని.): తెలుగు వాక్యం చదవండి, తరగతి ఇంగ్లీష్ జవాబు చెప్పాలి.","1 నిమిషం మాట్లాడు (2 ని.): జతలో ఒకరు మాట్లాడితే, మరొకరు సమయం చూడాలి. ప్రయత్నాన్ని మెచ్చుకోండి.","ఈరోజు నియమం: ఇంగ్లీష్ పీరియడ్‌లో మూడు పదాలైనా సరే, ఇంగ్లీష్‌లోనే జవాబు చెప్పాలి."]}};
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a4 4 0 0 1 0 7M18.5 6a7.5 7.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="roju-english-v1";
+let S={lang:"en",done:{},slow:false,name:"",cls:""};
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v==="object")S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const t=k=>T[S.lang][k];
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const firstOpen=()=>{for(let i=0;i<D.length;i++)if(!S.done[i])return i;return D.length-1};
+let cur=firstOpen(),step=0,reps=[0,0,0,0,0],quiz=null,dict=null,tts=null,listening=false,mode=null,target=-1,heard="",partial="",timer=null,secs=60,talkOn=false,resetArm=false;
+
+const streak=()=>streakOf(S.done);
+function streakOf(done){const set=new Set(Object.values(done).map(v=>v.date));const d=new Date();if(!set.has(ymd(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(ymd(d))){n++;d.setDate(d.getDate()-1)}return n}
+
+function say(text,voice){
+ if(tts){tts.speak(text,{language:"en",voice:voice||"buttery",rate:S.slow?0.75:1}).catch(()=>{});return}
+ if(window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-IN";u.rate=S.slow?0.75:0.95;speechSynthesis.speak(u)}catch(e){}}
+}
+function sayLines(lines){
+ if(tts){tts.speak(lines.map((x,i)=>({text:x,voice:i%2?"airy":"buttery",language:"en"})),{rate:S.slow?0.75:1}).catch(()=>{});return}
+ if(window.speechSynthesis){try{speechSynthesis.cancel();lines.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x);u.lang="en-IN";u.rate=S.slow?0.75:0.95;u.pitch=i%2?1.3:0.9;speechSynthesis.speak(u)})}catch(e){}}
+}
+
+const NUM={"1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten","20":"twenty","40":"forty","50":"fifty","100":"hundred","400":"four hundred","450":"four hundred fifty","500":"five hundred"};
+function norm(s){return s.toLowerCase().replace(/[’‘]/g,"'").replace(/won't/g,"will not").replace(/can't|cannot/g,"can not").replace(/n't/g," not").replace(/'m\b/g," am").replace(/'re\b/g," are").replace(/'ll\b/g," will").replace(/'ve\b/g," have").replace(/'d\b/g," would").replace(/'s\b/g,"").replace(/\d+/g,m=>NUM[m]||m).replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(Boolean)}
+function match(tgt,got){
+ const a=norm(tgt),b=norm(got),L=Array.from({length:a.length+1},()=>new Array(b.length+1).fill(0));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const hit=new Array(a.length).fill(false);let i=0,j=0;
+ while(i<a.length&&j<b.length){if(a[i]===b[j]){hit[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ return{words:a,hit,pct:a.length?Math.round(100*L[0][0]/a.length):0};
+}
+
+function applyLang(){
+ document.documentElement.lang=S.lang;
+ $("lEn").setAttribute("aria-pressed",S.lang==="en");$("lTe").setAttribute("aria-pressed",S.lang==="te");
+ document.querySelectorAll("[data-i]").forEach(el=>{const v=t(el.dataset.i);if(typeof v==="string")el.textContent=v});
+ $("routine").innerHTML=t("routine").map(x=>"<li>"+x+"</li>").join("");
+ const so=$("tvSort"),sv=so.value||"0";so.innerHTML=t("sorts").map((x,i)=>'<option value="'+i+'">'+x+"</option>").join("");so.value=sv;
+ renderAll();renderMe();renderTeacher();
+}
+function renderHero(){
+ const d=D[cur];
+ $("calN").textContent=cur+1;$("calOf").textContent=t("of");$("calT").textContent=d[0];$("calTT").textContent=d[1];
+ const tp=tipFor(cur);$("sodT").textContent=tp[0];$("sodW").textContent=tp[3].join(" · ");
+ $("podEn").textContent=d[2][0][0];$("podTe").textContent=d[2][0][1];$("podSay").innerHTML=SPK;
+ const n=Object.keys(S.done).length;$("stS").textContent=streak();$("stD").textContent=n+"/"+D.length;
+ $("grid").innerHTML=D.map((x,i)=>'<button data-day="'+i+'" class="'+(S.done[i]?"dn ":"")+(i===cur?"cur":"")+'" aria-label="'+t("day")+" "+(i+1)+": "+esc(x[0])+'">'+(i+1)+"</button>").join("");
+ $("cta").textContent=(S.done[cur]?t("rev"):step>0?t("cont"):t("start"))(cur+1);
+ renderCoachHero();
+}
+function renderSteps(){
+ const sd=S.done[cur];
+ $("steps").innerHTML=t("s").map((x,i)=>'<button data-step="'+i+'" aria-current="'+(i===step)+'" class="'+(sd||i<step?"ck":"")+'"><span class="n">'+(i+1)+"</span>"+x+"</button>").join("");
+ $("lT").textContent=t("day")+" "+(cur+1)+": "+D[cur][0];$("lTT").textContent=D[cur][1];
+ $("prev").disabled=cur===0;$("next").disabled=cur===D.length-1;
+}
+const slowBox=()=>'<label class="slow"><input type="checkbox" id="slow"'+(S.slow?" checked":"")+"> "+t("slow")+"</label>";
+const navBtns=()=>'<div class="acts" style="margin-top:18px">'+(step>0?'<button class="btn" data-go="'+(step-1)+'">←</button>':"")+(step<5?'<button class="btn pri" data-go="'+(step+1)+'">'+t("next")+" →</button>":"")+"</div>";
+function renderPanel(){
+ const d=D[cur],P=$("panel");let h="";
+ if(step===1){h=pronHTML()}
+ else if(step===0){
+  h='<p class="hint">'+(dict?t("h0"):t("h0n"))+"</p>"+accentBox()+slowBox()+'<div class="phs">'+d[2].map((p,i)=>'<div class="ph"><div class="en">'+p[0]+'</div><div class="te">'+p[1]+'</div><div class="acts"><button class="ic" data-say="'+i+'" aria-label="Listen">'+SPK+"</button>"+(dict?'<button class="ic mic'+(listening&&mode==="ph"&&target===i?" on":"")+'" data-mic="'+i+'" aria-label="Speak and check">'+MIC+"</button>":'<button class="cnt'+(reps[i]>=3?" full":"")+'" data-cnt="'+i+'">'+Math.min(reps[i],3)+"/3</button>")+'</div><div class="fb" id="fb'+i+'"></div></div>').join("")+"</div>"+(dict?cardHTML("ph"):"");
+ }else if(step===2){
+  h='<p class="hint">'+t("h1")+'</p><div class="acts" style="margin-bottom:14px"><button class="btn pri" id="playC">'+t("play")+"</button>"+slowBox()+'</div><div class="conv">'+d[3].map((x,i)=>'<div class="ln '+(i%2?"b":"a")+'"><span class="who">'+(i%2?"B":"A")+"</span><p>"+x+"</p></div>").join("")+"</div>";
+ }else if(step===3){
+  h='<p class="hint">'+t("h2")+'</p><div class="fix"><div class="fx w"><small>✗ '+t("wrong")+"</small><p>"+d[4][0]+'</p></div><div class="fx r"><small>✓ '+t("right")+"</small><p>"+d[4][1]+'</p><div class="acts"><button class="ic" id="sayFix" aria-label="Listen">'+SPK+'</button></div></div></div><p class="why te">'+d[4][2]+"</p>";
+ }else if(step===4){h=quizHTML()}
+ else{
+  const ring=2*Math.PI*45,off=ring*(1-secs/60);
+  h='<p class="hint">'+t("h4")+"</p>"+accentBox()+'<div class="talk"><div><p class="pr">'+d[5][0]+'</p><p class="pt te">'+d[5][1]+'</p><div class="note">'+t("use")+'</div><ul class="use">'+d[2].map(p=>"<li>"+p[0]+"</li>").join("")+'</ul></div><div><div class="clock"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--gold)" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+ring+'" stroke-dashoffset="'+off+'"/></svg><div><b id="secs">'+secs+"</b><span>"+t("left")+'</span></div></div><div class="acts" style="justify-content:center"><button class="cta" id="talkBtn" style="align-self:center">'+(talkOn?(dict&&!listening?t("resume"):t("stop")):secs<60?t("again"):t("go"))+"</button></div>"+(dict?'<div class="tr" id="tr">'+(heard||partial?esc((heard+" "+partial).trim()):'<span class="note">'+t("tr")+"</span>")+'</div><div class="note" id="wc">'+norm(heard).length+" "+t("words")+"</div>":"")+"</div></div>"+talkResHTML();
+ }
+ P.innerHTML=h+(step===4&&quiz&&quiz.i<quiz.q.length?"":navBtns());
+}
+function buildQuiz(){
+ const d=D[cur],sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+ const q=d[2].map((p,i)=>{const others=sh(d[2].filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);return{p:p[1],opts:sh([p[0],...others]),a:p[0],te:true}});
+ const right=d[4][1].split(" / ")[0];q.push({p:t("qfix"),opts:sh([right,d[4][0]]),a:right,te:false});
+ quiz={q:sh(q.slice(0,5)).concat(q.slice(5)),i:0,score:0,picked:null};
+}
+function quizHTML(){
+ if(!quiz)buildQuiz();
+ const Q=quiz;
+ if(Q.i>=Q.q.length){
+  const n=cur+1;
+  return '<div class="done"><h3>'+t("cdone")+"</h3><p><b>"+t("score")+": "+Q.score+"/"+Q.q.length+"</b></p>"+coachHTML(cur)+"<p>"+(cur<D.length-1?t("cnext")(n+1):t("call"))+'</p><div class="acts"><button class="btn" id="qAgain">'+t("retryq")+'</button></div></div>';
+ }
+ const x=Q.q[Q.i];
+ return '<p class="hint">'+(x.te?t("h3"):t("h2"))+'</p><div class="quiz"><div class="qtop"><span>'+t("q")+" "+(Q.i+1)+"/"+Q.q.length+"</span><span>"+t("score")+": "+Q.score+'</span></div><p class="qp'+(x.te?" te":"")+'">'+x.p+'</p><div class="opts">'+x.opts.map((o,k)=>{let c="";if(Q.picked!==null){if(o===x.a)c="ok";else if(k===Q.picked)c="no"}return'<button data-opt="'+k+'" class="'+c+'"'+(Q.picked!==null?" disabled":"")+">"+o+"</button>"}).join("")+"</div>"+(Q.picked!==null?'<div class="acts" style="margin-top:14px"><button class="btn pri" id="qNext">'+(Q.i===Q.q.length-1?t("finish"):t("next"))+" →</button></div>":"")+"</div>";
+}
+function tipFor(d){return P[d%P.length]}
+/* ---------- AI coach: personal encouragement after each day ---------- */
+let sampler=null,coachMsg=null,accs=[];
+if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{sampler=x}).catch(()=>{});
+function coachStats(){const ks=Object.keys(S.done),n=ks.length,avg=n?Math.round(ks.reduce((s,k)=>s+S.done[k].score,0)/(n*6)*100):0,weak=ks.filter(k=>S.done[k].score<=3).map(k=>+k+1).sort((a,b)=>a-b);return{n,avg,weak,streak:streak()}}
+function fallbackMsg(sc,tot){const st=coachStats(),nm=S.name||"",pct=Math.round(sc/tot*100);
+ if(S.lang==="te")return (nm?nm+", ":"")+(pct>=80?"అద్భుతం! ఈరోజు "+sc+"/"+tot+" సరైనవి.":pct>=50?"బాగుంది! ఈరోజు "+sc+"/"+tot+". ఇంకొంచెం సాధనతో అన్నీ సరిగ్గా వస్తాయి.":"ఈరోజు పాఠం పూర్తి చేసినందుకు అభినందనలు. వాక్యాలు మళ్ళీ విని, క్విజ్ మళ్ళీ చేయండి.")+(st.streak>1?" "+st.streak+" రోజుల వరుస, ఆపకండి!":"");
+ return (nm?nm+", ":"")+(pct>=80?"excellent work! You got "+sc+" out of "+tot+" today.":pct>=50?"good effort! "+sc+" out of "+tot+" today. A little more practice and you'll get them all.":"well done for finishing today's lesson. Listen to the phrases once more and try the quiz again.")+(st.streak>1?" That's a "+st.streak+"-day streak. Keep it going!":"")}
+function coachHTML(day){if(!coachMsg||coachMsg.day!==day)return "";return '<div class="coach"><img src="logo.jpg" alt=""><div><small>'+t("coachT")+'</small><p id="coachTxt">'+esc(coachMsg.text||t("coachWait"))+"</p></div></div>"}
+function renderCoachHero(){const b=$("coachHero");if(!b)return;const c=S.coach;const on=!!(c&&c.text);b.hidden=!on;if(on){$("coachHeroTxt").textContent=c.text;$("coachHeroDay").textContent=t("coachFrom")(c.day+1)}}
+async function makeCoach(day,sc,tot){
+ coachMsg={day,text:""};
+ const st=coachStats(),acc=accs.length?Math.round(accs.reduce((a,b)=>a+b,0)/accs.length):null;let text="";
+ if(sampler){try{
+  const prompt=["You are the friendly AI coach of Wisdom & Words (by Dr. T. Ramesh Reddy). Write a short personal message to a learner who just finished a daily spoken-English lesson in the Roju English 60-day course for Telugu speakers.","Learner data:","- Name: "+(S.name||"(not given)"),"- Today: Day "+(day+1)+" of 60, topic: "+D[day][0],"- Today's quiz score: "+sc+"/"+tot,"- Speaking accuracy today from the mic check: "+(acc===null?"not used":acc+"%"),"- Days completed: "+st.n+"/60","- Current streak: "+st.streak+" day(s)","- Average quiz accuracy across all days: "+st.avg+"%","- Days with low scores (3/6 or less): "+(st.weak.length?st.weak.slice(-5).join(", "):"none"),"Write 2 or 3 short sentences "+(S.lang==="te"?"in simple Telugu script (English words like quiz or streak are fine).":"in simple English a beginner can read.")+" Use their name if given. Praise something specific from the numbers. If a score is low, be honest but kind. Give one small, concrete next step, such as revisiting a low-score day by number, repeating phrases aloud, or keeping the streak. No headings, no lists, no quotation marks, at most one emoji. Reply with the message only."].join("\n");
+  const r=await sampler(prompt,{modelTier:"quick",onText:({text})=>{if(coachMsg&&coachMsg.day===day){coachMsg.text=text;const el=$("coachTxt");if(el)el.textContent=text}}});
+  text=String(r&&r.text||"").trim();
+ }catch(e){if(e&&e.code==="not_granted")sampler=null}}
+ if(!text)text=fallbackMsg(sc,tot);
+ coachMsg={day,text};S.coach={day,text,date:ymd(new Date())};save();
+ const el=$("coachTxt");if(el)el.textContent=text;renderCoachHero();
+}
+function pronHTML(){
+ const p=tipFor(cur);
+ return '<p class="hint">'+(dict?t("pr"):t("prn"))+"</p>"+(cur>=P.length?'<p class="note">'+t("revis")(cur-P.length+1)+"</p>":"")+'<div class="pron"><h3>'+p[0]+'</h3><p class="pe">'+p[1]+'</p><p class="pt te">'+p[2]+"</p></div>"+accentBox()+slowBox()+'<div class="phs">'+p[3].map((w,i)=>'<div class="ph"><div class="en">'+w+'</div><div class="acts"><button class="ic" data-psay="'+i+'" aria-label="Listen">'+SPK+"</button>"+(dict?'<button class="ic mic'+(listening&&mode==="pr"&&target===i?" on":"")+'" data-pmic="'+i+'" aria-label="Speak and check">'+MIC+"</button>":"")+'</div><div class="fb" id="pf'+i+'"></div></div>').join("")+"</div>"+(dict?cardHTML("pr"):"");
+}
+function renderAll(){renderHero();renderSteps();renderPanel()}
+function openDay(i,scroll){stopAll();accs=[];best={ph:[],pr:[]};talkRes=null;cur=i;step=0;reps=[0,0,0,0,0];quiz=null;secs=60;heard="";renderAll();if(scroll)$("lesson").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+function setStep(i){if(i!==5)stopAll();step=i;renderAll()}
+function stopAll(){recStop();if(timer){clearInterval(timer);timer=null}talkOn=false;if(dict&&listening)dict.stop().catch(()=>{});try{tts&&tts.stop()}catch(e){}}
+
+const fbOf=()=>$((mode==="pr"?"pf":"fb")+target);
+const tgtText=()=>mode==="pr"?tipFor(cur)[3][target].replace(/ \/ /g," "):D[cur][2][target][0];
+function micClick(i,k){
+ if(listening){dict.stop().catch(()=>{});return}
+ mode=k||"ph";target=i;heard="";partial="";confs=[];clearTimeout(maxT);maxT=setTimeout(()=>{if(listening&&mode!=="talk"&&dict)dict.stop().catch(()=>{})},9000);
+ dict.start().catch(e=>{const fb=fbOf();if(fb)fb.innerHTML='<div class="msg">'+t("nomic")+"</div>";if(e&&e.code==="not_granted"){dict=null;renderPanel()}});
+ recStart(mode+i);
+ const fb=fbOf();if(fb)fb.innerHTML='<span class="note">'+t("listening")+"</span>";
+}
+function judge(){
+ const fb=fbOf();if(!fb)return;
+ if(!heard.trim()){fb.innerHTML='<div class="msg">'+t("heard")+"</div>";return}
+ const r=match(tgtText(),heard),q=quality(r);accs.push(q.score);
+ fb.innerHTML=r.words.map((w,k)=>'<span class="w '+(r.hit[k]?"y":"x")+'">'+esc(w)+"</span>").join(" ")+'<div class="msg" style="color:'+(r.pct>=80?"var(--ok)":"var(--red)")+'">'+r.pct+"% · "+(r.pct>=80?t("great"):r.pct>=50?t("almost"):t("retry"))+'</div><div class="note">'+t("said")+" "+esc(heard)+"</div>";
+ fb.innerHTML=judgeHTML(r,q);
+ const sk=mode==="pr"?"pr":"ph";best[sk][target]=Math.max(best[sk][target]||0,q.score);const sc=$("sc-"+sk);if(sc)sc.outerHTML=cardHTML(sk);
+}
+function talkClick(){
+ if(talkOn&&dict&&!listening){mode="talk";dict.start().catch(()=>{});return}
+ if(talkOn){finishTalk();return}
+ if(secs<60){secs=60;heard="";partial=""}
+ talkRes=null;talkOn=true;mode="talk";confs=[];
+ if(dict){dict.start().catch(()=>{});recStart("talk")}
+ timer=setInterval(()=>{secs--;if(secs<=0){secs=0;finishTalk();return}renderPanel()},1000);
+ renderPanel();
+}
+/* ---------- recording, score cards and the 1-minute AI review ---------- */
+let talkRes=null,best={ph:[],pr:[]},clips={},mr=null,recWant=null,recOK=true,platDict=null,brDict=null,dictKind="",confs=[],silT=null,maxT=null;
+function recStart(key){
+ if(dictKind==="browser"&&/Android/i.test(navigator.userAgent))return;
+ if(!recOK||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return;
+ recStop();recWant=key;if(clips[key]){try{URL.revokeObjectURL(clips[key])}catch(e){}delete clips[key]}
+ navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
+  if(recWant!==key){s.getTracks().forEach(x=>x.stop());return}
+  const m=new MediaRecorder(s),ch=[];
+  m.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  m.onstop=()=>{s.getTracks().forEach(x=>x.stop());if(ch.length){clips[key]=URL.createObjectURL(new Blob(ch,{type:m.mimeType||"audio/webm"}));showClip(key)}if(mr===m)mr=null};
+  mr=m;m.start();
+ }).catch(()=>{recOK=false});
+}
+function recStop(){recWant=null;try{if(mr&&mr.state!=="inactive")mr.stop()}catch(e){}}
+function showClip(key){
+ const id=key==="talk"?"talkClip":(key.slice(0,2)==="pr"?"pf":"fb")+key.slice(2),el=$(id);if(!el||!clips[key])return;
+ let b=el.querySelector("[data-play]");if(!b){b=document.createElement("button");b.className="btn";b.dataset.play=key;b.style.marginTop="8px";el.appendChild(b)}b.textContent="▶ "+t("myVoice");
+}
+function cardHTML(kind){
+ const list=kind==="ph"?D[cur][2].map(p=>p[0]):tipFor(cur)[3],b=best[kind],tried=list.map((_,i)=>b[i]).filter(v=>v!=null);
+ if(!tried.length)return '<div class="sccard" id="sc-'+kind+'"><h4>'+t("scT")+'</h4><p class="note">'+t("scEmpty")+"</p></div>";
+ const avg=Math.round(tried.reduce((a,c)=>a+c,0)/tried.length);
+ return '<div class="sccard" id="sc-'+kind+'"><h4>'+t("scT")+'</h4><div class="scbig"><b>'+avg+"%</b><span>"+t("scAvg")(tried.length,list.length)+" · "+t("acc_"+accKey())+"</span></div>"+list.map((x,i)=>'<div class="scrow"><span>'+esc(x)+'</span><span class="scbar"><i style="width:'+(b[i]||0)+'%"></i></span><span class="num">'+(b[i]==null?"–":b[i]+"%")+"</span></div>").join("")+'<p class="note" style="margin-top:8px">'+(avg>=80?t("great"):avg>=50?t("almost"):t("retry"))+"</p></div>";
+}
+function cleanAI(v){
+ if(!v||typeof v!=="object")return null;
+ const n=(x,a,b)=>Math.max(a,Math.min(b,Math.round(+x||0))),s=x=>String(x==null?"":x).slice(0,300);
+ return{overall:n(v.overall,0,100),grammar:n(v.grammar,1,5),vocabulary:n(v.vocabulary,1,5),fluency:n(v.fluency,1,5),relevance:n(v.relevance,1,5),strength:s(v.strength),tip:s(v.tip),mistakes:Array.isArray(v.mistakes)?v.mistakes.slice(0,5).map(m=>({said:s(m&&m.said),better:s(m&&m.better),why:s(m&&m.why)})).filter(m=>m.said&&m.better):[]};
+}
+async function finishTalk(){
+ if(timer){clearInterval(timer);timer=null}
+ const elapsed=Math.max(10,60-secs);talkOn=false;
+ if(dict&&listening){try{await dict.stop()}catch(e){}}
+ recStop();
+ const txt=(heard+" "+partial).trim();partial="";
+ if(!dict){renderPanel();return}
+ if(!txt){talkRes={empty:true};renderPanel();return}
+ const w=norm(txt).length;
+ talkRes={txt,busy:!!sampler,ai:null,loc:{w,wpm:Math.round(w*60/elapsed),used:D[cur][2].filter(p=>match(p[0],txt).pct>=75).length,tot:D[cur][2].length}};
+ renderPanel();
+ if(!sampler)return;
+ const day=cur;
+ const prompt=["You are a kind spoken-English examiner for Telugu-speaking learners in the Roju English course (Wisdom & Words).","Day "+(day+1)+" topic: "+D[day][0]+". Speaking task: "+D[day][5][0],"The learner spoke for about "+elapsed+" seconds. Below is an automatic speech-to-text transcript. Ignore spelling, punctuation, capital letters and words that look like speech-recognition errors. Judge only grammar, word choice, completeness and relevance to the task.","Accent standard chosen by the learner: "+(S.accent==="en-GB"&&dictKind==="browser"?"British English. Treat Indian-English-only expressions (for example prepone, do the needful, revert back, out of station, cousin sister) and non-British word choices as mistakes and give the British form.":"Indian English. Accept standard Indian English usage, but still correct real grammar errors."),"Speech recogniser average confidence: "+(confs.length?(confs.reduce((a,b)=>a+b,0)/confs.length).toFixed(2):"not available")+" (lower values usually mean less clear pronunciation; use this for the fluency score).","Transcript:","<<<"+txt+">>>","Return only JSON with these keys: overall (integer 0-100), grammar, vocabulary, fluency, relevance (integers 1-5), strength (one short sentence), mistakes (array of at most 5 objects: said = the exact short wrong phrase from the transcript, better = the corrected phrase, why = a very short reason; an empty array if there are no real mistakes), tip (one practical tip for tomorrow).","Write strength, why and tip "+(S.lang==="te"?"in simple Telugu script.":"in simple English a beginner can read.")+" Be encouraging and fair for a beginner."].join("\n");
+ try{
+  let v;
+  if(sampler.json)v=await sampler.json(prompt,{modelTier:"default"});
+  else{const r=await sampler(prompt,{modelTier:"default"}),raw=String(r&&r.text||"");v=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1))}
+  if(talkRes&&talkRes.txt===txt&&day===cur)talkRes.ai=cleanAI(v);
+ }catch(e){if(e&&e.code==="not_granted")sampler=null}
+ if(talkRes&&talkRes.txt===txt){talkRes.busy=false;if(day===cur)renderPanel()}
+}
+function talkResHTML(){
+ if(!dict)return '<p class="hint" style="margin-top:16px">'+t("tNoMic")+"</p>";
+ const R=talkRes;if(!R)return "";
+ if(R.empty)return '<div class="sccard"><p class="note">'+t("heard")+"</p></div>";
+ const L=R.loc,A=R.ai,stars=n=>"★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n);
+ let h='<div class="sccard"><h4>'+t("tT")+'</h4><div class="scgrid">'+(A?"<div><b>"+A.overall+"</b><span>"+t("tOverall")+"</span></div>":"")+"<div><b>"+L.w+"</b><span>"+t("tWords")+"</span></div><div><b>"+L.wpm+"</b><span>"+t("tWpm")+"</span></div><div><b>"+L.used+"/"+L.tot+"</b><span>"+t("tUsed")+"</span></div></div>";
+ if(R.busy)h+='<p class="note">'+t("tBusy")+"</p>";
+ if(A){
+  h+='<div class="scstars">'+[["tGr",A.grammar],["tVo",A.vocabulary],["tFl",A.fluency],["tRe",A.relevance]].map(x=>"<div><span>"+t(x[0])+'</span><b aria-label="'+x[1]+' / 5">'+stars(x[1])+"</b></div>").join("")+"</div>";
+  if(A.strength)h+="<p><b>"+t("tStr")+":</b> "+esc(A.strength)+"</p>";
+  h+="<h5>"+t("tMis")+"</h5>"+(A.mistakes.length?'<div class="mis">'+A.mistakes.map(m=>'<div class="mi"><div class="x">✗ '+esc(m.said)+'</div><div class="y">✓ '+esc(m.better)+"</div>"+(m.why?'<div class="note">'+esc(m.why)+"</div>":"")+"</div>").join("")+"</div>":'<p class="note">'+t("tNoMis")+"</p>");
+  if(A.tip)h+="<p><b>"+t("tTip")+":</b> "+esc(A.tip)+"</p>";
+ }else if(!R.busy)h+='<p class="note">'+t("tNoAI")+"</p>";
+ return h+'<div class="acts" id="talkClip">'+(clips.talk?'<button class="btn" data-play="talk">▶ '+t("myVoice")+"</button>":"")+"</div></div>";
+}
+function browserDict(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+ const P=[],F=[],St=[],em=(a,x)=>a.forEach(f=>{try{f(x)}catch(e){}});let rec=null,err="",done=null;
+ return{
+  start(){return new Promise((res,rej)=>{try{if(rec){res();return}err="";const r=new R();r.lang=S.accent==="en-GB"?"en-GB":"en-IN";r.interimResults=true;r.continuous=mode==="talk";r.maxAlternatives=1;
+   r.onstart=()=>em(St,{state:"listening"});
+   r.onresult=e=>{let p="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)em(F,{text:x[0].transcript,confidence:x[0].confidence});else p+=x[0].transcript}em(P,{text:p})};
+   r.onerror=e=>{err=e.error||""};
+   r.onend=()=>{rec=null;const why=err==="not-allowed"?"not_granted":(err==="network"||err==="service-not-allowed"||err==="language-not-supported")?"broken":"stopped";em(St,{state:"idle",reason:why});if(done){done();done=null}};
+   rec=r;r.start();res()}catch(e){rec=null;rej({code:"unavailable"})}})},
+  stop(){return new Promise(res=>{if(!rec){res();return}done=res;try{rec.stop()}catch(e){rec=null;done=null;res()}})},
+  onPartial(f){P.push(f)},onFinal(f){F.push(f)},onState(f){St.push(f)}
+ };
+}
+function wireDict(x,kind){
+ x.onPartial(({text})=>{if(dict!==x)return;partial=text||"";if(mode==="talk")liveTalk();else{armSilence();const fb=fbOf();if(fb)fb.innerHTML='<span class="note">'+t("listening")+" "+esc(heard+" "+partial)+"</span>"}});
+ x.onFinal(({text,confidence})=>{if(dict!==x)return;heard=(heard+" "+(text||"")).trim();partial="";if(typeof confidence==="number"&&confidence>0)confs.push(confidence);if(mode==="talk")liveTalk();else{clearTimeout(silT);x.stop().catch(()=>{})}});
+ x.onState(({state,reason})=>{if(dict!==x)return;
+  if(reason==="broken"&&kind==="browser"&&platDict){listening=false;recStop();dict=platDict;dictKind="platform";talkOn=false;if(timer){clearInterval(timer);timer=null}renderPanel();const fb=fbOf();if(fb)fb.innerHTML='<div class="msg">'+t("micRetry")+"</div>";return}
+  if(reason==="not_granted"||reason==="broken"){listening=false;dict=null;recStop();renderPanel();return}
+  const was=listening;listening=state==="listening";if(!listening){clearTimeout(silT);clearTimeout(maxT)}
+  if(was&&!listening&&mode!=="talk")recStop();
+  if(mode==="ph"||mode==="pr"){document.querySelectorAll("[data-mic],[data-pmic]").forEach(m=>{const pm=m.dataset.pmic!==undefined;m.classList.toggle("on",listening&&pm===(mode==="pr")&&+(pm?m.dataset.pmic:m.dataset.mic)===target)});if(was&&!listening)judge()}
+  if(mode==="talk"&&step===5){if(was&&!listening&&talkOn&&kind==="browser"){setTimeout(()=>{if(talkOn&&dict===x&&!listening)x.start().catch(()=>{})},250);return}const tb=$("talkBtn");if(tb&&talkOn)tb.textContent=listening?t("stop"):t("resume")}
+ });
+}
+function armSilence(){clearTimeout(silT);silT=setTimeout(()=>{if(listening&&mode!=="talk"&&dict)dict.stop().catch(()=>{})},1800)}
+function accKey(){return dictKind==="browser"?(S.accent==="en-GB"?"gb":"in"):"auto"}
+function accentBox(){if(!dict||dictKind!=="browser")return "";const a=S.accent==="en-GB"?"en-GB":"en-IN";return '<div class="accsel" role="group" aria-label="'+t("accL")+'"><span>'+t("accL")+'</span><button class="chip" data-acc="en-IN" aria-pressed="'+(a==="en-IN")+'">'+t("accIN")+'</button><button class="chip" data-acc="en-GB" aria-pressed="'+(a==="en-GB")+'">'+t("accGB")+"</button></div>"}
+function quality(r){
+ const a=r.words.length,b=norm(heard).length,L=r.hit.filter(Boolean).length;
+ const words=a+b?Math.round(200*L/(a+b)):0;
+ const conf=confs.length?confs.reduce((x,y)=>x+y,0)/confs.length:null;
+ const clarity=conf===null?null:Math.round(Math.max(0,Math.min(1,(conf-0.5)/0.45))*100);
+ return{words,clarity,score:clarity===null?words:Math.round(0.5*words+0.5*clarity)};
+}
+function judgeHTML(r,q){
+ const g=q.score>=85?t("great"):q.score>=60?t("almost"):t("retry");
+ return r.words.map((w,k)=>'<span class="w '+(r.hit[k]?"y":"x")+'">'+esc(w)+"</span>").join(" ")+'<div class="msg" style="color:'+(q.score>=85?"var(--ok)":"var(--red)")+'">'+q.score+"% · "+g+'</div><div class="note">'+t("jWords")+" "+q.words+"%"+(q.clarity===null?"":" · "+t("jClar")+" "+q.clarity+"%")+" · "+t("acc_"+accKey())+'</div><div class="note">'+t("said")+" "+esc(heard)+"</div>";
+}
+function liveTalk(){const tr=$("tr"),wc=$("wc");if(tr)tr.textContent=(heard+" "+partial).trim();if(wc)wc.textContent=norm(heard).length+" "+t("words")}
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.id==="lEn"||b.id==="lTe"){S.lang=b.id==="lEn"?"en":"te";save();applyLang();return}
+ if(b.dataset.day!==undefined){openDay(+b.dataset.day,false);return}
+ if(b.id==="cta"){renderAll();$("lesson").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return}
+ if(b.id==="prev"&&cur>0){openDay(cur-1,false);return}
+ if(b.id==="next"&&cur<D.length-1){openDay(cur+1,false);return}
+ if(b.dataset.step!==undefined){setStep(+b.dataset.step);return}
+ if(b.dataset.go!==undefined){setStep(+b.dataset.go);$("steps").scrollIntoView({block:"nearest"});return}
+ if(b.id==="podSay"){say(D[cur][2][0][0]);return}
+ if(b.dataset.say!==undefined){say(D[cur][2][+b.dataset.say][0]);return}
+ if(b.dataset.mic!==undefined&&dict){micClick(+b.dataset.mic,"ph");return}
+ if(b.dataset.pmic!==undefined&&dict){micClick(+b.dataset.pmic,"pr");return}
+ if(b.dataset.psay!==undefined){say(tipFor(cur)[3][+b.dataset.psay].replace(/ \/ /g,", "));return}
+ if(b.dataset.cnt!==undefined){const i=+b.dataset.cnt;reps[i]++;b.textContent=Math.min(reps[i],3)+"/3";if(reps[i]>=3)b.classList.add("full");return}
+ if(b.id==="playC"){sayLines(D[cur][3]);return}
+ if(b.id==="sayFix"){say(D[cur][4][1].split(" / ")[0]);return}
+ if(b.dataset.opt!==undefined&&quiz&&quiz.picked===null){const k=+b.dataset.opt,x=quiz.q[quiz.i];quiz.picked=k;if(x.opts[k]===x.a)quiz.score++;else say(x.a);renderPanel();return}
+ if(b.id==="qNext"){quiz.i++;quiz.picked=null;if(quiz.i>=quiz.q.length){const prev=S.done[cur];S.done[cur]={date:prev?prev.date:ymd(new Date()),score:Math.max(quiz.score,prev?prev.score:0)};save();push();makeCoach(cur,quiz.score,quiz.q.length)}renderAll();return}
+ if(b.id==="qAgain"){quiz=null;renderPanel();return}
+ if(b.dataset.acc!==undefined){S.accent=b.dataset.acc==="en-GB"?"en-GB":"en-IN";save();best={ph:[],pr:[]};renderPanel();return}
+ if(b.dataset.play!==undefined){const u=clips[b.dataset.play];if(u){try{new Audio(u).play().catch(()=>{})}catch(e){}}return}
+ if(b.id==="talkBtn"){talkClick();return}
+ if(b.id==="reset"){if(!resetArm){resetArm=true;b.textContent=t("sure");setTimeout(()=>{resetArm=false;b.textContent=t("reset")},4000);return}S.done={};save();push();resetArm=false;b.textContent=t("reset");openDay(0,false);renderMe();return}
+ if(b.id==="meEdit"){editing=true;renderMe();$("fName").focus();return}
+ if(b.id==="meSend"){sendCode();return}
+ if(b.id==="tvCsv"){copyCsv();return}
+ if(b.id==="tvAdd"){addCodes();return}
+ if(b.dataset.del!==undefined){const id=b.dataset.del;if(delArm!==id){delArm=id;b.textContent=t("delSure");setTimeout(()=>{if(delArm===id){delArm=null;renderTeacher()}},4000);return}delArm=null;if(db)db.doc("progress/"+id).delete().catch(()=>{});return}
+});
+document.addEventListener("submit",e=>{if(e.target.id!=="nameForm")return;e.preventDefault();const n=$("fName").value.trim().slice(0,40);if(!n)return;S.name=n;S.cls=$("fCls").value.trim().slice(0,20);editing=false;save();renderMe();push()});
+
+/* ---------- student identity, sync and teacher view ---------- */
+let db=null,uid=null,isTeacher=false,editing=false,syncState="",writing=false,again=false,rows=[],rowsLoaded=false,dbSlow=false,delArm=null;
+function renderMe(){
+ const named=!!S.name&&!editing;
+ $("nameForm").hidden=named;$("meShow").hidden=!named;
+ if(!named){$("fName").value=S.name;$("fCls").value=S.cls}
+ $("meWho").textContent=t("hi")(S.name)+(S.cls?" ("+S.cls+")":"");
+ $("meNote").textContent=!S.name?t("askName"):syncState==="ok"?t("synced"):syncState==="busy"?t("syncing"):t("local");
+}
+function cleanDone(d){const o={};if(d&&typeof d==="object")for(const k of Object.keys(d)){const i=+k,v=d[k];if(Number.isInteger(i)&&i>=0&&i<60&&v&&typeof v.date==="string"&&/^\d{4}-\d\d-\d\d$/.test(v.date))o[i]={date:v.date,score:Math.max(0,Math.min(6,+v.score||0))}}return o}
+function mergeDone(a,b){const o=Object.assign({},a);for(const k in b){const x=o[k],y=b[k];o[k]=x?{date:x.date<y.date?x.date:y.date,score:Math.max(x.score,y.score)}:y}return o}
+async function push(){
+ if(!db||!uid||!S.name)return;
+ if(writing){again=true;return}
+ writing=true;syncState="busy";renderMe();
+ if(!S.joined){S.joined=Date.now();save()}
+ try{await db.doc("progress/"+uid).set({name:S.name,cls:S.cls,done:S.done,joined:S.joined,updated:Date.now(),src:"app"});syncState="ok"}catch(e){syncState=""}
+ writing=false;renderMe();
+ if(again){again=false;push()}
+}
+function codeText(){
+ const p={n:S.name,c:S.cls,d:{}};for(const k in S.done)p.d[k]=[S.done[k].date,S.done[k].score];
+ const code="RE1:"+btoa(unescape(encodeURIComponent(JSON.stringify(p))));
+ return "Roju English: "+S.name+(S.cls?" ("+S.cls+")":"")+", "+Object.keys(S.done).length+"/"+D.length+" days, "+streak()+" day streak.\n"+code;
+}
+function sendCode(){
+ const txt=codeText(),ta=$("meCode");ta.value=txt;ta.hidden=false;
+ const ok=()=>{$("meNote").textContent=t("copied")},bad=()=>{$("meNote").textContent=t("copyFail");ta.focus();ta.select()};
+ try{navigator.clipboard.writeText(txt).then(ok,bad)}catch(e){bad()}
+}
+const hashId=s=>{let h=5381;for(const c of s)h=(h*33+c.codePointAt(0))>>>0;return "m-"+h.toString(36)};
+async function addCodes(){
+ const txt=$("tvPaste").value,found=txt.match(/RE1:[A-Za-z0-9+\/=]+/g)||[];let n=0;
+ for(const c of found){try{const p=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));const name=String(p.n||"").trim().slice(0,40);if(!name)continue;const cls=String(p.c||"").trim().slice(0,20),done={};
+  for(const k in (p.d||{})){const v=p.d[k];if(Array.isArray(v))done[k]={date:String(v[0]),score:+v[1]}}
+  if(db){await db.doc("progress/"+hashId(name.toLowerCase()+"|"+cls.toLowerCase())).set({name,cls,done:cleanDone(done),updated:Date.now(),src:"code"})}n++}catch(e){}}
+ $("tvMsg").textContent=n?t("added")(n):t("none");if(n)$("tvPaste").value="";
+}
+function lastDate(done){let m="";for(const k in done)if(done[k].date>m)m=done[k].date;return m}
+function ago(ms){if(!ms)return "–";const a=new Date(ms),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);return n<=0?t("today"):n===1?t("yday"):t("ago")(n)}
+function sortedRows(){
+ const s=$("tvSort").value||"0",r=rows.slice();
+ const by={"0":(a,b)=>b.n-a.n||a.name.localeCompare(b.name),"1":(a,b)=>a.name.localeCompare(b.name),"2":(a,b)=>a.cls.localeCompare(b.cls,undefined,{numeric:true})||a.name.localeCompare(b.name),"3":(a,b)=>b.updated-a.updated,"4":(a,b)=>b.joined-a.joined};
+ return r.sort(by[s]);
+}
+function renderTeacher(){
+ $("tv").hidden=!isTeacher;if(!isTeacher)return;
+ const td=ymd(new Date()),L=t("tvStats"),N=rows.length;
+ const act=rows.filter(r=>ymd(new Date(r.updated))===td).length,avg=N?(rows.reduce((s,r)=>s+r.n,0)/N).toFixed(1):"0",fin=rows.filter(r=>r.n>=D.length).length;
+ $("tvStats").innerHTML=[N,act,avg,fin,rows.filter(r=>r.joined&&Date.now()-r.joined<6048e5).length].map((v,i)=>"<div><b>"+v+"</b><span>"+L[i]+"</span></div>").join("");
+ if(!N){$("tvTable").innerHTML='<div class="empty">'+(dbSlow&&!rowsLoaded?t("slowDb"):t("empty"))+"</div>";return}
+ const C=t("cols");
+ $("tvTable").innerHTML='<div class="scroll"><table><thead><tr>'+C.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+sortedRows().map(r=>"<tr><td>"+esc(r.name)+(r.src==="code"?'<span class="tag">'+t("viaCode")+"</span>":"")+"</td><td>"+esc(r.cls||"–")+"</td><td>"+fmtD(r.joined)+'</td><td class="num">'+esc(r.on)+'</td><td><span class="cells" aria-hidden="true">'+Array.from({length:D.length},(_,i)=>"<i"+(r.done[i]?' class="y"':"")+"></i>").join("")+"</span>"+r.n+"/"+D.length+'</td><td class="num">'+r.streak+'</td><td class="num">'+(r.quiz===null?"–":r.quiz+"%")+"</td><td>"+ago(r.updated)+'</td><td><button class="del" data-del="'+esc(r.id)+'">'+(delArm===r.id?t("delSure"):t("del"))+"</button></td></tr>").join("")+"</tbody></table></div>";
+}
+function copyCsv(dl){
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const lines=[["Student","Class","Joined","Learning day","Days done","Streak","Average quiz %","Last lesson date",...Array.from({length:D.length},(_,i)=>"Day "+(i+1))].map(q).join(",")].concat(sortedRows().map(r=>[r.name,r.cls,fmtD(r.joined),r.on,r.n,r.streak,r.quiz===null?"":r.quiz,lastDate(r.done),...Array.from({length:D.length},(_,i)=>r.done[i]?r.done[i].score+"/6":"")].map(q).join(",")));
+ if(dl===true){downloadCsv("﻿"+lines.join("\r\n"));return}
+ try{navigator.clipboard.writeText(lines.join("\n")).then(()=>{$("tvMsg").textContent="";$("tvCsv").textContent=t("csvOk");setTimeout(()=>{$("tvCsv").textContent=t("csv")},3000)},()=>{})}catch(e){}
+}
+let dls=null;
+async function downloadCsv(txt){const b=$("tvDl");if(!dls)return;try{await dls.save({filename:"Roju English progress "+ymd(new Date())+".csv",data:txt});b.textContent=t("dlOk")}catch(e){const c=e&&e.code;if(c==="declined")return;b.textContent=t("dlNo");if(["unavailable","host_unavailable","not_granted","capability_disabled","capability_removed"].includes(c))setTimeout(()=>{b.hidden=true},3000)}setTimeout(()=>{b.textContent=t("dl")},3000)}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#tvDl"))copyCsv(true)});
+if(window.claude&&window.claude.use)window.claude.use("downloads").then(x=>{dls=x;if(x)$("tvDl").hidden=false}).catch(()=>{});
+function firstDay(done){let m="";for(const k in done)if(!m||done[k].date<m)m=done[k].date;if(!m)return 0;const[y,mo,dd]=m.split("-").map(Number);return new Date(y,mo-1,dd).getTime()}
+function onDay(done,n){if(n>=D.length)return "✓";let mx=-1;for(const k in done)mx=Math.max(mx,+k);return String(Math.min(D.length,mx+2))}
+const fmtD=ms=>ms?new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"–";
+function toRow(d){
+ const v=d.data()||{},done=cleanDone(v.done),ks=Object.keys(done);
+ return{id:d.id,name:String(v.name||"").slice(0,40)||"?",cls:String(v.cls||"").slice(0,20),done,n:ks.length,streak:streakOf(done),quiz:ks.length?Math.round(ks.reduce((s,k)=>s+done[k].score,0)/(ks.length*6)*100):null,updated:+v.updated||0,joined:+v.joined||firstDay(done),on:onDay(done,ks.length),src:v.src==="code"?"code":"app"};
+}
+async function initData(){
+ if(!(window.claude&&window.claude.use))return;
+ const [u,d]=await Promise.all([window.claude.use("user").catch(()=>null),window.claude.use("db").catch(()=>null)]);
+ if(u){try{isTeacher=!!(await u.canEdit())}catch(e){}try{uid=await u.id()}catch(e){}}
+ if(d&&uid){
+  db=d;
+  try{const snap=await db.doc("progress/"+uid).get();if(snap.exists){const v=snap.data()||{};S.done=mergeDone(S.done,cleanDone(v.done));if(!S.name&&v.name){S.name=String(v.name).slice(0,40);S.cls=String(v.cls||"").slice(0,20)}if(+v.joined&&(!S.joined||+v.joined<S.joined))S.joined=+v.joined;save();syncState="ok";renderAll()}}catch(e){}
+  if(S.name)push();
+ }else if(d){db=d}
+ renderMe();
+ if(isTeacher&&db){
+  const slow=setTimeout(()=>{dbSlow=true;renderTeacher()},10000);
+  db.collection("progress").onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(slow);rowsLoaded=true}rows=s.docs.filter(x=>x.exists).map(toRow);renderTeacher()},()=>{clearTimeout(slow);rowsLoaded=true;renderTeacher()});
+ }
+ renderTeacher();
+}
+document.addEventListener("change",e=>{if(e.target.id==="tvSort")renderTeacher()});
+document.addEventListener("change",e=>{if(e.target.id==="slow"){S.slow=e.target.checked;save()}});
+
+applyLang();
+initData();
+
+if(window.claude&&window.claude.use){
+ window.claude.use("tts").then(x=>{tts=x}).catch(()=>{});
+ window.claude.use("dictation").catch(()=>null).then(x=>{
+  platDict=x||null;brDict=browserDict();
+  if(brDict)wireDict(brDict,"browser");if(platDict)wireDict(platDict,"platform");
+  dict=brDict||platDict;dictKind=brDict?"browser":platDict?"platform":"";
+  if(dict&&(step<2||step===5))renderPanel();
+ });
+}else{ // outside claude.ai: the browser's own speech-to-text
+ brDict=browserDict();
+ if(brDict){wireDict(brDict,"browser");dict=brDict;dictKind="browser";if(step<2||step===5)renderPanel()}
+}
+}
+</script>
+</body>
+</html>

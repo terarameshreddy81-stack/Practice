@@ -1,0 +1,1534 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisdom &amp; Words: Daily Test</title>
+<meta name="claude:search" content="A daily English test for students: 25 vocabulary, grammar and speaking questions, or a full grammar paper, that change every day, plus Basic, Moderate and Advanced level tests to check their level. Students write their name and roll number, answer, and press Submit to see their marks with explanations and send the score to their teacher. Maroon and gold Wisdom &amp; Words design, like a printed exam sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, clear, encouraging; a teacher's tool on the dashboard side
+   IDEA a school exam answer sheet: blue ink header, red margin line, teacher's red marks
+   PICTURE the answer sheet itself; after submitting, a big hand-circled red score
+   COLOUR white paper, royal ink blue band, red pen for marks, highlighter yellow for the score
+   TYPE Atkinson Hyperlegible (made for easy reading) + Caveat for the teacher's handwriting
+   LAYOUT laptop: sheet with a sticky side card; phone: sheet then sticky submit bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141f);--paper:light-dark(#ffffff,#161b29);--ink:light-dark(#141a2e,#e7ebf7);--soft:light-dark(#5a6178,#a2a9c0);--blue:light-dark(#1838c4,#7d97ff);--band:light-dark(#1838c4,#1a2a78);--onband:#ffffff;--red:light-dark(#d62828,#ff6b6b);--hi:light-dark(#ffe14d,#e8c53a);--line:light-dark(#dfe4f2,#2a3147);--tint:light-dark(#f1f4ff,#1c2336);--ok:light-dark(#0f7a3d,#5fd08c);--okbg:light-dark(#e6f6ec,#163324);--nobg:light-dark(#fde9e9,#3a1c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}
+h2{font-size:26px}
+h3{font-size:19px}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.band{background:var(--band);color:var(--onband);padding:clamp(22px,3.5vw,40px) max(5vw,16px) clamp(20px,3vw,32px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+.meta{font-size:17px;opacity:.9;margin-top:8px}
+.lnk{color:var(--onband);font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:10px 0;font-size:16px}
+main{padding:24px max(5vw,16px) 120px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;max-width:1180px;margin:0 auto;align-items:start}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;position:relative;padding:0 0 8px}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:58px;border-left:2px solid var(--red);opacity:.55}
+.namerow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:18px 20px 18px 76px;border-bottom:1px solid var(--line)}
+.namerow label{font-weight:700}
+.namerow input{flex:1 1 220px;border:0;border-bottom:2px solid var(--blue);background:transparent;padding:8px 2px;min-height:44px;font-family:Caveat,cursive;font-size:26px;color:var(--blue)}
+.q{display:grid;grid-template-columns:58px minmax(0,1fr);border-bottom:1px solid var(--line);padding:18px 20px 20px 0}
+.qn{text-align:center;font-weight:700;color:var(--soft);padding-top:2px;position:relative}
+.mark{display:block;font-family:Caveat,cursive;font-size:38px;line-height:1;color:var(--red);margin-top:4px}
+.qbody{padding-left:18px}
+.cat{font-size:14px;color:var(--blue);font-weight:700;margin-bottom:2px}
+.qt{font-size:19px;font-weight:700;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)}
+.opt{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.opt b{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--soft);display:grid;place-items:center;font-size:14px}
+@media(hover:hover){.opt:hover{border-color:var(--blue)}}
+.opt.sel{border-color:var(--blue);background:var(--tint)}
+.opt.sel b{background:var(--blue);border-color:var(--blue);color:#fff}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--red);background:var(--nobg)}
+.opt:disabled{cursor:default;color:inherit}
+.why{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--red);background:var(--tint);font-size:16px}
+.side{position:sticky;top:16px;display:grid;gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:18px}
+.count{font-size:15px;color:var(--soft)}
+.big{font-size:40px;font-weight:700;line-height:1}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:10px 0 14px}
+.meter i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:6px;border:0;background:var(--blue);color:#fff;font-weight:700;text-decoration:none;text-align:center}
+.btn.alt{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.wa{background:#1a8d4a}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.subBtn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.msg{color:var(--red);font-size:15px;min-height:1em;margin:8px 0 0}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 26px;align-items:center;padding:22px 20px 22px 76px;border-bottom:1px solid var(--line)}
+.circle{width:150px;height:120px;display:grid;place-items:center;font-family:Caveat,cursive;font-size:56px;font-weight:700;color:var(--red);position:relative}
+.circle svg{position:absolute;inset:0;width:100%;height:100%}
+.circle span{position:relative;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--hi) 70%,transparent) 55%);padding:0 6px;line-height:1}
+.remark{font-family:Caveat,cursive;font-size:30px;color:var(--red);line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:10px max(16px,5vw) calc(10px + env(safe-area-inset-bottom,0px));display:none;gap:14px;align-items:center;justify-content:space-between;z-index:5}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+.small{font-size:14px;color:var(--soft)}
+/* teacher */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.tab{min-height:44px;padding:8px 16px;border-radius:6px 6px 0 0;border:0;background:color-mix(in srgb,#fff 16%,transparent);color:#fff;font-weight:700}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.daypick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daypick button{min-width:44px;min-height:44px;border-radius:6px;border:1.5px solid color-mix(in srgb,#fff 60%,transparent);background:transparent;color:#fff;font-weight:700;padding:0 12px}
+.dlabel{font-weight:700;font-size:18px;white-space:nowrap}
+.panel{max-width:1180px;margin:0 auto}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:22px}
+.fig1{background:var(--tint);border-radius:6px;padding:16px}
+.fig1 .big{font-size:clamp(30px,4vw,40px)}
+.key{list-style:none;margin:0;padding:0}
+.key li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.key .n{font-weight:700;color:var(--soft)}
+.key .a{color:var(--ok);font-weight:700}
+.key .e{grid-column:2;font-size:15px;color:var(--soft)}
+.dist{display:grid;gap:6px}
+.drow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:15px}
+.drow .t{height:18px;background:var(--line);border-radius:3px;overflow:hidden}
+.drow .t i{display:block;height:100%;background:var(--blue)}
+.drow .v{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{color:var(--red);font-weight:700;font-size:14px}
+.del{border:0;background:none;color:var(--soft);min-height:36px;min-width:36px;font-size:20px}
+textarea{width:100%;min-height:150px;padding:12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);resize:vertical}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px;max-width:760px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.steps li::before{content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
+.plan li{grid-template-columns:minmax(0,1fr)}.plan li::before{display:none}
+.empty{padding:22px;border:1.5px dashed var(--line);border-radius:6px;color:var(--soft)}
+.hide{display:none !important}
+.sec{margin-top:26px}
+.sec h2{margin-bottom:12px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.side{display:none}.bar{display:flex}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.sheet::before{left:40px}.q{grid-template-columns:40px minmax(0,1fr);padding-right:14px}.qbody{padding-left:12px}.namerow,.score{padding-left:54px;padding-right:14px}.score{grid-template-columns:minmax(0,1fr)}.circle{width:130px;height:104px;font-size:54px}table{font-size:14px}th,td{padding:8px 4px}.tab{padding:8px 11px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none !important}}
+/* Wisdom & Words brand: maroon, gold, cream (teacher dashboard) */
+#student,#teacher{--gold:#c9a14a;--maroon:#7a1424;--band:#5c0a17;--blue:light-dark(#7a1424,#eab0b9);--bg:light-dark(#fdf9f1,#140d0f);--paper:light-dark(#ffffff,#1d1417);--tint:light-dark(#fbf3e3,#2a1b1f);--line:light-dark(#ecdfc6,#3b2a2e);background:var(--bg);min-height:100vh}
+#student .band,#teacher .band{background:radial-gradient(120% 160% at 0% 0%,#8a1a2c 0%,#5c0a17 55%,#3d050f 100%);border-bottom:3px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:20px}
+.brand img{width:104px;height:104px;border-radius:50%;border:3px solid var(--gold);box-shadow:0 8px 24px rgb(0 0 0/.35);background:#fbf6ec;flex:none;object-fit:cover}
+#student h1,#teacher h1{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.03em;color:#fff}
+.tagline{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:21px;color:#f0d79a;line-height:1.1;margin-bottom:4px}
+#student .meta,#teacher .meta{color:#f3e6cf}
+#student .lnk{color:#f0d79a}
+#student .sheet{border-top:3px solid var(--gold);box-shadow:0 4px 18px rgb(92 10 23/.07)}
+#student .cat{color:var(--blue);letter-spacing:.02em}
+#student .opt.sel b{background:var(--maroon);border-color:var(--maroon);color:#fff}
+@media(hover:hover){#student .opt:hover{border-color:var(--gold)}}
+#student .meter i{background:linear-gradient(90deg,var(--maroon),var(--gold))}
+#student .count{color:var(--blue);font-weight:700}
+#student .big{color:var(--blue);font-family:Cinzel,Georgia,serif}
+#teacher #tSum{color:#f0d79a}
+#teacher .daypick button{border-color:rgb(201 161 74/.75);color:#f6ead2}
+.lvbox{padding:16px 20px 18px 76px;border-bottom:1px solid var(--line)}
+.lvbox h2{font-size:19px;margin:0 0 4px}
+.lvpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.lvpick a{display:flex;flex-direction:column;justify-content:center;min-height:58px;padding:8px 12px;border:1.5px solid var(--line);border-radius:6px;color:inherit;text-decoration:none;background:var(--paper);font-weight:700;line-height:1.2;touch-action:manipulation}
+.lvpick a small{font-weight:400;font-size:13px;color:var(--soft);margin-top:3px}
+.lvpick a .lvd{color:var(--gold);letter-spacing:2px;font-size:12px}
+.lvpick a[aria-current=true]{border-color:var(--maroon);background:var(--tint);box-shadow:inset 0 0 0 1px var(--maroon)}
+@media(hover:hover){.lvpick a:hover{border-color:var(--gold)}}
+.lvres{margin:10px 0 0;padding:10px 14px;border-left:3px solid var(--gold);background:var(--tint);font-size:16px}
+.lvtag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--tint);color:var(--blue);margin-left:4px}
+@media(max-width:600px){.lvbox{padding-left:54px;padding-right:14px}.lvpick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#teacher .daypick button:hover{background:rgb(201 161 74/.18)}
+#teacher .dlabel{color:#f6ead2}
+#teacher .tab{background:rgb(255 255 255/.1);color:#f6ead2;border-top:3px solid transparent}
+#teacher .tab[aria-selected=true]{background:var(--bg);color:var(--blue);border-top-color:var(--gold)}
+#teacher h2{font-family:Cinzel,Georgia,serif;color:var(--blue);font-size:22px;display:flex;align-items:center;gap:12px}
+#teacher h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+#student h3,#teacher h3{font-family:Cinzel,Georgia,serif;color:var(--blue);font-size:17px}
+#student .card,#teacher .card{border-top:3px solid var(--gold);box-shadow:0 2px 12px rgb(92 10 23/.06)}
+#teacher .fig1{background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--gold);box-shadow:0 2px 12px rgb(92 10 23/.06)}
+#teacher .fig1 .big{color:var(--blue);font-family:Cinzel,Georgia,serif}
+#student .btn:not(.alt):not(.wa),#teacher .btn:not(.alt):not(.wa){background:var(--maroon);color:#fff}
+#student .btn:not(.alt):not(.wa):hover:not(:disabled),#teacher .btn:not(.alt):not(.wa):hover{background:#5c0a17}
+#student .btn.alt,#teacher .btn.alt{border-color:var(--gold)}
+#teacher .drow .t i{background:linear-gradient(90deg,var(--maroon),var(--gold))}
+#teacher .steps li::before{background:var(--maroon);color:#f0d79a;border:2px solid var(--gold)}
+#teacher th{border-bottom:2px solid var(--gold)}
+@media(max-width:600px){.brand{gap:14px}.brand img{width:68px;height:68px}.tagline{font-size:17px}}
+</style>
+</head>
+<body>
+
+<!-- STUDENT VIEW -->
+<div id="student">
+  <header class="band"><div class="wrap top">
+    <div class="brand"><img src="logo.jpg" alt="Wisdom &amp; Words logo"><div><div class="tagline">Learn. Speak. Grow. · by RR</div><h1>Wisdom &amp; Words: Daily Test</h1><div class="meta" id="sMeta"></div></div></div>
+    <button class="lnk hide" id="toTeacher" type="button">Open teacher dashboard</button>
+  </div></header>
+  <main><div class="cols">
+    <div>
+      <form class="sheet" id="sheet" novalidate>
+        <div class="lvbox">
+          <h2>Choose your test</h2>
+          <p class="small" style="margin:0">Take today's daily test, or check your level with a Basic, Moderate or Advanced test.</p>
+          <nav class="lvpick" aria-label="Choose your test">
+            <a href="#exam" data-lv="">Daily test<small>Today's paper</small></a>
+            <a href="#basic" data-lv="basic"><span class="lvd">●○○</span>Basic<small>Level 1</small></a>
+            <a href="#moderate" data-lv="moderate"><span class="lvd">●●○</span>Moderate<small>Level 2</small></a>
+            <a href="#advanced" data-lv="advanced"><span class="lvd">●●●</span>Advanced<small>Level 3</small></a>
+          </nav>
+          <p class="small" id="lvNote" style="margin:10px 0 0"></p>
+        </div>
+        <div id="scoreBox"></div>
+        <div class="namerow"><label for="sname">Name</label><input id="sname" autocomplete="name" maxlength="40" placeholder="Write your full name"></div>
+        <div class="namerow"><label for="sroll">Roll number</label><input id="sroll" autocomplete="off" maxlength="20" placeholder="Your roll number"></div>
+        <div id="qs"></div>
+      </form>
+    </div>
+    <aside class="side">
+      <div class="card" id="sideCard">
+        <div class="count">Answered</div>
+        <div class="big"><span class="ansN">0</span> / <span class="qTot">25</span></div>
+        <div class="meter"><i class="ansBar"></i></div>
+        <a class="btn full subBtn" href="#" target="_blank" rel="noopener" role="button">Submit my answers</a>
+        <p class="msg sMsg"></p>
+      </div>
+      <div class="card">
+        <h3 id="aboutH">Today's test</h3>
+        <p class="small" style="margin:6px 0 0" id="aboutTest">10 vocabulary, 8 grammar and 7 speaking questions, 1 mark each (25 marks). About 15 minutes. A new test appears every day.</p>
+        <p class="small" id="streak" style="margin:10px 0 0"></p>
+      </div>
+    </aside>
+  </div></main>
+  <div class="bar" id="bar"><div><b><span class="ansN">0</span> / <span class="qTot">25</span></b> <span class="small">answered</span><p class="msg sMsg" style="margin:0"></p></div><a class="btn subBtn" href="#" target="_blank" rel="noopener" role="button">Submit</a></div>
+</div>
+
+<!-- TEACHER VIEW -->
+<div id="teacher" class="hide">
+  <header class="band" style="padding-bottom:0"><div class="wrap">
+    <div class="top">
+      <div class="brand"><img src="logo.jpg" alt="Wisdom &amp; Words logo"><div><div class="tagline">Learn. Speak. Grow. · by RR</div><h1>Teacher dashboard</h1><div class="meta">Wisdom &amp; Words daily test for your WhatsApp students</div><div class="meta" id="tSum" style="font-weight:700;font-size:20px;opacity:1"></div></div></div>
+      <div class="daypick"><button type="button" id="prev" aria-label="Previous day">‹</button><span class="dlabel" id="dLabel"></span><button type="button" id="next" aria-label="Next day">›</button><button type="button" id="todayBtn">Today</button></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="results" aria-selected="true">Scores</button>
+      <button class="tab" role="tab" data-t="today" aria-selected="false">Today's test</button>
+      <button class="tab" role="tab" data-t="plan" aria-selected="false">Coming days</button>
+      <button class="tab" role="tab" data-t="help" aria-selected="false">How to use</button>
+      <button class="tab" role="tab" id="toStudent" type="button" style="margin-left:auto">Student view</button>
+    </div>
+  </div></header>
+  <main>
+    <section class="panel" id="p-today">
+      <div class="grid2">
+        <div>
+          <h2>Answer key</h2>
+          <p class="small" style="margin:6px 0 4px">Only you can see this page. Students see the questions without answers.</p>
+          <label class="small" style="display:flex;gap:10px;align-items:center;margin:10px 0 4px">Show the key for <select id="keyLv" style="min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)"><option value="">Daily test</option><option value="basic">Basic level test</option><option value="moderate">Moderate level test</option><option value="advanced">Advanced level test</option></select></label>
+          <ol class="key" id="key"></ol>
+        </div>
+        <div class="side" style="position:sticky">
+          <div class="card">
+            <h3>1. Morning: post the test</h3>
+            <p class="small">Copies a ready message with the test link. Paste it into your WhatsApp channel.</p>
+            <button class="btn full" type="button" id="cpPost">Copy morning post</button>
+          </div>
+          <div class="card">
+            <h3>Text-only version</h3>
+            <p class="small">For students who prefer to read the questions in WhatsApp.</p>
+            <button class="btn alt full" type="button" id="cpQuiz">Copy questions as text</button>
+          </div>
+          <div class="card">
+            <h3>2. Evening: post the answers</h3>
+            <p class="small">Answers with a one-line explanation for each question.</p>
+            <button class="btn alt full" type="button" id="cpKey">Copy answer key post</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hide" id="p-results">
+      <div class="figs" id="figs"></div>
+      <div class="grid2">
+        <div>
+          <h2>Who attempted and their scores</h2>
+          <div id="dayTable" style="margin-top:12px"></div>
+        </div>
+        <div>
+          <h2>Add results from WhatsApp</h2>
+          <p class="small" style="margin:6px 0 10px">Copy the score messages students sent you (you can select many at once) and paste them here. Each message has a code line starting with DET.</p>
+          <textarea id="paste" placeholder="Paste student messages here"></textarea>
+          <div class="row"><button class="btn" type="button" id="addRes">Add results</button><button class="btn alt" type="button" id="cpCsv">Copy all results for Excel</button></div>
+          <p class="small" id="addMsg" style="margin-top:10px"></p>
+          <p class="small" id="storeNote"></p>
+        </div>
+      </div>
+      <div class="grid2 sec">
+        <div><h2>Questions most students got wrong</h2><div id="missed" style="margin-top:12px"></div></div>
+        <div><h2>Score spread</h2><div class="dist" id="dist" style="margin-top:12px"></div></div>
+      </div>
+      <div class="sec"><h2>Leaderboard, all days</h2><div id="board" style="margin-top:12px"></div></div>
+    </section>
+
+    <section class="panel hide" id="p-plan">
+      <h2>The next 14 days</h2>
+      <p class="small" style="margin:6px 0 16px">Tests are ready in advance. Click a day to see its answer key. Every paper has one question from each of the 25 areas of grammar. Questions come back in a new mix after about 24 days.</p>
+      <ol class="steps plan" id="plan"></ol>
+    </section>
+
+    <section class="panel hide" id="p-help">
+      <h2>How to run your daily test</h2>
+      <p style="max-width:760px">Nothing to install and no student accounts. Your students only need the link and WhatsApp.</p>
+      <ol class="steps">
+        <li><div><b>Share this page once.</b> Use the Share button at the top of this page on Claude and turn on sharing with anyone who has the link. That link is your test link; it stays the same every day.</div></li>
+        <li><div><b>Every morning,</b> open <i>Today's test</i> and press <i>Copy morning post</i>. Paste it into your WhatsApp channel. The test changes by itself each day.</div></li>
+        <li><div><b>Students take the test</b> and see their marks with explanations straight away. Scores reach <i>Scores</i> by themselves only for students you have added as Contributors on this page in Claude. Everyone else presses <i>Send my score on WhatsApp</i> and send it to your personal number or a class group (a WhatsApp channel doesn't allow replies).</div></li>
+        <li><div><b>For scores that came on WhatsApp,</b> select the score messages in WhatsApp, copy them, and paste them in <i>Scores</i>. Press <i>Add results</i>. Each message has a short code; if a student changes their score by hand, the row is marked <i>Check</i>.</div></li>
+        <li><div><b>Post the answers</b> with <i>Copy answer key post</i>, and use <i>Questions most students got wrong</i> to choose what to teach next.</div></li>
+        <li><div><b>Level tests.</b> At the top of the test, students can also choose a Basic, Moderate or Advanced test to check their level. Each has 25 questions, one from every area of grammar, at that level, with a new set every day. Their scores reach your results sheet marked with the level. In <i>Today's test</i>, choose a level under <i>Show the key for</i> to see that test's answers.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="copyBox" class="hide" style="position:fixed;inset:auto 16px 16px 16px;max-width:640px;margin:0 auto;z-index:10">
+  <div class="card"><p style="margin:0 0 8px"><b>Copy this text</b> <span class="small">(select all, then copy)</span></p><textarea id="copyTa" readonly></textarea><div class="row"><button class="btn alt" type="button" id="copyClose">Close</button></div></div>
+</div>
+
+<script>
+{
+const SHARE_URL = "https://terarameshreddy81-stack.github.io/Practice/english.html";
+const TEACHER_WA = "919000201983";
+// Google Form that collects each submitted score for the teacher's live results dashboard
+const FORM = {url:"https://docs.google.com/forms/d/e/1FAIpQLSf27nGBTSaXPm3oNCUIg54UTl640V_PtsIEx2Mp-8rW4gA6oQ/formResponse", e:{test:"977527692",day:"1554008553",name:"1813018062",roll:"1110208532",score:"353327640",of:"594372418",wrong:"2007703375",code:"1942176083"}};
+const TEST_NAME = "English";
+const START = new Date(2026, 10, 26);
+
+// [question, options, index of correct option, explanation]
+const VOC = [
+["Choose the word closest in meaning to ‘abundant’.",["plentiful","scarce","tiny","hidden"],0,"Abundant means existing in large amounts, so plentiful."],
+["Choose the opposite of ‘generous’.",["kind","mean","wealthy","honest"],1,"A mean (stingy) person does not like to give. That is the opposite of generous."],
+["She was ___ to hear that she had won.",["delighted","delightful","delight","delighting"],0,"-ed adjectives describe how a person feels: delighted, bored, excited."],
+["What does ‘reluctant’ mean?",["eager","unwilling","careless","proud"],1,"Reluctant means not wanting to do something."],
+["I need some ___ about the course.",["advise","advice","advices","advising"],1,"Advice is the noun and is uncountable. Advise is the verb."],
+["Choose the word closest in meaning to ‘rapid’.",["slow","quick","steady","late"],1,"Rapid means very fast or quick."],
+["Choose the opposite of ‘ancient’.",["old","modern","historic","broken"],1,"Ancient means very old; modern means new or of the present time."],
+["Please ___ your homework before dinner.",["make","do","take","have"],1,"We do homework, do a favour, do the dishes. We make a mistake or a decision."],
+["Don't ___ a noise in the library.",["do","make","give","take"],1,"We make a noise, make a plan, make friends."],
+["A person who speaks two languages well is ___.",["bilingual","biannual","biased","bicycle"],0,"Bi- means two; lingual is about language."],
+["What does ‘punctual’ mean?",["on time","polite","careful","angry"],0,"A punctual person always arrives on time."],
+["Choose the opposite of ‘expand’.",["grow","contract","extend","enlarge"],1,"Expand means become bigger; contract means become smaller."],
+["He is very ___; he never tells lies.",["honest","honour","honesty","honestly"],0,"After ‘is very’ we need an adjective: honest."],
+["Which spelling is correct?",["accomodate","accommodate","acommodate","accommadate"],1,"Accommodate has double c and double m."],
+["Which spelling is correct?",["definately","definitely","definitly","defenitely"],1,"Think of the word ‘finite’ inside: de-FINITE-ly."],
+["What does ‘obvious’ mean?",["easy to see or understand","very difficult","hidden","unusual"],0,"If something is obvious, everyone can see or understand it."],
+["Choose the word closest in meaning to ‘commence’.",["begin","finish","delay","pause"],0,"Commence is a formal word for begin or start."],
+["Don't ___ your ticket.",["loose","lose","loss","lost"],1,"Lose (one o) is the verb: to stop having something. Loose means not tight."],
+["This shirt is too ___; I need a smaller size.",["lose","loose","lost","loss"],1,"Loose (double o) means not tight."],
+["What does ‘fragile’ mean?",["strong","easily broken","heavy","expensive"],1,"Fragile things, like glass, break easily."],
+["Choose the opposite of ‘victory’.",["defeat","success","win","triumph"],0,"Victory means winning; defeat means losing."],
+["Can I ___ a photo of you?",["do","make","take","give"],2,"In English we take a photo (not make or click a photo)."],
+["Please pay ___ to the teacher.",["attention","focus","notice","look"],0,"The fixed phrase is ‘pay attention to’."],
+["What does ‘curious’ mean?",["eager to know or learn","sleepy","angry","rude"],0,"A curious person wants to know about things."],
+["Choose the word closest in meaning to ‘enormous’.",["tiny","huge","narrow","light"],1,"Enormous means extremely large, so huge."],
+["The ___ of the medicine was quick.",["effect","affect","affection","effective"],0,"Effect is usually a noun (a result). Affect is usually a verb."],
+["Bad weather can ___ flights.",["effect","affect","afect","effects"],1,"Affect is the verb: to have an influence on something."],
+["What does ‘postpone’ mean?",["cancel","put off to a later time","bring forward","attend"],1,"To postpone a meeting is to move it to a later time."],
+["Choose the opposite of ‘include’.",["involve","exclude","contain","add"],1,"Include means to make part of; exclude means to leave out."],
+["A person who writes poems is a ___.",["poet","painter","editor","singer"],0,"A poet writes poems; a poem is the piece of writing."],
+["A place where you can borrow books is a ___.",["bookshop","library","laboratory","museum"],1,"You borrow books from a library and buy them in a bookshop."],
+["Choose the word closest in meaning to ‘brave’.",["cowardly","courageous","shy","weak"],1,"Brave and courageous both mean not afraid of danger."],
+["What does ‘hesitate’ mean?",["pause before acting or speaking","run fast","shout loudly","agree quickly"],0,"When you hesitate, you stop for a moment because you are unsure."],
+["The school ___ gave a speech.",["principle","principal","principals","principled"],1,"Principal is the head of a school. A principle is a rule or belief."],
+["Choose the opposite of ‘permanent’.",["temporary","lasting","fixed","stable"],0,"Permanent means lasting for ever; temporary means for a short time."],
+["Choose the word closest in meaning to ‘assist’.",["help","stop","ignore","follow"],0,"Assist means help."],
+["The idiom ‘a piece of cake’ means:",["very easy","very tasty","a small part","a celebration"],0,"‘The test was a piece of cake’ means it was very easy."],
+["The idiom ‘break the ice’ means:",["start a friendly conversation","damage something","get angry","feel cold"],0,"We break the ice to make people feel relaxed when they first meet."],
+["The idiom ‘once in a blue moon’ means:",["very rarely","every month","at night","sadly"],0,"Something that happens once in a blue moon happens very rarely."],
+["The idiom ‘hit the books’ means:",["study hard","throw books","buy books","sell books"],0,"‘I need to hit the books tonight’ means I need to study hard."],
+["What does ‘efficient’ mean?",["working well without wasting time or energy","very slow","expensive","careless"],0,"An efficient worker gets a lot done without waste."],
+["Choose the word closest in meaning to ‘purchase’.",["sell","buy","borrow","lend"],1,"Purchase is a formal word for buy."],
+["Can you ___ me your pen, please?",["borrow","lend","lending","borrowed"],1,"You lend something to someone; you borrow something from someone."],
+["Choose the opposite of ‘optimistic’.",["hopeful","pessimistic","cheerful","confident"],1,"An optimist expects good things; a pessimist expects bad things."],
+["What does ‘diligent’ mean?",["hard-working and careful","lazy","clever","talkative"],0,"A diligent student works hard and carefully."],
+["Choose the word closest in meaning to ‘conclude’.",["start","end","explain","argue"],1,"To conclude a speech is to end it."],
+["A fear of heights is called ___.",["claustrophobia","acrophobia","hydrophobia","insomnia"],1,"Acro- means high. Claustrophobia is fear of small closed spaces."],
+["Choose the opposite of ‘shallow’.",["deep","wide","narrow","flat"],0,"Shallow water is not deep."],
+["What does ‘vacant’ mean?",["empty","busy","full","broken"],0,"A vacant seat or room has nobody in it."],
+["She gave me some useful ___.",["information","informations","inform","informative"],0,"Information is uncountable: never ‘informations’."],
+["What does ‘ambiguous’ mean?",["having more than one possible meaning","very clear","very large","illegal"],0,"An ambiguous sentence can be understood in two ways."],
+["Choose the word closest in meaning to ‘frequently’.",["rarely","often","never","late"],1,"Frequently means often."],
+["What does ‘stationary’ mean?",["not moving","paper and pens","travelling","a train station"],0,"Stationary (with a) means not moving. Stationery (with e) is paper and pens."],
+["She paid me a ___ on my speech.",["complement","compliment","complete","complain"],1,"A compliment (with i) is praise. A complement completes something."],
+["Choose the opposite of ‘accept’.",["agree","refuse","receive","welcome"],1,"To accept an offer is to say yes; to refuse is to say no."],
+["What does ‘nostalgia’ mean?",["a happy, sad longing for the past","fear of the future","an illness","anger"],0,"Looking at old school photos can fill you with nostalgia."],
+["Choose the word closest in meaning to ‘precise’.",["exact","rough","careless","wide"],0,"Precise means exact and accurate."],
+["Which word means ‘to make something better’?",["worsen","improve","ignore","reduce"],1,"Practice will improve your English."],
+["What does ‘cooperate’ mean?",["work together","compete","argue","leave"],0,"Co- means together, so cooperate means work together."],
+["Choose the opposite of ‘majority’.",["minority","many","most","plenty"],0,"The majority is the bigger group; the minority is the smaller group."]
+];
+const GRA = [
+["She ___ to college every day.",["go","goes","going","gone"],1,"With he, she or it in the simple present, add -s: she goes."],
+["I ___ here since 2020.",["live","am living","have lived","lived"],2,"‘Since’ plus a starting point needs the present perfect: have lived."],
+["He is ___ honest man.",["a","an","the","(no word)"],1,"The h in honest is silent, so it starts with a vowel sound: an honest man."],
+["She is ___ university student.",["a","an","the","(no word)"],0,"University starts with a ‘yoo’ sound, so we use a."],
+["We met ___ Monday.",["in","on","at","by"],1,"Use on for days and dates: on Monday, on 5 June."],
+["The class starts ___ 9 o'clock.",["in","on","at","by"],2,"Use at for clock times: at 9 o'clock."],
+["I was born ___ 2005.",["in","on","at","by"],0,"Use in for years, months and seasons: in 2005, in May."],
+["Neither of the boys ___ present.",["were","are","was","have"],2,"In correct English, ‘neither of’ takes a singular verb: neither of them was."],
+["If it rains, we ___ at home.",["stay","will stay","would stay","stayed"],1,"First conditional: if + present, will + verb."],
+["If I ___ rich, I would travel the world.",["am","was being","were","will be"],2,"Second conditional (imaginary): if I were, I would."],
+["The letter ___ yesterday.",["was posted","posted","is posting","has post"],0,"Passive voice in the past: was/were + past participle."],
+["He said that he ___ tired.",["is","was","be","being"],1,"In reported speech, the present usually moves back to the past: ‘I am tired’ becomes he said he was tired."],
+["Which sentence is correct?",["I am knowing the answer.","I know the answer.","I knowing the answer.","I am know the answer."],1,"Know is a state verb, so we don't use it with -ing."],
+["I look forward to ___ from you.",["hear","hearing","heard","be hearing"],1,"‘Look forward to’ is followed by the -ing form."],
+["She is good ___ English.",["in","at","on","with"],1,"We are good at a subject or skill."],
+["He is married ___ a doctor.",["with","to","by","for"],1,"In English we say married to someone."],
+["Let's ___ the plan.",["discuss about","discuss","discuss on","discussing about"],1,"Discuss takes no preposition: discuss the plan."],
+["He ___ his homework when I called.",["did","was doing","does","has done"],1,"Past continuous shows an action in progress when something else happened."],
+["By next year, she ___ her degree.",["completes","will have completed","completed","has completed"],1,"Future perfect: by a future time, will have + past participle."],
+["There ___ many students in the hall.",["is","was","are","has"],2,"With a plural noun (students) we use there are."],
+["One of my friends ___ in London.",["live","lives","are living","have lived"],1,"The subject is ‘one’, which is singular: one of my friends lives."],
+["This is the ___ book I have ever read.",["good","better","best","most good"],2,"Superlative of good is best."],
+["She is ___ than her sister.",["tall","taller","tallest","more tall"],1,"Comparing two people: taller than."],
+["I have ___ money left, so I can't buy lunch.",["a little","little","few","a few"],1,"Little (without a) means almost none. Money is uncountable, so not few."],
+["I have ___ good friends here, so I never feel lonely.",["few","a few","little","a little"],1,"A few means some (a positive idea). Friends are countable."],
+["He has been working here ___ five years.",["since","for","from","by"],1,"Use for with a length of time, since with a starting point."],
+["Choose the correct question.",["Where you are going?","Where are you going?","Where going you are?","Where you going are?"],1,"In questions, the helping verb comes before the subject: are you."],
+["You are coming, ___?",["isn't it","aren't you","don't you","are you"],1,"Positive sentence, negative tag with the same verb: you are … aren't you?"],
+["She doesn't like tea, ___?",["does she","doesn't she","is she","isn't it"],0,"Negative sentence, positive tag: doesn't … does she?"],
+["Each of the students ___ a book.",["have","has","are having","were having"],1,"Each is singular, so it takes has."],
+["I ___ to Delhi last month.",["have gone","went","go","had go"],1,"A finished time (last month) needs the simple past."],
+["The news ___ good today.",["are","is","were","have"],1,"News looks plural but is uncountable and singular: the news is."],
+["The rain prevented us ___ going out.",["to","from","for","of"],1,"Prevent someone from doing something."],
+["I prefer tea ___ coffee.",["than","to","over than","from"],1,"Prefer A to B. ‘Than’ is used with ‘rather’: I'd rather have tea than coffee."],
+["When I reached the station, the train ___.",["has already left","had already left","already leaves","was already leave"],1,"Past perfect shows which past action happened first."],
+["Do you mind ___ the window?",["to open","opening","open","opened"],1,"‘Do you mind’ is followed by the -ing form."],
+["He suggested ___ a break.",["to take","taking","take","took"],1,"Suggest is followed by -ing (or ‘that we take’)."],
+["Choose the correct sentence.",["Me and him went to the market.","He and I went to the market.","Him and I went to the market.","I and he went to the market."],1,"Subject pronouns are I and he, and it is polite to put yourself last."],
+["The book ___ I bought is interesting.",["who","which","whom","whose"],1,"Use which (or that) for things, who for people."],
+["The man ___ car was stolen called the police.",["who","whose","whom","which"],1,"Whose shows ownership: the man whose car."],
+["I ___ a car.",["am having","have","having","has"],1,"Have meaning ‘own’ is a state verb, so no -ing: I have a car."],
+["She speaks English very ___.",["good","well","nice","better"],1,"We need an adverb to describe how she speaks: well."],
+["Choose the passive of ‘They built this bridge in 1990.’",["This bridge was built in 1990.","This bridge is built in 1990.","This bridge built in 1990.","This bridge has built in 1990."],0,"Past passive: was + past participle (built)."],
+["He asked me where ___.",["did I live","I lived","do I live","I am live"],1,"Indirect questions use normal word order: where I lived."],
+["Which is correct?",["Please return back the book.","Please return the book.","Please back return the book.","Please return again back the book."],1,"Return already means give back, so ‘return back’ repeats itself."]
+];
+const COM = [
+["Which is the most polite way to ask for help?",["Help me now.","Could you help me, please?","You must help me.","Give help."],1,"Could you … please? is a polite request."],
+["Your teacher says ‘Well done!’ The best reply is:",["Okay.","Thank you so much!","I know.","Why?"],1,"Always thank someone for praise."],
+["Best way to start a formal email to someone you don't know:",["Hey buddy,","Dear Sir or Madam,","Hi dude,","Yo,"],1,"Dear Sir or Madam is the formal start when you don't know the name."],
+["Best way to end a formal email:",["Bye bye","Kind regards,","See ya","That's all"],1,"Kind regards or Best regards are standard formal endings."],
+["You didn't hear what someone said. You say:",["What?","Sorry, could you repeat that, please?","Speak properly.","Huh?"],1,"‘Sorry, could you repeat that?’ is polite and clear."],
+["Someone asks ‘How are you?’ A natural reply is:",["Fine.","I'm doing well, thanks. How about you?","Why do you ask?","Yes."],1,"Answer, thank them, and ask back. It keeps the conversation going."],
+["In an interview: ‘Tell me about yourself.’ The best start is:",["I was born in a hospital.","I recently finished my B.Com and I enjoy working with numbers and people.","What do you want to know?","Nothing special."],1,"Begin with your studies or work and a strength linked to the job."],
+["You are late for class. You say:",["I am late.","Sorry I'm late. May I come in?","Traffic, you know.","Open the door."],1,"Apologise and ask permission politely."],
+["To disagree politely in a discussion:",["You are wrong.","I see your point, but I see it differently.","That is stupid.","No, no, no."],1,"Show you understood the other person before you disagree."],
+["Answering the phone at an office:",["Who is this?","Good morning, ABC Company. How may I help you?","Hello, tell.","Yes?"],1,"Greet, give the company name, and offer help."],
+["Asking for permission politely:",["I am taking leave tomorrow.","May I take leave tomorrow?","Leave tomorrow.","I want leave."],1,"May I …? is the polite way to ask permission."],
+["Someone says ‘Thank you.’ The best reply is:",["Mention not.","You're welcome.","Okay.","No thanks."],1,"‘You're welcome’ or ‘No problem’ sound natural. ‘Mention not’ is old-fashioned."],
+["Someone says ‘Sorry for the trouble.’ You reply:",["No problem at all.","Yes, it was trouble.","Okay, sorry.","Never mind me."],0,"‘No problem at all’ kindly accepts the apology."],
+["Introducing a friend:",["This is my friend Ravi.","He is friend Ravi.","See my friend.","Ravi he is."],0,"‘This is …’ is how we introduce people."],
+["Asking the price in a shop:",["How much is this?","What is cost?","Price tell.","How many money?"],0,"How much is this? Money is uncountable, so not ‘how many’."],
+["Which sounds most confident in an interview?",["I think maybe I can try.","I am confident I can handle this role.","I don't know, sir.","Anything is fine."],1,"Speak clearly about what you can do."],
+["Giving your own opinion:",["In my opinion, online classes are useful.","According to me, online classes are useful.","As per me, online classes are useful.","My opinion is online classes useful."],0,"‘According to’ is for other people's views. For your own, say ‘In my opinion’ or ‘I think’."],
+["Asking a stranger for directions:",["Where is the station?","Excuse me, could you tell me the way to the station?","Station where?","Tell me the station."],1,"Start with ‘Excuse me’ and ask with ‘could you’."],
+["Ending a conversation politely:",["Okay, go.","It was nice talking to you. See you soon!","I am bored.","Finish."],1,"Say something kind before you leave."],
+["Your friend failed an exam. The best response is:",["You should have studied.","I'm sorry to hear that. You'll do better next time.","Ha ha.","I passed."],1,"Show sympathy first, then encourage."],
+["Which is a natural way to make a suggestion?",["Why don't we meet at 5?","Meet at 5.","You meet at 5.","At 5 must meet."],0,"Why don't we …? and Shall we …? are friendly suggestions."],
+["Which is a good email subject line?",["Hi","Request for leave on 5 December","Urgent!!!","Read this"],1,"A good subject says exactly what the email is about."],
+["To interrupt politely:",["Stop talking.","Sorry to interrupt, but may I add something?","Listen to me.","Wait, wait."],1,"Apologise for interrupting, then ask."],
+["Someone says ‘Have a nice weekend!’ You reply:",["You too!","Why?","Same to same.","Okay."],0,"‘You too!’ is the natural reply. ‘Same to same’ is not standard English."],
+["Asking someone to speak slowly:",["Slow!","Could you speak a little more slowly, please?","You talk too fast.","Speak slow."],1,"A polite request with ‘could you’ and ‘please’."],
+["Offering help:",["Shall I carry that bag for you?","Give the bag.","You can't carry it.","Bag is heavy."],0,"Shall I …? is a polite way to offer."],
+["Declining an invitation politely:",["No, I won't come.","Thanks for inviting me, but I'm afraid I can't make it.","I am busy, bye.","Not interested."],1,"Thank them, then say no gently with ‘I'm afraid’."],
+["In a group discussion, to agree:",["Exactly, I completely agree with you.","Yes yes.","Whatever.","Fine, okay."],0,"Clear, positive agreement shows you are listening."],
+["Best way to ask for clarification:",["I don't get it.","Could you explain what you mean by that?","What nonsense.","Explain again."],1,"Ask politely about the exact part you didn't understand."],
+["A customer complains. Your best first response:",["That's not my fault.","I'm sorry for the trouble. Let me help you.","Complain to someone else.","Calm down."],1,"Say sorry and offer help first."],
+["Asking your teacher about something you didn't understand:",["I have a question about this topic.","I have one doubt, clear it.","Explain me this.","Tell doubt."],0,"Say ‘I have a question’. Note: say ‘explain it to me’, never ‘explain me’."],
+["Ordering politely in a restaurant:",["Give me water.","Could I have some water, please?","Water!","Bring water fast."],1,"Could I have …, please? is the polite way to order."],
+["Wishing someone before an exam:",["All the best for your exam!","Fail not.","Good luck to me.","Exam is tough."],0,"All the best or Good luck are kind wishes."],
+["Saying you will find out and reply later:",["I will check and get back to you.","I will revert back.","Check I will.","Later."],0,"‘Revert back’ repeats itself. ‘Get back to you’ is clear and natural."],
+["Asking a classmate to send a file:",["Send file.","Could you please send me the file when you get a chance?","File where?","Why no file?"],1,"A polite request that gives the other person time."],
+["Someone sneezes. People often say:",["Bless you!","Thank you.","Excuse.","Sorry."],0,"‘Bless you!’ is the common friendly response."],
+["Someone asks ‘Do you mind if I sit here?’ You are happy for them to sit. You say:",["Yes.","No, not at all. Please sit.","Yes, sit.","I mind."],1,"‘Do you mind?’ asks if it is a problem, so ‘No’ means it is fine."],
+["Showing interest while listening:",["Really? That's interesting!","Hmm, boring.","Stop.","So what?"],0,"Short reactions show the speaker you are listening."],
+["Giving feedback kindly:",["Your presentation was bad.","Your presentation was clear; some examples would make it even better.","Do it again.","No comments."],1,"Say what was good, then suggest one improvement."],
+["Starting a presentation:",["Good morning, everyone. Today I'm going to talk about …","Okay, start.","I will speak now about.","Listen everyone, topic is …"],0,"Greet the audience and say your topic."],
+["You forgot someone's name just after meeting them. You say:",["Sorry, I didn't catch your name.","Who are you again?","Your name?","Tell name."],0,"‘I didn't catch your name’ is polite and very common."],
+["Saying no to extra work politely:",["I'd love to help, but I have a deadline today. Could we look at it tomorrow?","No.","Not my job.","Ask someone else."],0,"Give a reason and offer another time."],
+["Someone says ‘Congratulations on your result!’ You reply:",["Thank you so much!","Same to you.","Okay.","Why?"],0,"Simply thank them."],
+["A WhatsApp message to your teacher should be:",["hi sir send notes","Good evening, Sir. Could you please share the notes from today's class? Thank you.","notes??","sir reply fast"],1,"Greet, ask politely, and say thank you, even on WhatsApp."],
+["Checking that someone understood you:",["Does that make sense?","Understand or not?","You got or no?","Clear?"],0,"Does that make sense? is polite and natural."]
+];
+
+// Grammar paper: 25 areas of grammar, one question from each area every day (1 mark each = 25 marks).
+// [question, options, index of correct option, explanation]
+const GBANK = [
+["Tenses: simple present",[
+["She ___ to college every day.",["go","goes","going","gone"],1,"With he, she or it in the simple present, add -s: she goes."],
+["Water ___ at 100 degrees Celsius.",["boil","boils","is boiling","boiled"],1,"Facts and general truths use the simple present: water boils."],
+["My father ___ tea in the morning.",["don't drink","doesn't drink","doesn't drinks","not drink"],1,"Negative with he/she/it: doesn't + base verb (drink, not drinks)."],
+["___ your brother work in a bank?",["Do","Does","Is","Has"],1,"Questions with he/she/it in the simple present start with Does."],
+["The sun ___ in the east.",["rise","rises","is rise","rising"],1,"A fact that is always true: simple present, rises."],
+["They ___ cricket every Sunday.",["plays","play","playing","is playing"],1,"With they, the simple present has no -s: they play."],
+["The train ___ at 6 p.m. tomorrow.",["leave","leaves","leaving","is leave"],1,"Timetables use the simple present, even for the future: the train leaves."],
+["He always ___ his homework on time.",["finish","finishes","finishing","finished"],1,"Always shows a habit, so simple present: he finishes."],
+["My sister ___ in Chennai.",["live","lives","living","are living"],1,"She lives: add -s for he, she or it."],
+["How often ___ you visit your grandparents?",["does","do","are","is"],1,"With you, questions use do: How often do you visit?"],
+["Which sentence is correct?",["He watch TV every night.","He watches TV every night.","He watching TV every night.","He is watch TV every night."],1,"Habit with he: simple present with -es, watches."],
+["The shop ___ at 10 a.m. every day.",["open","opens","opened yesterday","opening"],1,"A routine with a singular subject: the shop opens."],
+["Rina ___ the guitar very well.",["plays","play","playing","is play"],0,"With he, she or it, the simple present adds -s: Rina plays."],
+["My parents ___ in a village near Kadapa.",["live","lives","living","is live"],0,"A plural subject (my parents) takes the base form: they live."],
+["___ she speak Telugu?",["Does","Do","Is","Are"],0,"Questions with he, she or it in the simple present begin with Does."],
+["He ___ coffee; he prefers tea.",["doesn't like","don't like","doesn't likes","not like"],0,"Negative with he/she/it: doesn't + base verb (like)."],
+["The earth ___ round the sun.",["moves","move","is move","moving"],0,"Scientific facts use the simple present: the earth moves."],
+["My brother ___ his bike every Sunday.",["washes","wash","washs","washing"],0,"Verbs ending in -sh add -es: washes."],
+["The baby ___ a lot at night.",["cries","crys","cry","crying"],0,"After a consonant, y changes to -ies: cry → cries."],
+["We ___ to the temple on Fridays.",["go","goes","going","gone"],0,"With we, use the base form for habits: we go."],
+["Where ___ your uncle work?",["does","do","is","has"],0,"Simple present questions with he/she use does + base verb: Where does he work?"],
+["Which sentence is correct?",["She doesn't know the answer.","She don't know the answer.","She doesn't knows the answer.","She not know the answer."],0,"She takes doesn't, and the verb after it stays in the base form."],
+["Our college ___ at 9.30 a.m.",["starts","start","starting","is start"],0,"Fixed timings use the simple present: the college starts."],
+["Cows ___ grass.",["eat","eats","is eating","eating"],0,"A general fact with a plural subject: cows eat."]
+]],
+["Tenses: present continuous",[
+["Look! The baby ___.",["sleep","sleeps","is sleeping","slept"],2,"‘Look!’ shows something happening now: present continuous, is sleeping."],
+["I ___ a car.",["am having","have","having","has"],1,"Have meaning ‘own’ is a state verb, so no -ing: I have a car."],
+["Which sentence is correct?",["I am knowing the answer.","I know the answer.","I knowing the answer.","I am know the answer."],1,"Know is a state verb, so we don't use it with -ing."],
+["Please be quiet. The students ___ an exam.",["write","writes","are writing","wrote"],2,"An action in progress now: are writing."],
+["We ___ for our cousins at the station right now.",["wait","are waiting","waits","waited"],1,"Right now shows the present continuous: are waiting."],
+["She ___ this cake. It tastes great.",["is liking","likes","like","liking"],1,"Like is a state verb, so use the simple present: she likes."],
+["I ___ my friends this evening; we have already booked a table.",["meet","am meeting","meets","met"],1,"A fixed plan for the near future uses the present continuous: I am meeting."],
+["Why ___ you laughing?",["do","are","is","does"],1,"Present continuous question: are you laughing?"],
+["Prices ___ every month these days.",["rise","are rising","rises","is rising"],1,"A changing situation around now: prices are rising."],
+["This soup ___ delicious.",["is smelling","smells","smell","are smelling"],1,"Smell meaning ‘has a smell’ is a state verb: it smells."],
+["He ___ to music now, so he can't hear you.",["listens","is listening","listen","listening"],1,"Now: present continuous, is listening."],
+["Which sentence is correct?",["I am understanding you.","I understand you.","I understanding you.","I am understand you."],1,"Understand is a state verb, so no -ing."],
+["Listen! Someone ___ at the door.",["is knocking","knocks","knock","knocked"],0,"'Listen!' shows the action is happening now: present continuous."],
+["They ___ a new bridge across the river these days.",["are building","builds","is building","built"],0,"A temporary action around now: are building."],
+["Which sentence is correct?",["I want a cup of tea.","I am wanting a cup of tea.","I wanting a cup of tea.","I am want a cup of tea."],0,"Want is a state verb, so it is not normally used in the continuous form."],
+["Where is Anu? She ___ in her room.",["is studying","studies","study","studied"],0,"The action is going on at this moment: is studying."],
+["Arjun ___ his cousins tonight; they fixed the time yesterday.",["is visiting","visit","visiting","are visiting"],0,"A fixed personal plan for the future uses the present continuous: he is visiting."],
+["The children ___ in the park at the moment.",["are playing","plays","is playing","play"],0,"'At the moment' + plural subject: are playing."],
+["___ it raining outside now?",["Is","Does","Are","Do"],0,"Present continuous questions use am/is/are: Is it raining?"],
+["This bag ___ to me.",["belongs","is belonging","belong","are belonging"],0,"Belong is a state verb, so use the simple present: it belongs."],
+["My sister ___ a new novel this week.",["is reading","read","are reading","reading"],0,"An activity in progress around now (this week): is reading."],
+["Why ___ she crying?",["is","does","are","do"],0,"Present continuous question with she: Why is she crying?"],
+["Which sentence is correct?",["He is working on his project now.","He working on his project now.","He is work on his project now.","He are working on his project now."],0,"Present continuous = is/am/are + verb-ing."],
+["I ___ what you mean.",["see","am seeing","sees","seeing"],0,"'See' meaning understand is a state verb: I see what you mean."]
+]],
+["Tenses: present perfect",[
+["I ___ here since 2020.",["live","am living","have lived","lived"],2,"‘Since’ plus a starting point needs the present perfect: have lived."],
+["He has been working here ___ five years.",["since","for","from","by"],1,"Use for with a length of time, since with a starting point."],
+["She ___ her keys, so she can't open the door.",["lost","has lost","loses","is losing"],1,"A past action with a result now: has lost."],
+["___ you ever ___ to Goa?",["Did / go","Have / been","Are / going","Do / go"],1,"Life experience with ever: Have you ever been?"],
+["I ___ to Delhi last month.",["have gone","went","go","had go"],1,"A finished time (last month) needs the simple past, not the present perfect."],
+["We ___ just ___ lunch.",["have / had","did / have","are / having","has / had"],0,"Just goes with the present perfect: we have just had lunch."],
+["They ___ each other since childhood.",["know","have known","knew","are knowing"],1,"Since childhood: present perfect, have known."],
+["Has the parcel arrived ___?",["already","yet","since","ago"],1,"Yet is used in questions and negatives with the present perfect."],
+["I have ___ finished my homework.",["yet","already","ago","since"],1,"Already goes before the main verb in positive sentences: have already finished."],
+["She has been ill ___ Monday.",["for","since","from","ago"],1,"Monday is a starting point, so since."],
+["Which sentence is correct?",["I have seen him yesterday.","I saw him yesterday.","I have saw him yesterday.","I seen him yesterday."],1,"Yesterday is a finished time, so the simple past: I saw."],
+["How long ___ you ___ English?",["did / study","have / been studying","are / studying","do / study"],1,"How long … up to now: present perfect continuous, have been studying."],
+["I ___ this film three times.",["have seen","has seen","have saw","seen"],0,"Experience up to now: have + past participle (seen)."],
+["She ___ in this college since 2019.",["has taught","teaches","is teaching","teach"],0,"An action from a past point up to now, with since: present perfect."],
+["We ___ in this flat for six months, and we still like it.",["have lived","live","are live","had lived"],0,"Started in the past and still true now: have lived."],
+["This is the first time I ___ a plane.",["have taken","take","am taking","took"],0,"'This is the first time' is followed by the present perfect."],
+["She has ___ the letter.",["written","wrote","write","writing"],0,"Has/have takes the past participle: written."],
+["I haven't met him ___ last year.",["since","for","from","ago"],0,"Since is used with a point in time (last year)."],
+["They haven't called us ___ three weeks.",["for","since","ago","from"],0,"For is used with a length of time (three weeks)."],
+["How many cups of tea ___ today?",["have you had","you have had","has you had","you had"],0,"In a question the helping verb comes before the subject: have you had."],
+["Which sentence is correct?",["She has gone to the bank; she will be back soon.","She has been to the bank; she will be back soon.","She have gone to the bank; she will be back soon.","She has went to the bank; she will be back soon."],0,"Has gone = she is there now; has been = she went and came back."],
+["Ravi ___ never ___ a horse.",["has / ridden","have / ridden","has / rode","did / ride"],0,"He/she takes has; the past participle of ride is ridden."],
+["It's the best meal I ___ ever ___.",["have / eaten","had / ate","did / eat","have / ate"],0,"Superlative + ever takes the present perfect: have ever eaten."],
+["The price of petrol ___ again.",["has gone up","have gone up","has went up","has go up"],0,"A recent change with a result now: has gone up (singular subject)."]
+]],
+["Tenses: simple past and past continuous",[
+["He ___ his homework when I called.",["did","was doing","does","has done"],1,"Past continuous shows an action in progress when something else happened."],
+["We ___ a film last night.",["watch","watched","have watched","watching"],1,"Last night is finished time: simple past, watched."],
+["She ___ to the market yesterday.",["go","went","gone","goes"],1,"Go is irregular: go, went, gone."],
+["While I ___ dinner, the lights went out.",["cooks","was cooking","cook","am cooking"],1,"While + past continuous for the longer action."],
+["Did you ___ the news?",["heard","hear","hearing","hears"],1,"After did, use the base verb: did you hear?"],
+["They ___ football when it started to rain.",["played","were playing","play","are playing"],1,"An action in progress when another happened: were playing."],
+["I ___ him at the bus stop this morning.",["see","saw","seen","seeing"],1,"Simple past of see is saw."],
+["She ___ come to class yesterday.",["didn't","doesn't","wasn't","haven't"],0,"Past negative: didn't + base verb."],
+["What ___ you doing at 8 o'clock last night?",["did","were","was","are"],1,"Past continuous question with you: were you doing?"],
+["The past tense of ‘teach’ is:",["teached","taught","tought","teach"],1,"Teach is irregular: teach, taught, taught."],
+["The phone rang while she ___ a bath.",["take","was taking","takes","has taken"],1,"The longer background action uses the past continuous."],
+["I ___ in Mumbai for two years before I moved here.",["live","lived","have lived","am living"],1,"A completed period in the past: lived."],
+["We ___ to Ooty last summer.",["went","go","have gone","goes"],0,"A finished time (last summer) takes the simple past: went."],
+["At this time yesterday, I ___ in the library.",["was studying","am studying","study","have studied"],0,"An action in progress at a past moment: past continuous."],
+["She ___ her purse on the bus last week.",["lost","loses","has lost","losing"],0,"'Last week' is finished time, so use the simple past, not the present perfect."],
+["The past tense of 'buy' is:",["bought","buyed","brought","buy"],0,"Buy – bought – bought. Brought is the past of bring."],
+["Did he ___ the bus?",["catch","caught","catches","catching"],0,"After did, use the base form of the verb."],
+["When the teacher came in, the students ___.",["were talking","talk","are talking","talks"],0,"A longer action in progress when another happened: were talking."],
+["I ___ my homework two hours ago.",["finished","have finished","finish","am finishing"],0,"'Ago' always takes the simple past."],
+["They ___ at home when the guests arrived.",["weren't","didn't","aren't","hasn't"],0,"The negative of were (they were at home) is weren't."],
+["While she was sleeping, someone ___ her phone.",["stole","was steal","steals","stolen"],0,"A short action that interrupted a longer one: simple past (stole)."],
+["The past tense of 'write' is:",["wrote","writed","written","writ"],0,"Write – wrote – written. Written is the past participle."],
+["Where ___ you go last Sunday?",["did","do","were","have"],0,"Simple past questions use did + base verb: Where did you go?"],
+["Which sentence is correct?",["I was reading when the power went off.","I am reading when the power went off.","I was read when the power went off.","I reading when the power went off."],0,"Past continuous (was reading) for the longer action, simple past for the interruption."]
+]],
+["Tenses: past perfect",[
+["When I reached the station, the train ___.",["has already left","had already left","already leaves","was already leave"],1,"Past perfect shows which past action happened first."],
+["She was tired because she ___ all day.",["works","had worked","has worked","is working"],1,"The earlier past action (working) uses the past perfect."],
+["I ___ never ___ snow before I went to Shimla.",["have / seen","had / seen","did / see","was / seen"],1,"Before a past event: had never seen."],
+["By the time we arrived, the film ___.",["starts","had started","has started","is starting"],1,"By the time + past: the earlier action uses had + past participle."],
+["After he ___ his work, he went home.",["finish","had finished","has finished","finishing"],1,"The first of two past actions: had finished."],
+["She said she ___ the book already.",["reads","had read","has read","reading"],1,"Reported speech moves the past back: had read."],
+["The guests arrived late. We ___ dinner already.",["finish","had finished","have finish","are finishing"],1,"Dinner was over before the guests came: had finished."],
+["Which sentence is correct?",["I had went there before.","I had gone there before.","I had go there before.","I have went there before."],1,"Past perfect: had + past participle (gone)."],
+["Had you ___ him before the party?",["meet","met","meeting","meets"],1,"Had + past participle: had you met?"],
+["The patient ___ before the doctor came.",["dies","had died","has died","is dying"],1,"The earlier of two past events: had died."],
+["I realised that I ___ my wallet at home.",["leave","had left","have left","was leave"],1,"Leaving happened before realising: had left."],
+["He ___ the letter before I could stop him.",["had posted","has posted","posts","is posting"],0,"The posting was complete before the other past action: had posted."],
+["She ___ the work before her boss came back.",["had completed","has completed","completes","is completing"],0,"The earlier of two past actions takes the past perfect."],
+["I couldn't enter the hall because I ___ my ID card.",["had forgotten","have forgotten","forget","forgets"],0,"Forgetting happened before 'couldn't enter': had forgotten."],
+["They told me that they ___ the Taj Mahal twice.",["had visited","have visited","visit","visiting"],0,"After a past reporting verb, an earlier experience takes the past perfect."],
+["He ___ already ___ when I called him.",["had / left","has / left","have / leave","is / leaving"],0,"He left before my call: had already left."],
+["Before she joined KSRM, she ___ in Bengaluru for two years.",["had worked","has worked","works","is working"],0,"An action completed before another past action: had worked."],
+["I ___ the answer before the teacher explained it.",["had understood","understand","have understood","am understanding"],0,"Understanding came first, so it takes the past perfect."],
+["The road was wet because it ___ all night.",["had rained","has rained","rains","is raining"],0,"The rain came before the road was wet: had rained."],
+["Which sentence is correct?",["She had eaten before we arrived.","She had ate before we arrived.","She has eaten before we arrived.","She had eat before we arrived."],0,"Past perfect = had + past participle (eaten)."],
+["By the time the police came, the thieves ___.",["had escaped","have escaped","escape","are escaping"],0,"'By the time' + past signals the past perfect for the earlier action."],
+["___ they finished the work before the deadline?",["Had","Has","Were","Did"],0,"Past perfect question: Had + subject + past participle."],
+["We were hungry because we ___ anything since morning.",["hadn't eaten","haven't eaten","don't eat","aren't eating"],0,"Up to a point in the past: hadn't eaten."],
+["He thanked me for what I ___ for him.",["had done","have done","do","am doing"],0,"The help came before the thanks, so use had done."]
+]],
+["Tenses: future forms",[
+["By next year, she ___ her degree.",["completes","will have completed","completed","has completed"],1,"Future perfect: by a future time, will have + past participle."],
+["Look at those dark clouds! It ___ rain.",["will","is going to","is","was going"],1,"A prediction from what we can see now: is going to."],
+["I'm thirsty. I think I ___ a glass of water.",["am going to have","will have","have","had"],1,"A decision made at the moment of speaking: will."],
+["This time tomorrow, I ___ on the beach.",["will lie","will be lying","lie","am lie"],1,"An action in progress at a future time: will be lying."],
+["She ___ a doctor when she grows up.",["is","will be","was","has been"],1,"Simple future: will be."],
+["We ___ visit our aunt next week; we have already bought the tickets.",["will","are going to","went","have"],1,"A plan already made: are going to."],
+["I promise I ___ tell anyone.",["won't","don't","am not","haven't"],0,"Promises use will / won't."],
+["When ___ you finish the project?",["do","will","are","did"],1,"A question about the future: when will you finish?"],
+["I'll call you when I ___ home.",["will reach","reach","reached","am reach"],1,"After when, if, before, after about the future, use the present: when I reach."],
+["By 2030, they ___ in this house for twenty years.",["will live","will have lived","live","lived"],1,"Duration up to a future point: will have lived."],
+["Which sentence is correct?",["I will going tomorrow.","I will go tomorrow.","I will goes tomorrow.","I will to go tomorrow."],1,"Will + base verb: will go."],
+["The meeting ___ at 3 p.m. tomorrow, according to the schedule.",["start","starts","started","has started"],1,"Schedules use the simple present even for the future."],
+["I ___ you tomorrow, I promise.",["will call","called","calls","have called"],0,"Promises about the future use will."],
+["She is expecting a baby. She ___ have it in May.",["is going to","will had","has","was going"],0,"A future event with present evidence: is going to."],
+["By 6 p.m. tomorrow, I ___ my report.",["will have finished","finish","finished","have finished"],0,"Completed before a future time: future perfect (will have finished)."],
+["Don't call at 8 tonight; we ___ dinner then.",["will be having","have","had","were having"],0,"An action in progress at a future time: future continuous."],
+["Look out! You ___ fall!",["are going to","will be","are","were going"],0,"A future event we can see coming now: are going to."],
+["The phone is ringing. I ___ answer it.",["will","was","did","had"],0,"A decision made at the moment of speaking uses will."],
+["She ___ eighteen next month.",["will be","is being","was","has been"],0,"A simple future fact: will be."],
+["What ___ you do after you graduate?",["will","did","have","were"],0,"A question about the future: What will you do?"],
+["I will wait here until you ___.",["come back","will come back","came back","comes back"],0,"After until, when, as soon as, use the present tense for the future."],
+["Which sentence is correct?",["They will not come today.","They will not to come today.","They not will come today.","They will not coming today."],0,"Will not + base verb (come)."],
+["By December, he ___ here for ten years.",["will have worked","works","worked","has worked"],0,"'By' + a future time: future perfect."],
+["This time next week, we ___ in Goa.",["will be relaxing","relax","relaxed","are relax"],0,"In progress at a future moment: will be relaxing."]
+]],
+["Subject–verb agreement",[
+["Neither of the boys ___ present.",["were","are","was","have"],2,"In correct English, ‘neither of’ takes a singular verb: neither of them was."],
+["One of my friends ___ in London.",["live","lives","are living","have lived"],1,"The subject is ‘one’, which is singular: one of my friends lives."],
+["Each of the students ___ a book.",["have","has","are having","were having"],1,"Each is singular, so it takes has."],
+["The news ___ good today.",["are","is","were","have"],1,"News looks plural but is uncountable and singular: the news is."],
+["There ___ many students in the hall.",["is","was","are","has"],2,"With a plural noun (students) we use there are."],
+["The teacher, along with her students, ___ going on a trip.",["are","is","were","have"],1,"‘Along with’ does not change the subject. The teacher is: singular."],
+["Mathematics ___ my favourite subject.",["are","is","were","have"],1,"Subjects ending in -s (mathematics, physics) are singular."],
+["Either Ravi or his sisters ___ coming.",["is","are","was","has"],1,"With either … or, the verb agrees with the nearer subject: sisters are."],
+["Bread and butter ___ my usual breakfast.",["are","is","were","have"],1,"Bread and butter is one dish, so it is singular."],
+["The number of students ___ increasing.",["are","is","were","have"],1,"‘The number of’ is singular. (‘A number of students are’ is plural.)"],
+["Everyone ___ to be happy.",["want","wants","are wanting","have want"],1,"Everyone, everybody, someone are singular: everyone wants."],
+["My scissors ___ very sharp.",["is","are","was","has"],1,"Scissors, trousers, spectacles are plural: are."],
+["Every boy and girl ___ a uniform.",["has","have","are having","were having"],0,"Every + noun and noun takes a singular verb."],
+["The committee ___ its decision.",["has announced","have announced","are announcing","were announced"],0,"'Its' shows the committee acts as one unit: singular has."],
+["Twenty kilometres ___ a long distance to walk.",["is","are","were","have"],0,"A distance seen as one amount takes a singular verb."],
+["The students, as well as the teacher, ___ present.",["were","was","is","has"],0,"With 'as well as', the verb agrees with the first subject (students)."],
+["Neither the manager nor his assistants ___ in the office today.",["are","is","was","has"],0,"With neither…nor, the verb agrees with the nearer subject (assistants)."],
+["A lot of people ___ waiting outside.",["are","is","was","has"],0,"'A lot of people' is plural: are."],
+["Physics ___ difficult for many students.",["is","are","were","have"],0,"Subjects ending in -ics (physics, economics) are singular."],
+["Ten years ___ a long time.",["is","are","were","have"],0,"A period of time seen as one amount is singular."],
+["The jury ___ given its verdict.",["has","have","are","were"],0,"Acting as one unit ('its verdict'): singular has."],
+["Each of these questions ___ two marks.",["carries","carry","are carrying","have carried"],0,"'Each of' takes a singular verb."],
+["The police ___ looking for the thief.",["are","is","was","has"],0,"Police is always plural: the police are."],
+["Somebody ___ left the gate open.",["has","have","are","were"],0,"Somebody, everybody, nobody take singular verbs."]
+]],
+["Articles: a, an, the",[
+["He is ___ honest man.",["a","an","the","(no word)"],1,"The h in honest is silent, so it starts with a vowel sound: an honest man."],
+["She is ___ university student.",["a","an","the","(no word)"],0,"University starts with a ‘yoo’ sound, so we use a."],
+["___ sun rises in the east.",["A","An","The","(no word)"],2,"There is only one sun, so we use the."],
+["I saw ___ elephant at the zoo.",["a","an","the","(no word)"],1,"Elephant starts with a vowel sound: an elephant."],
+["He wants to be ___ engineer.",["a","an","the","(no word)"],1,"Engineer starts with a vowel sound: an engineer."],
+["She plays ___ piano beautifully.",["a","an","the","(no word)"],2,"We use the with musical instruments: play the piano."],
+["He plays ___ cricket every evening.",["a","the","an","(no word)"],3,"No article with sports and games: play cricket."],
+["___ Ganga is a holy river.",["A","An","The","(no word)"],2,"Use the with names of rivers, seas and oceans."],
+["I need ___ umbrella.",["a","an","the","(no word)"],1,"Umbrella starts with a vowel sound: an umbrella."],
+["It was ___ one-day match.",["a","an","the","(no word)"],0,"One starts with a ‘w’ sound, so a one-day match."],
+["He is ___ best student in the class.",["a","an","the","(no word)"],2,"Superlatives take the: the best."],
+["She got ___ MBA from Pune.",["a","an","the","(no word)"],1,"M is said ‘em’, a vowel sound, so an MBA."],
+["He is ___ European, not an Indian.",["a","an","the","(no word)"],0,"European begins with a 'yoo' sound, so it takes a."],
+["I waited for ___ hour.",["an","a","the","(no word)"],0,"Hour begins with a vowel sound (the h is silent): an hour."],
+["___ Himalayas are the highest mountains in the world.",["The","A","An","(no word)"],0,"Mountain ranges take the."],
+["He goes to ___ bed at 10 p.m.",["(no word)","a","the","an"],0,"'Go to bed' (to sleep) takes no article."],
+["She is ___ only child of her parents.",["the","a","an","(no word)"],0,"'Only' makes the noun unique: the only child."],
+["Can you lend me ___ pen? Any pen will do.",["a","an","the","(no word)"],0,"Any one pen, not a particular one: a pen."],
+["Kalidasa is called ___ Shakespeare of India.",["the","a","an","(no word)"],0,"A unique title like 'the Shakespeare of India' takes the."],
+["He earns fifty thousand rupees ___ month.",["a","an","the","(no word)"],0,"Rates use a/an: fifty thousand a month."],
+["___ rich should help the poor.",["The","A","An","(no word)"],0,"The + adjective means a whole group of people: the rich."],
+["Rahul wants to become ___ IAS officer.",["an","a","the","(no word)"],0,"IAS is said 'eye-ay-ess', starting with a vowel sound: an."],
+["___ Taj Mahal is in Agra.",["The","A","An","(no word)"],0,"Famous unique buildings take the."],
+["She reads ___ Hindu newspaper every morning.",["the","a","an","(no word)"],0,"Names of newspapers take the: The Hindu."]
+]],
+["Nouns: countable, uncountable and plurals",[
+["She gave me some useful ___.",["information","informations","inform","informative"],0,"Information is uncountable: never ‘informations’."],
+["I need some ___ about the course.",["advise","advice","advices","advising"],1,"Advice is the noun and is uncountable."],
+["The plural of ‘child’ is:",["childs","children","childrens","childes"],1,"Child is irregular: one child, two children."],
+["We bought new ___ for the office.",["furnitures","furniture","furnitures pieces","a furniture"],1,"Furniture is uncountable: no -s, no a."],
+["The plural of ‘knife’ is:",["knifes","knives","knivs","knife"],1,"Many nouns ending in -f/-fe change to -ves: knife, knives."],
+["How much ___ do you have?",["luggages","luggage","a luggage","luggage's"],1,"Luggage and baggage are uncountable."],
+["There are two ___ in the field.",["sheeps","sheep","sheepes","a sheep"],1,"Sheep has the same singular and plural form."],
+["The plural of ‘mouse’ (the animal) is:",["mouses","mice","mices","mousies"],1,"Mouse, mice; like foot, feet."],
+["I have a lot of ___ today.",["homeworks","homework","a homework","homeworkes"],1,"Homework is uncountable."],
+["The plural of ‘potato’ is:",["potatos","potatoes","potatoe","potatoies"],1,"Some nouns ending in -o add -es: potatoes, tomatoes."],
+["My ___ is in good condition.",["hairs are","hair is","hairs is","hair are"],1,"Hair on your head is usually uncountable: my hair is."],
+["Which is correct?",["two pieces of equipment","two equipments","two equipment","two equipmentes"],0,"Equipment is uncountable; use ‘pieces of’ to count it."],
+["The plural of 'tooth' is:",["teeth","tooths","teeths","toothes"],0,"Tooth → teeth (irregular plural)."],
+["The plural of 'woman' is:",["women","womans","womens","womanes"],0,"Woman → women (irregular plural)."],
+["The plural of 'leaf' is:",["leaves","leafs","leafes","leavs"],0,"Many nouns ending in -f change to -ves: leaf → leaves."],
+["The plural of 'crisis' is:",["crises","crisises","crisis","crisies"],0,"Nouns ending in -is change to -es: crisis → crises."],
+["We need some ___ for the trip.",["money","moneys","a money","moneyes"],0,"Money is uncountable: some money."],
+["Can you give me ___ of paper?",["a sheet","a paper","an paper","a papers"],0,"Paper (the material) is uncountable; say a sheet of paper."],
+["There ___ a lot of traffic on the road today.",["is","are","were","have"],0,"Traffic is uncountable, so it takes a singular verb."],
+["How many ___ are there in your family?",["people","person","peoples'","peoplees"],0,"The plural of person is usually people."],
+["The ___ are grazing in the forest.",["deer","deers","deeres","a deer"],0,"Deer has the same form in the plural."],
+["I heard a piece of good ___.",["news","new","newses","a news"],0,"News is uncountable and always ends in -s."],
+["Which is correct?",["The police have arrested him.","The police has arrested him.","The polices have arrested him.","A police has arrested him."],0,"Police is a plural noun with no -s: the police have."],
+["The plural of 'foot' is:",["feet","foots","feets","footes"],0,"Foot → feet (irregular plural)."]
+]],
+["Pronouns",[
+["Choose the correct sentence.",["Me and him went to the market.","He and I went to the market.","Him and I went to the market.","I and he went to the market."],1,"Subject pronouns are I and he, and it is polite to put yourself last."],
+["This book is ___.",["my","mine","me","I"],1,"Mine is a possessive pronoun and can stand alone: this book is mine."],
+["She hurt ___ while cooking.",["her","herself","she","hers"],1,"When the subject and object are the same person, use a reflexive pronoun: herself."],
+["Between you and ___, I don't like the plan.",["I","me","myself","mine"],1,"After a preposition (between) use the object pronoun: me."],
+["The dog wagged ___ tail.",["it's","its","it","their"],1,"Its (no apostrophe) shows possession. It's means it is."],
+["The students finished ___ work.",["his","their","its","there"],1,"Students is plural, so their. There means a place."],
+["___ is knocking at the door?",["Whom","Who","Whose","Which"],1,"Who is the subject of the verb (is knocking), so use who, not whom."],
+["You and ___ are in the same team.",["I","me","myself","mine"],0,"This is the subject of the verb, so use I: you and I are."],
+["The teacher asked Priya and ___ to stay back.",["I","me","myself","mine"],1,"Object of the verb ‘asked’: me. Remove ‘Priya and’ to test: asked me."],
+["These pens are ___; those are yours.",["our","ours","us","we"],1,"Possessive pronoun standing alone: ours."],
+["We enjoyed ___ at the party.",["us","ourselves","ourself","our"],1,"Reflexive pronoun for we: ourselves."],
+["Which is correct?",["Whose bag is this?","Who's bag is this?","Whom bag is this?","Who bag is this?"],0,"Whose shows ownership. Who's means who is."],
+["My sister and ___ went to the fair.",["I","me","myself","mine"],0,"Subject position needs I: (My sister and) I went."],
+["This is between him and ___.",["her","she","hers","herself"],0,"After a preposition (between), use the object form: her."],
+["Is this pen ___?",["yours","your","you","your's"],0,"The possessive pronoun is yours, never your's."],
+["To ___ did you give the money?",["whom","who","whose","which"],0,"After a preposition (to), use whom."],
+["The children dressed ___ for the party.",["themselves","themself","theirselves","them"],0,"The reflexive of they is themselves."],
+["Let ___ go now.",["us","we","our","ours"],0,"After let, use the object form: let us."],
+["This is ___ house; we bought it last year.",["our","ours","us","we"],0,"Before a noun, use the possessive adjective our."],
+["Neither of them knew the answer, so I helped ___.",["them","they","their","theirs"],0,"Object of helped: them."],
+["___ going to rain soon.",["It's","Its","Its'","It"],0,"It's = it is. Its (no apostrophe) shows possession."],
+["She did the work by ___.",["herself","her","hers","she"],0,"By herself = alone, without help."],
+["Which is correct?",["The prize was given to Anu and me.","The prize was given to Anu and I.","The prize was given to Anu and myself.","The prize was given to I and Anu."],0,"After 'to', use the object form me (remove 'Anu and' to check)."],
+["Whose turn is it? It is ___.",["mine","my","me","I"],0,"Mine stands alone without a noun."]
+]],
+["Adjectives and degrees of comparison",[
+["This is the ___ book I have ever read.",["good","better","best","most good"],2,"Superlative of good is best."],
+["She is ___ than her sister.",["tall","taller","tallest","more tall"],1,"Comparing two people: taller than."],
+["Delhi is ___ than Shimla in summer.",["hot","hotter","hottest","more hot"],1,"Short adjective ending consonant-vowel-consonant: double the last letter, hotter."],
+["This question is ___ than the last one.",["more difficult","difficulter","most difficult","difficult"],0,"Long adjectives use more: more difficult."],
+["He is the ___ boy in the class.",["intelligent","more intelligent","most intelligent","intelligenter"],2,"Superlative of a long adjective: the most intelligent."],
+["My health is ___ today than yesterday.",["bad","worse","worst","more bad"],1,"Bad, worse, worst."],
+["She is as ___ as her mother.",["tall","taller","tallest","more tall"],0,"As + base adjective + as: as tall as."],
+["He is ___ older than me.",["more","much","very","most"],1,"Use much (not very) before a comparative: much older."],
+["Which is correct?",["He is more stronger than me.","He is stronger than me.","He is most strong than me.","He is strongest than me."],1,"Don't use more with -er; stronger already compares."],
+["This is the ___ day of my life.",["happy","happier","happiest","most happy"],2,"Adjective ending in -y: change y to i and add -est, happiest."],
+["Of the two plans, this one is ___.",["best","better","most good","the best"],1,"For two things, use the comparative: better."],
+["She bought a ___ dress.",["red beautiful silk","beautiful red silk","silk red beautiful","red silk beautiful"],1,"Adjective order: opinion, colour, material: beautiful red silk."],
+["Mount Everest is the ___ mountain in the world.",["highest","higher","high","most high"],0,"Comparing with all others: superlative highest."],
+["This bag is ___ than that one.",["heavier","heavy","heaviest","more heavy"],0,"Two-syllable adjectives ending in -y take -ier: heavier."],
+["Gold is ___ than silver.",["more expensive","expensiver","most expensive","expensive"],0,"Long adjectives use more + adjective."],
+["She is the ___ of the three sisters.",["youngest","younger","young","most young"],0,"Three or more: superlative youngest."],
+["He is not as ___ as his brother.",["clever","cleverer","cleverest","more clever"],0,"as … as takes the positive form."],
+["Your answer is ___ than mine.",["better","good","best","more good"],0,"Good – better – best."],
+["This is the ___ film I have ever seen.",["worst","bad","worse","baddest"],0,"Bad – worse – worst."],
+["Which is correct?",["She is the most beautiful girl in the class.","She is the beautifullest girl in the class.","She is the more beautiful girl in the class.","She is most beautifullest girl in the class."],0,"Beautiful takes most for the superlative."],
+["The ___ you practise, the better you speak.",["more","most","much","many"],0,"The + comparative …, the + comparative: the more…, the better."],
+["Chennai is ___ from here than Tirupati.",["farther","far","farthest","more far"],0,"Far – farther (or further) – farthest."],
+["She has a ___ cat.",["lovely little white","white little lovely","little white lovely","white lovely little"],0,"Order: opinion (lovely), size (little), colour (white)."],
+["There are ___ students today than yesterday.",["fewer","less","least","few"],0,"Use fewer with countable nouns, less with uncountable ones."]
+]],
+["Adverbs",[
+["She speaks English very ___.",["good","well","nice","better"],1,"We need an adverb to describe how she speaks: well."],
+["He drives very ___.",["careful","carefully","care","caring"],1,"Adverbs describe verbs: drives carefully."],
+["I ___ go to the gym on Sundays.",["usually","usual","use","usualy"],0,"Adverbs of frequency go before the main verb: usually go."],
+["She is ___ late for class.",["never","nothing","none","no"],0,"Adverb of frequency after be: is never late."],
+["The exam was ___ easy.",["surprising","surprisingly","surprise","surprised"],1,"An adverb describes the adjective easy: surprisingly easy."],
+["He works ___. (with effort)",["hardly","hard","harder than","hardness"],1,"Hard is both adjective and adverb. Hardly means almost not."],
+["I could ___ hear him; the music was too loud.",["hard","hardly","harder","hardest"],1,"Hardly means almost not."],
+["She ran ___ to catch the bus.",["fast","fastly","fasting","more fastly"],0,"Fast is both adjective and adverb; ‘fastly’ is not a word."],
+["Which is correct?",["He always is late.","He is always late.","Always he late is.","He late always is."],1,"Frequency adverbs go after be: is always."],
+["I have ___ seen such a beautiful place.",["ever","never","yet","already"],1,"Never + present perfect: I have never seen."],
+["The children played ___ in the garden.",["happy","happily","happiness","happier"],1,"How did they play? Happily: an adverb."],
+["He arrived ___ for the meeting. (not on time)",["lately","late","latter","later than"],1,"Late means not on time. Lately means recently."],
+["He spoke ___ to the old woman.",["politely","polite","politeness","more polite"],0,"An adverb describes how he spoke: politely."],
+["She sings ___.",["beautifully","beautiful","beauty","beautify"],0,"Adverb of manner: beautifully."],
+["I have been very busy ___. (recently)",["lately","late","latest","later"],0,"Lately means recently."],
+["He ___ ever comes on time.",["hardly","hard","harder","hardest"],0,"Hardly ever means almost never."],
+["They ___ go to the cinema; maybe once a year.",["rarely","often","usually","always"],0,"Once a year means rarely."],
+["She is old ___ to vote.",["enough","too","very","so"],0,"Adjective + enough + to: old enough to vote."],
+["The tea is ___ hot to drink.",["too","enough","very much","so much"],0,"too + adjective + to means it is more than you can manage."],
+["Which is correct?",["We often go to the beach.","We go often the beach.","Often we go the beach to.","We go to often the beach."],0,"Frequency adverbs come before the main verb: often go."],
+["He came ___ after hearing the news. (immediately)",["at once","at one","in once","once at"],0,"At once means immediately."],
+["The old man walked ___.",["slowly","slowness","slower than","slowed"],0,"Adverb of manner: walked slowly."],
+["She ___ answered the question. (in the right way)",["correctly","correct","correction","corrected"],0,"An adverb describes the verb answered: correctly."],
+["Have you ___ been to Kerala?",["ever","yet","ago","since"],0,"Ever is used in questions about experience."]
+]],
+["Prepositions of time and place",[
+["We met ___ Monday.",["in","on","at","by"],1,"Use on for days and dates: on Monday, on 5 June."],
+["The class starts ___ 9 o'clock.",["in","on","at","by"],2,"Use at for clock times."],
+["I was born ___ 2005.",["in","on","at","by"],0,"Use in for years, months and seasons."],
+["The book is ___ the table.",["in","on","at","into"],1,"On a surface: on the table."],
+["She lives ___ Hyderabad.",["at","on","in","to"],2,"Use in for cities and countries."],
+["Wait for me ___ the bus stop.",["in","on","at","into"],2,"Use at for a specific point or place: at the bus stop."],
+["We go for a walk ___ the evening.",["at","on","in","by"],2,"In the morning, in the afternoon, in the evening."],
+["I'll see you ___ night.",["in","on","at","by"],2,"Fixed phrase: at night."],
+["He jumped ___ the river.",["in","into","on","at"],1,"Into shows movement inside: jumped into the river."],
+["The cat is hiding ___ the bed.",["under","on","in","at"],0,"Under means below something."],
+["Please submit the form ___ Friday. (no later than)",["until","by","since","for"],1,"By means not later than a time."],
+["She has been here ___ morning.",["for","since","from","at"],1,"Since + a starting point: since morning."],
+["My birthday is ___ 5th June.",["on","in","at","by"],0,"Dates take on."],
+["The shops are closed ___ Sundays.",["on","in","at","by"],0,"Days take on."],
+["He was born ___ March.",["in","on","at","by"],0,"Months take in."],
+["We arrived ___ Chennai late at night.",["in","at","to","on"],0,"Arrive in a city or country; arrive at a smaller place."],
+["The picture is hanging ___ the wall.",["on","in","at","into"],0,"On a surface: on the wall."],
+["The meeting is ___ the afternoon.",["in","on","at","by"],0,"Parts of the day: in the morning, in the afternoon."],
+["There is a bridge ___ the river.",["over","on","in","at"],0,"A bridge goes over the river."],
+["She sat ___ her two friends.",["between","among","in","at"],0,"Between is used for two people or things."],
+["The teacher shared the sweets ___ all the students.",["among","between","in","at"],0,"Among is used for more than two."],
+["I have lived here ___ ten years.",["for","since","from","by"],0,"For + a length of time."],
+["The shop is open ___ 9 a.m. to 9 p.m.",["from","since","at","by"],0,"from … to shows the start and end."],
+["She stood ___ the queue for an hour.",["in","on","at","into"],0,"We stand in a queue (in a line)."]
+]],
+["Prepositions after verbs and adjectives",[
+["She is good ___ English.",["in","at","on","with"],1,"We are good at a subject or skill."],
+["He is married ___ a doctor.",["with","to","by","for"],1,"In English we say married to someone."],
+["Let's ___ the plan.",["discuss about","discuss","discuss on","discussing about"],1,"Discuss takes no preposition: discuss the plan."],
+["The rain prevented us ___ going out.",["to","from","for","of"],1,"Prevent someone from doing something."],
+["I prefer tea ___ coffee.",["than","to","over than","from"],1,"Prefer A to B."],
+["She is afraid ___ dogs.",["from","of","with","by"],1,"Afraid of."],
+["He insisted ___ paying the bill.",["to","on","for","at"],1,"Insist on doing something."],
+["I am interested ___ music.",["on","in","at","for"],1,"Interested in."],
+["Please listen ___ the teacher.",["the","to","at","on"],1,"Listen to someone."],
+["He apologised ___ being late.",["for","of","about","on"],0,"Apologise for something."],
+["We reached ___ the station at 6.",["to","at","(no word)","on"],2,"Reach takes no preposition: we reached the station. (We arrived at the station.)"],
+["She is proud ___ her son.",["for","of","on","with"],1,"Proud of."],
+["She is fond ___ music.",["of","for","with","about"],0,"Fond of."],
+["He depends ___ his parents.",["on","of","from","with"],0,"Depend on."],
+["I agree ___ you.",["with","to","on","at"],0,"Agree with a person; agree to a proposal."],
+["She congratulated me ___ my success.",["on","for","at","with"],0,"Congratulate someone on something."],
+["We are tired ___ waiting.",["of","from","with","by"],0,"Tired of = fed up with."],
+["She is capable ___ doing this job.",["of","for","to","at"],0,"Capable of + -ing."],
+["The room was full ___ people.",["of","with","by","from"],0,"Full of."],
+["He is suffering ___ fever.",["from","with","of","by"],0,"Suffer from."],
+["Please don't laugh ___ him.",["at","on","to","over"],0,"Laugh at = make fun of."],
+["Ravi is responsible ___ this mistake.",["for","of","to","at"],0,"Responsible for something."],
+["He accused me ___ stealing his pen.",["of","for","with","on"],0,"Accuse someone of something."],
+["This book is similar ___ that one.",["to","with","as","from"],0,"Similar to."]
+]],
+["Conjunctions",[
+["I was tired, ___ I went to bed early.",["but","so","because","although"],1,"So shows a result."],
+["___ it was raining, we went out.",["Because","Although","So","And"],1,"Although shows contrast: two ideas that seem opposite."],
+["He didn't come ___ he was ill.",["so","because","but","or"],1,"Because gives a reason."],
+["Hurry up, ___ you will miss the bus.",["and","or","but","so"],1,"Or here means otherwise."],
+["She is poor ___ honest.",["and","but","so","or"],1,"But joins two contrasting ideas."],
+["Wait here ___ I come back.",["until","unless","because","although"],0,"Until means up to the time when."],
+["You will fail ___ you work hard.",["if","unless","because","so"],1,"Unless means if not."],
+["Not only is he clever, ___ he is also kind.",["and","but","so","or"],1,"The pair is not only … but also."],
+["Which is correct?",["Although he was rich, but he was unhappy.","Although he was rich, he was unhappy.","Although he was rich, so he was unhappy.","He was rich although but unhappy."],1,"Don't use although and but together; one is enough."],
+["Both Ravi ___ Sita passed the test.",["or","and","nor","but"],1,"The pair is both … and."],
+["Neither the teacher ___ the students knew the answer.",["or","nor","and","but"],1,"The pair is neither … nor."],
+["Take an umbrella ___ it rains.",["in case","unless","until","so that not"],0,"In case means because it might happen."],
+["He is rich, ___ he is not proud.",["but","and","so","or"],0,"But joins two contrasting ideas."],
+["Work hard ___ you can pass the exam.",["so that","unless","although","until"],0,"So that shows purpose."],
+["___ he worked hard, he failed.",["Though","Because","So","Unless"],0,"Though shows contrast: he worked hard, yet failed."],
+["You can have tea ___ coffee.",["or","nor","but","so"],0,"Or gives a choice."],
+["He ran fast, ___ he could not catch the bus.",["but","so","because","or"],0,"Running fast and missing the bus contrast: but."],
+["I will call you ___ I reach Hyderabad.",["as soon as","as long","so soon","as well as"],0,"As soon as = immediately when."],
+["Either you ___ your brother must come.",["or","nor","and","but"],0,"Either goes with or."],
+["He was ___ tired that he fell asleep at once.",["so","such","too","very"],0,"so + adjective + that shows a result."],
+["She talks ___ she were the boss.",["as if","as","like as","so that"],0,"As if introduces an imagined situation."],
+["Do it now, ___ it is too late.",["before","after","since","unless"],0,"Before = earlier than (it becomes too late)."],
+["Which is correct?",["Because he was late, he missed the bus.","Because he was late, so he missed the bus.","Because he was late, but he missed the bus.","He was late because so he missed the bus."],0,"Don't use because and so together in one sentence."],
+["I'll lend you my bike ___ you return it by evening.",["provided that","unless","although","until"],0,"Provided that = only if."]
+]],
+["Modal verbs",[
+["You ___ wear a seat belt. It's the law.",["may","must","might","could"],1,"Must shows a strong rule or duty."],
+["___ I come in, sir?",["May","Must","Should","Will"],0,"May I …? asks permission politely."],
+["You look tired. You ___ take some rest.",["should","must not","can't","would"],0,"Should gives advice."],
+["She ___ speak three languages.",["can","must","should","may"],0,"Can shows ability."],
+["You ___ smoke here. It is not allowed.",["mustn't","don't have to","needn't","may"],0,"Mustn't means it is not allowed."],
+["You ___ bring lunch; it is provided.",["mustn't","don't have to","can't","shouldn't"],1,"Don't have to means it is not necessary."],
+["It ___ rain later, so take an umbrella.",["might","must","should not","can't"],0,"Might shows possibility."],
+["When I was five, I ___ swim.",["can","could","may","must"],1,"Past ability: could."],
+["He ___ be at home; his car is outside.",["must","can't","needn't","shouldn't"],0,"Must here means I am sure it is true."],
+["___ you please close the door?",["Would","Must","Shall","Should"],0,"Would you please …? is a polite request."],
+["Which is correct?",["She can sings well.","She can sing well.","She cans sing well.","She can to sing well."],1,"After a modal, use the base verb: can sing."],
+["You ___ have told me earlier! (criticism of a past action)",["should","must","can","will"],0,"Should have + past participle criticises a past action."],
+["Students ___ use mobile phones during the exam. It is against the rules.",["mustn't","needn't","don't have to","might"],0,"Mustn't shows something is not allowed."],
+["___ I borrow your pen?",["Could","Must","Would","Need"],0,"Could (or may/can) asks for permission politely."],
+["You ___ eat more fruit; it's good for you.",["should","mustn't","can't","needn't"],0,"Should gives advice."],
+["He ___ be ill; I saw him playing cricket just now.",["can't","must","should","needn't"],0,"Can't shows we are sure something is not true."],
+["We ___ hurry; we have plenty of time.",["needn't","mustn't","must","can't"],0,"Needn't = it is not necessary."],
+["She ___ be at home now; her lights are on.",["must","can't","needn't","mustn't"],0,"Must shows a strong guess based on evidence."],
+["___ you like some more rice?",["Would","Do","Shall","Must"],0,"Would you like…? is a polite offer."],
+["___ we start the meeting now?",["Shall","Must","Need","Would"],0,"Shall I/we…? makes a suggestion or offer."],
+["You ___ have seen him; he was in Delhi then.",["can't","must","should","would"],0,"Can't have + past participle: sure it did not happen."],
+["Which is correct?",["You should study regularly.","You should to study regularly.","You should studying regularly.","You should studies regularly."],0,"After a modal, use the base verb without to."],
+["You ___ to obey the traffic rules.",["ought","should","must","can"],0,"Ought is followed by to; should, must and can are not."],
+["She ___ have missed the bus, or she would be here by now.",["must","can't","needn't","shouldn't"],0,"Must have + past participle: a strong guess about the past."]
+]],
+["Conditionals",[
+["If it rains, we ___ at home.",["stay","will stay","would stay","stayed"],1,"First conditional: if + present, will + verb."],
+["If I ___ rich, I would travel the world.",["am","was being","were","will be"],2,"Second conditional (imaginary): if I were, I would."],
+["If you heat ice, it ___.",["melt","melts","will melted","melted"],1,"Zero conditional (always true): if + present, present."],
+["If she had studied, she ___ the exam.",["will pass","would pass","would have passed","passed"],2,"Third conditional: if + had + past participle, would have + past participle."],
+["If I ___ you, I would accept the job.",["am","was","were","be"],2,"Giving advice: If I were you."],
+["Unless you hurry, you ___ late.",["are","will be","would be","were"],1,"Unless = if not; first conditional: will be."],
+["What would you do if you ___ a lion?",["see","saw","will see","seen"],1,"Second conditional: if + past simple."],
+["If he ___ earlier, he wouldn't have missed the train.",["left","had left","has left","leaves"],1,"Third conditional: if + had left."],
+["Which sentence is correct?",["If I will see him, I will tell him.","If I see him, I will tell him.","If I saw him, I will tell him.","If I seen him, I will tell him."],1,"Don't use will after if in the first conditional."],
+["If you ___ hard, you will succeed.",["work","worked","will work","had worked"],0,"First conditional: if + present simple."],
+["I would have helped you if you ___ me.",["ask","asked","had asked","will ask"],2,"Third conditional: had asked."],
+["If water ___ to 0°C, it freezes.",["cool","cools","will cool","cooled"],1,"Zero conditional: present in both parts."],
+["If you ___ this button, the machine starts.",["press","will press","pressed","had pressed"],0,"Zero conditional: if + present, present."],
+["If I had known, I ___ you.",["would have told","will tell","would tell","told"],0,"Third conditional: if + had + pp, would have + pp."],
+["If he ___ more, he would get better marks.",["studied","studies","will study","had study"],0,"Second conditional: if + past, would + verb."],
+["I will go out if the rain ___.",["stops","will stop","stopped","stop"],0,"First conditional: if + present, will + verb."],
+["If I ___ a bird, I would fly.",["were","am","will be","been"],0,"Imaginary situations use were for all persons."],
+["If we had left on time, we ___ the train.",["would not have missed","will not miss","did not miss","would not miss"],0,"Third conditional result: would not have + past participle."],
+["Unless you ___, you will be late.",["hurry","hurried","will hurry","don't hurry"],0,"Unless = if not, so it takes a positive present verb."],
+["What will you do if you ___ the job?",["don't get","won't get","hadn't got","not get"],0,"First conditional: if + present simple, not will."],
+["If she ___ here, she would help us.",["were","is","will be","has been"],0,"Second conditional: if + were, would + verb."],
+["Which sentence is correct?",["If I had money, I would buy a car.","If I have money, I would buy a car.","If I had money, I will buy a car.","If I would have money, I would buy a car."],0,"Second conditional: if + past, would + base verb."],
+["If you mix red and white, you ___ pink.",["get","got","will got","had got"],0,"Zero conditional for facts: if + present, present."],
+["Had I seen him, I ___ him.",["would have stopped","will stop","stop","would stop"],0,"Had I seen = If I had seen: third conditional."]
+]],
+["Active and passive voice",[
+["The letter ___ yesterday.",["was posted","posted","is posting","has post"],0,"Passive voice in the past: was/were + past participle."],
+["Choose the passive of ‘They built this bridge in 1990.’",["This bridge was built in 1990.","This bridge is built in 1990.","This bridge built in 1990.","This bridge has built in 1990."],0,"Past passive: was + past participle (built)."],
+["English ___ all over the world.",["speaks","is spoken","is speaking","spoke"],1,"Present passive: is + past participle."],
+["The thief ___ by the police last night.",["caught","was caught","is caught","catches"],1,"Past passive: was caught."],
+["Choose the passive of ‘She writes a letter.’",["A letter is written by her.","A letter was written by her.","A letter written by her.","A letter is wrote by her."],0,"Present simple passive: is written."],
+["The work ___ by tomorrow.",["will finish","will be finished","is finishing","finished"],1,"Future passive: will be + past participle."],
+["Choose the passive of ‘They are painting the house.’",["The house is painted.","The house is being painted.","The house was painted.","The house has painted."],1,"Present continuous passive: is being + past participle."],
+["Choose the active of ‘The cake was eaten by the children.’",["The children eat the cake.","The children ate the cake.","The children have eaten the cake.","The children were eaten the cake."],1,"Was eaten (past) becomes ate."],
+["The results ___ already ___.",["have / announced","have / been announced","has / been announced","are / announcing"],1,"Present perfect passive: have been + past participle."],
+["Choose the passive of ‘Who wrote this poem?’",["By whom was this poem written?","Who was written this poem?","By whom this poem was written?","Whom wrote this poem?"],0,"Question with who becomes ‘By whom was … written?’"],
+["The windows ___ every week.",["clean","are cleaned","cleaning","is cleaned"],1,"Plural subject, present passive: are cleaned."],
+["Choose the passive of ‘Open the door.’",["Let the door be opened.","The door opened.","The door is open.","Door be open."],0,"Imperatives become ‘Let … be + past participle’."],
+["Choose the passive of 'The cat killed the rat.'",["The rat was killed by the cat.","The rat is killed by the cat.","The rat killed by the cat.","The rat has killed by the cat."],0,"Simple past passive: was/were + past participle."],
+["This temple ___ in the 12th century.",["was built","built","is built","has built"],0,"Past passive: was built."],
+["Rice ___ by farmers in many parts of India.",["is grown","grows","is growing","grown"],0,"Present passive: is + past participle (grown)."],
+["Choose the passive of 'He has written a novel.'",["A novel has been written by him.","A novel has written by him.","A novel was been written by him.","A novel is written by him."],0,"Present perfect passive: has/have been + past participle."],
+["The match ___ because of rain.",["was cancelled","cancelled","has cancel","is cancelling"],0,"The match did not cancel itself: passive was cancelled."],
+["Choose the passive of 'She will sing a song.'",["A song will be sung by her.","A song will sung by her.","A song would be sung by her.","A song will be sang by her."],0,"Future passive: will be + past participle (sung)."],
+["The thief ___ arrested yet.",["hasn't been","hasn't","didn't been","isn't being"],0,"Present perfect passive with yet: hasn't been arrested."],
+["Choose the active of 'The window was broken by Ravi.'",["Ravi broke the window.","Ravi breaks the window.","Ravi has broken the window.","Ravi was breaking the window."],0,"Was broken (past) becomes broke (simple past) in the active."],
+["The new hospital ___ by the minister next week.",["will be opened","will open","opened","is opening"],0,"Future passive: will be + past participle."],
+["Choose the passive of 'They were repairing the road.'",["The road was being repaired.","The road was repaired.","The road is being repaired.","The road has been repaired."],0,"Past continuous passive: was being + past participle."],
+["Choose the passive of 'Do your duty.'",["Let your duty be done.","Your duty is done.","Your duty done.","Do be your duty."],0,"Commands become: Let + object + be + past participle."],
+["Choose the passive of 'Did he call you?'",["Were you called by him?","Was you called by him?","Did you called by him?","Were you call by him?"],0,"Past passive question: Were + subject + past participle."]
+]],
+["Direct and indirect speech",[
+["He said that he ___ tired.",["is","was","be","being"],1,"‘I am tired’ becomes he said he was tired."],
+["He asked me where ___.",["did I live","I lived","do I live","I am live"],1,"Indirect questions use normal word order: where I lived."],
+["She said, ‘I will come.’ → She said that she ___ come.",["will","would","shall","can"],1,"Will changes to would in reported speech."],
+["He said, ‘I have finished.’ → He said that he ___ finished.",["has","had","have","was"],1,"Present perfect becomes past perfect: had finished."],
+["The teacher said, ‘Sit down.’ → The teacher ___ us to sit down.",["said","told","spoke","talked"],1,"Commands are reported with told/asked + object + to."],
+["She asked, ‘Are you ready?’ → She asked ___ I was ready.",["that","if","what","do"],1,"Yes/no questions are reported with if or whether."],
+["He said, ‘I can swim.’ → He said that he ___ swim.",["can","could","may","will"],1,"Can changes to could."],
+["Ravi said, ‘I am going to Pune today.’ → Ravi said he was going to Pune ___.",["today","that day","tomorrow","yesterday"],1,"Time words shift: today becomes that day."],
+["She said, ‘Don't touch it.’ → She told me ___ it.",["don't touch","not to touch","to not touching","no touch"],1,"Negative commands: told me not to + verb."],
+["She said, ‘I am reading.’ → She said that she ___ reading.",["is","was","has","were"],1,"Present continuous becomes past continuous: was reading."],
+["She asked me, ‘What is your name?’ → She asked me what ___.",["is my name","my name was","was my name","my name is it"],1,"Normal word order and tense change: what my name was."],
+["He said, ‘I met her yesterday.’ → He said he had met her ___.",["yesterday","the previous day","tomorrow","today"],1,"Yesterday becomes the previous day (or the day before)."],
+["He said, 'I am busy.' → He said that he ___ busy.",["was","is","will be","be"],0,"Present am changes to past was."],
+["She said, 'I bought a new phone.' → She said that she ___ a new phone.",["had bought","has bought","buys","buy"],0,"Simple past changes to past perfect."],
+["Ravi said, 'I will help you tomorrow.' → Ravi said that he would help me ___.",["the next day","tomorrow","yesterday","today"],0,"Tomorrow becomes the next day."],
+["She said to me, 'Please help me.' → She ___ me to help her.",["requested","said","told that","spoke"],0,"Polite requests are reported with requested/asked + to."],
+["He asked, 'Can you drive?' → He asked me ___ I could drive.",["whether","that","what","do"],0,"Yes/no questions are reported with if or whether."],
+["The teacher said, 'The earth is round.' → The teacher said that the earth ___ round.",["is","had been","were","be"],0,"Universal truths keep the present tense."],
+["She said, 'I have been working.' → She said she ___ working.",["had been","has been","have been","was been"],0,"Present perfect continuous changes to past perfect continuous."],
+["Mother said, 'Wash your hands.' → Mother told me ___ my hands.",["to wash","wash","washing","washed"],0,"Commands are reported with told + to + verb."],
+["He said, 'These are my books.' → He said that ___ were his books.",["those","these","this","that"],0,"These changes to those."],
+["She asked, 'What are you doing?' → She asked me what I ___ doing.",["was","am","were","is"],0,"Am doing changes to was doing; no question word order."],
+["Raju said, 'I am here.' → Raju said that he was ___.",["there","here","where","then"],0,"Here changes to there."],
+["He said, 'Let's go home.' → He ___ that we should go home.",["suggested","told","said us","spoke"],0,"'Let's' is reported with suggested that … should."]
+]],
+["Question tags",[
+["You are coming, ___?",["isn't it","aren't you","don't you","are you"],1,"Positive sentence, negative tag with the same verb: aren't you?"],
+["She doesn't like tea, ___?",["does she","doesn't she","is she","isn't it"],0,"Negative sentence, positive tag: does she?"],
+["They have finished, ___?",["haven't they","didn't they","don't they","hasn't they"],0,"Same helping verb: have … haven't they?"],
+["He can swim, ___?",["can't he","doesn't he","isn't he","can he"],0,"Modal in the sentence, modal in the tag: can't he?"],
+["I am late, ___?",["amn't I","aren't I","isn't I","don't I"],1,"The tag for I am is aren't I."],
+["Let's go for a walk, ___?",["shall we","will we","don't we","let we"],0,"Let's … takes the tag shall we?"],
+["She went home, ___?",["didn't she","wasn't she","doesn't she","hasn't she"],0,"Simple past without a helping verb: didn't she?"],
+["Nobody called, ___?",["did they","didn't they","did he","does anybody"],0,"Nobody is negative, so the tag is positive, and we use they: did they?"],
+["Close the door, ___?",["will you","do you","are you","don't you"],0,"After an order, a polite tag is will you?"],
+["There is a problem, ___?",["isn't it","isn't there","is there","hasn't it"],1,"There is … takes isn't there?"],
+["He never comes late, ___?",["doesn't he","does he","isn't he","is he"],1,"Never makes the sentence negative, so the tag is positive: does he?"],
+["You will help me, ___?",["won't you","will you","don't you","aren't you"],0,"Will … won't you?"],
+["She is a doctor, ___?",["isn't she","is she","doesn't she","wasn't she"],0,"Positive statement, negative tag with the same verb: isn't she."],
+["They don't eat meat, ___?",["do they","don't they","are they","did they"],0,"Negative statement, positive tag: do they."],
+["He won't come, ___?",["will he","won't he","does he","is he"],0,"Won't = will not, so the tag is will he."],
+["We should leave now, ___?",["shouldn't we","should we","don't we","won't we"],0,"Repeat the modal in the tag: shouldn't we."],
+["It was a good film, ___?",["wasn't it","isn't it","was it","didn't it"],0,"Was → wasn't it."],
+["Everyone is here, ___?",["aren't they","isn't he","is it","aren't we"],0,"Everyone takes they in the tag."],
+["You have never been to Delhi, ___?",["have you","haven't you","did you","are you"],0,"Never makes the sentence negative, so the tag is positive."],
+["She could swim, ___?",["couldn't she","could she","didn't she","can't she"],0,"Could → couldn't she."],
+["Don't forget to call, ___?",["will you","do you","don't you","are you"],0,"Commands take will you."],
+["Your friends came yesterday, ___?",["didn't they","weren't they","don't they","haven't they"],0,"Past simple (came) takes did in the tag: didn't they."],
+["This is your pen, ___?",["isn't it","isn't this","is it","doesn't it"],0,"This/that becomes it in the tag."],
+["He hardly studies, ___?",["does he","doesn't he","is he","isn't he"],0,"Hardly makes the sentence negative, so the tag is positive."]
+]],
+["Gerunds and infinitives",[
+["I look forward to ___ from you.",["hear","hearing","heard","be hearing"],1,"‘Look forward to’ is followed by the -ing form."],
+["Do you mind ___ the window?",["to open","opening","open","opened"],1,"‘Do you mind’ is followed by the -ing form."],
+["He suggested ___ a break.",["to take","taking","take","took"],1,"Suggest is followed by -ing (or ‘that we take’)."],
+["She wants ___ a doctor.",["become","to become","becoming","became"],1,"Want is followed by to + verb."],
+["I enjoy ___ books.",["to read","reading","read","reads"],1,"Enjoy is followed by the -ing form."],
+["He decided ___ the job.",["accepting","to accept","accept","accepted"],1,"Decide is followed by to + verb."],
+["___ is good for health.",["Swim","Swimming","To swimming","Swam"],1,"A gerund (-ing) can be the subject of a sentence."],
+["Please stop ___. I need to concentrate.",["to talk","talking","talk","talked"],1,"Stop + -ing means end an activity."],
+["I'm used to ___ early.",["get up","getting up","got up","gets up"],1,"Be used to + -ing means be familiar with."],
+["She made me ___ the room.",["to clean","clean","cleaning","cleaned"],1,"Make someone do (no to)."],
+["He is too weak ___ the box.",["lifting","to lift","lift","lifted"],1,"Too + adjective + to + verb."],
+["I can't help ___ when I see this video.",["to laugh","laughing","laugh","laughed"],1,"Can't help + -ing means can't stop yourself."],
+["She avoided ___ to him.",["talking","to talk","talk","talked"],0,"Avoid is followed by -ing."],
+["I hope ___ you soon.",["to see","seeing","see","saw"],0,"Hope is followed by to + verb."],
+["He gave up ___ last year.",["smoking","to smoke","smoke","smoked"],0,"Give up is followed by -ing."],
+["They agreed ___ us.",["to help","helping","help","helped"],0,"Agree is followed by to + verb."],
+["She is interested in ___ English.",["learning","to learn","learn","learnt"],0,"After a preposition (in), use -ing."],
+["Let me ___ you.",["help","to help","helping","helped"],0,"Let + object + base verb (no to)."],
+["I remember ___ him at the wedding last year.",["meeting","to meet","meet","met"],0,"Remember + -ing = remember something that happened."],
+["He finished ___ the report at midnight.",["writing","to write","write","wrote"],0,"Finish is followed by -ing."],
+["It's no use ___ over spilt milk.",["crying","to cry","cry","cried"],0,"It's no use is followed by -ing."],
+["She promised ___ on time.",["to come","coming","come","came"],0,"Promise is followed by to + verb."],
+["I am tired of ___ the same food every day.",["eating","to eat","eat","ate"],0,"After of (a preposition), use -ing."],
+["They want me ___ the class.",["to lead","leading","lead","led"],0,"Want + object + to + verb."]
+]],
+["Relative pronouns and clauses",[
+["The book ___ I bought is interesting.",["who","which","whom","whose"],1,"Use which (or that) for things, who for people."],
+["The man ___ car was stolen called the police.",["who","whose","whom","which"],1,"Whose shows ownership."],
+["The girl ___ won the prize is my cousin.",["which","who","whose","whom"],1,"Who for a person who does the action."],
+["This is the house ___ I was born.",["which","where","who","whom"],1,"Where for a place."],
+["The person to ___ I spoke was helpful.",["who","whom","which","whose"],1,"After a preposition, use whom for people."],
+["I remember the day ___ we first met.",["where","when","which","who"],1,"When for a time."],
+["Do you know the reason ___ he left?",["why","which","where","who"],0,"The reason why."],
+["Which is correct?",["The boy who he is singing is my brother.","The boy who is singing is my brother.","The boy which is singing is my brother.","The boy whose is singing is my brother."],1,"Don't repeat the subject (he) after who."],
+["Ravi, ___ lives next door, is a doctor.",["that","who","which","whom"],1,"Non-defining clauses (with commas) use who, not that."],
+["All ___ glitters is not gold.",["what","that","which","who"],1,"After all, everything, nothing we usually use that."],
+["The pen ___ you gave me writes well.",["who","that","whom","whose"],1,"That can be used for things in defining clauses."],
+["She is the teacher ___ students always pass.",["who","whose","whom","which"],1,"Whose students: ownership/relationship."],
+["The boy ___ is standing there is my brother.",["who","which","whom","whose"],0,"Who is the subject pronoun for people."],
+["This is the pen ___ I lost yesterday.",["which","who","whose","whom"],0,"Which is used for things."],
+["The lady ___ son is a doctor lives here.",["whose","who","whom","which"],0,"Whose shows possession (her son)."],
+["That is the school ___ I studied.",["where","which","who","whom"],0,"Where refers to a place."],
+["The man ___ we met yesterday is a writer.",["whom","which","whose","where"],0,"Whom is the object pronoun for people."],
+["Hyderabad, ___ is the capital of Telangana, is famous for biryani.",["which","that","who","where"],0,"Non-defining clauses (with commas) use which, not that."],
+["He is the man ___ helped me.",["who","whom","whose","which"],0,"Who is the subject of helped."],
+["I know a shop ___ sells cheap books.",["that","who","whom","where"],0,"That (or which) is used for things."],
+["Summer is the season ___ mangoes are available.",["when","where","which","who"],0,"When refers to a time."],
+["The students ___ passed will get certificates.",["who","which","whom","whose"],0,"Who for people as the subject."],
+["Which is correct?",["This is the girl whose bag was stolen.","This is the girl who bag was stolen.","This is the girl whom bag was stolen.","This is the girl which bag was stolen."],0,"Whose shows possession."],
+["___ you said is true.",["What","Which","That","Who"],0,"What = the thing that."]
+]],
+["Determiners and quantifiers",[
+["I have ___ money left, so I can't buy lunch.",["a little","little","few","a few"],1,"Little (without a) means almost none. Money is uncountable."],
+["I have ___ good friends here, so I never feel lonely.",["few","a few","little","a little"],1,"A few means some (a positive idea). Friends are countable."],
+["How ___ sugar do you want?",["many","much","few","lot"],1,"Much with uncountable nouns."],
+["How ___ books did you buy?",["much","many","little","lot"],1,"Many with countable nouns."],
+["Is there ___ milk in the fridge?",["any","many","few","a few"],0,"Any in questions and negatives."],
+["Would you like ___ tea?",["some","many","few","a few"],0,"Some in offers and requests."],
+["___ student has a locker.",["Every","All","Many","Both"],0,"Every + singular noun."],
+["I don't have ___ friends in this city.",["much","many","little","a little"],1,"Many with countable nouns in negatives."],
+["There were ___ people at the show; it was crowded.",["a lot of","much","little","a little"],0,"A lot of works with countable and uncountable nouns."],
+["___ of the two answers is correct. Both are wrong.",["Either","Neither","Both","None"],1,"Neither means not one and not the other (of two)."],
+["She drank ___ water after the run.",["many","a lot of","few","a few"],1,"Water is uncountable: a lot of water (not many)."],
+["___ my friends came to the party.",["All","Every","Each","Much"],0,"All + plural: all my friends."],
+["There isn't ___ water in the bottle.",["much","many","few","a few"],0,"Much with uncountable nouns in negatives."],
+["___ of my two brothers live in Chennai.",["Both","Either","Each","Every"],0,"Both (two people) takes a plural verb."],
+["She has ___ friends, so she often feels lonely.",["few","a few","little","a little"],0,"Few (countable) = not many, a negative idea."],
+["Add ___ salt to the curry; just a pinch.",["a little","a few","few","many"],0,"A little with uncountable nouns = a small amount."],
+["___ book on the shelf is mine.",["This","These","Those","Many"],0,"This goes with a singular noun."],
+["I have read ___ of these three novels; they were all good.",["all","both","either","every"],0,"All for three or more."],
+["Is there ___ chance of rain today?",["any","many","a few","few"],0,"Any in questions."],
+["___ students in the class passed the exam.",["All the","Every","Each","Much"],0,"All the + plural noun; every and each take a singular noun."],
+["You can sit in ___ chair; both are free.",["either","neither","both","all"],0,"Either = one or the other of two."],
+["There are ___ mistakes in your essay; just two.",["a few","much","a little","little"],0,"A few with countable nouns = a small number."],
+["He spent ___ his money on books.",["all","every","each","many"],0,"All (of) his money."],
+["We have ___ time left; let's hurry.",["little","few","a few","many"],0,"Little with uncountable nouns = not much."]
+]],
+["Sentence correction: common errors",[
+["Which is correct?",["Please return back the book.","Please return the book.","Please back return the book.","Please return again back the book."],1,"Return already means give back."],
+["Which is correct?",["He is senior than me.","He is senior to me.","He is more senior than me.","He is seniorer than me."],1,"Senior, junior, superior, inferior take to, not than."],
+["Which is correct?",["I am having two brothers.","I have two brothers.","I having two brothers.","I has two brothers."],1,"Have meaning own: no -ing."],
+["Which is correct?",["Explain me this rule.","Explain this rule to me.","Explain to me this rule me.","Me explain this rule."],1,"Explain something to someone."],
+["Which is correct?",["She is knowing English well.","She knows English well.","She know English well.","She is know English well."],1,"Know is a state verb: she knows."],
+["Which is correct?",["The cattle is grazing.","The cattle are grazing.","The cattles are grazing.","The cattles is grazing."],1,"Cattle is always plural."],
+["Which is correct?",["One of my friend is a pilot.","One of my friends is a pilot.","One of my friends are a pilot.","One of my friend are a pilot."],1,"One of + plural noun + singular verb."],
+["Which is correct?",["I will revert back to you.","I will get back to you.","I will revert you back.","I will back revert to you."],1,"Revert back repeats itself; get back to you is natural."],
+["Which is correct?",["He did not came.","He did not come.","He not came.","He didn't came."],1,"After did/didn't, use the base verb: come."],
+["Which is correct?",["My cousin sister is visiting.","My cousin is visiting.","My sister cousin is visiting.","My cousin-sister are visiting."],1,"In standard English, just say cousin."],
+["Which is correct?",["Myself Anil.","I am Anil.","Me Anil.","Myself is Anil."],1,"Introduce yourself with I am or My name is."],
+["Which is correct?",["She is more cleverer than her brother.","She is cleverer than her brother.","She is most clever than her brother.","She is cleverest than her brother."],1,"Don't use more with -er."],
+["Which is correct?",["He gave me a piece of advice.","He gave me an advice.","He gave me advices.","He gave me a advice."],0,"Advice is uncountable: a piece of advice."],
+["Which is correct?",["What is your name?","What is your good name?","What your name is?","Your name what is?"],0,"'Good name' is not used in standard English."],
+["Which is correct?",["I have been waiting for an hour.","I am waiting since an hour.","I am waiting for an hour since.","I waiting from an hour."],0,"From the past up to now: have been waiting for."],
+["Which is correct?",["She did not reply to my letter.","She did not reply my letter.","She did not replied to my letter.","She not replied my letter."],0,"Reply to something; after did, use the base verb."],
+["Which is correct?",["My father is a doctor.","My father is doctor.","My father is an doctor.","My father doctor is."],0,"Professions need a/an: a doctor."],
+["Which is correct?",["Each student has a laptop.","Each students have a laptop.","Each student have a laptop.","Each of student has a laptop."],0,"Each + singular noun + singular verb."],
+["Which is correct?",["I am looking forward to meeting you.","I am looking forward to meet you.","I look forward to meet you.","I am looking forward for meeting you."],0,"Look forward to + -ing."],
+["Which is correct?",["The bus was late, so I took an auto.","The bus was late, so that I took an auto.","Because the bus was late, so I took an auto.","The bus was late, so I took auto."],0,"So shows result; don't use because and so together."],
+["Which is correct?",["He is one of the best players in the team.","He is one of the best player in the team.","He is one of the better players in the team.","He is one of best players in the team."],0,"One of the + superlative + plural noun."],
+["Which is correct?",["No sooner had he left than it began to rain.","No sooner had he left when it began to rain.","No sooner he left than it began to rain.","No sooner had he left then it began to rain."],0,"No sooner had … than."],
+["Which is correct?",["I didn't go anywhere.","I didn't go nowhere.","I don't went anywhere.","I didn't went anywhere."],0,"Avoid double negatives; after did, use the base verb."],
+["Which is correct?",["I am sure he will come.","I am sure that he will comes.","I am sure he will coming.","I sure he will come."],0,"Will + base verb; 'I am sure' needs am."]
+]],
+["Punctuation, sentence types and word order",[
+["Which sentence is punctuated correctly?",["Where are you going.","Where are you going?","where are you going?","Where are you going!"],1,"A question ends with a question mark and begins with a capital letter."],
+["Which is correct?",["Its raining.","It's raining.","Its' raining.","It is' raining."],1,"It's = it is. The apostrophe shows a missing letter."],
+["The bags belong to two boys. Which is correct?",["The boys bags","The boys' bags","The boy's bags","The boys's bags"],1,"For plural nouns ending in s, put the apostrophe after the s: boys'."],
+["Choose the correct use of commas:",["I bought apples, bananas, and mangoes.","I bought, apples bananas and mangoes.","I bought apples bananas, and, mangoes.","I, bought apples bananas and mangoes."],0,"Use commas to separate items in a list."],
+["‘What a beautiful day!’ is a/an ___ sentence.",["assertive","interrogative","exclamatory","imperative"],2,"It shows strong feeling and ends with !"],
+["‘Please shut the door.’ is a/an ___ sentence.",["imperative","interrogative","exclamatory","assertive"],0,"An imperative sentence gives an order or request."],
+["Which is written correctly?",["i met ravi on monday.","I met Ravi on Monday.","I met ravi on Monday.","i met Ravi on monday."],1,"Sentences, names, places, days and months start with a capital letter."],
+["Which is correct?",["I like tea, I don't like coffee.","I like tea, but I don't like coffee.","I like tea but, I don't like coffee.","I like tea; but, I don't like coffee."],1,"Join two full sentences with a comma + conjunction (or a full stop)."],
+["Which is correct?",["The childrens toys","The children's toys","The childrens' toys","The children toys's"],1,"Children is plural without s, so add 's: children's."],
+["‘The earth moves round the sun.’ is a/an ___ sentence.",["interrogative","assertive","imperative","exclamatory"],1,"A statement is an assertive (declarative) sentence."],
+["Which is correct?",["She said, ‘I am happy.’","She said ‘I am happy’.","She said, I am happy.","She said; ‘I am happy.’"],0,"Put a comma before the quotation and the full stop inside the quotation marks."],
+["Which word is a proper noun?",["city","river","Mumbai","teacher"],2,"A proper noun names a particular person, place or thing and starts with a capital: Mumbai."]
+,
+["Choose the correct question.",["Where you are going?","Where are you going?","Where going you are?","Where you going are?"],1,"In questions, the helping verb comes before the subject: are you."],
+["Choose the correct question.",["What time the film starts?","What time does the film start?","What time does the film starts?","What time the film does start?"],1,"Does + subject + base verb: does the film start?"],
+["Choose the correct sentence.",["I every day go to school.","I go to school every day.","Every day I to school go.","I go every day to school go."],1,"Subject, verb, object/place, then time."],
+["Choose the correct question.",["Why you didn't come?","Why didn't you come?","Why did you not came?","Why you not came?"],1,"Why + didn't + subject + base verb."],
+["Choose the correct sentence.",["She gave to me a gift.","She gave me a gift.","She me gave a gift.","She gave a gift me."],1,"Give someone something: gave me a gift (or gave a gift to me)."],
+["Can you tell me where ___?",["is the bank","the bank is","does the bank","the bank does"],1,"Indirect questions use normal word order: where the bank is."],
+["Choose the correct question.",["How much this costs?","How much does this cost?","How much does this costs?","How much this does cost?"],1,"Does + subject + base verb."],
+["Choose the correct sentence.",["Never I have seen this.","I have never seen this.","I never have seen this.","Seen never I have this."],1,"Never goes between have and the past participle."],
+["Choose the correct question.",["Who did call you?","Who called you?","Who did called you?","Who you called?"],1,"When who is the subject, don't use did: Who called you?"],
+["Choose the correct sentence.",["He speaks very well English.","He speaks English very well.","He very well speaks English.","Very well he English speaks."],1,"Don't put an adverb between the verb and its object."],
+["Choose the correct question.",["Did she went home?","Did she go home?","Does she went home?","She did go home?"],1,"Did + base verb: did she go?"],
+["Do you know what time ___?",["is it","it is","does it","is it now"],1,"Indirect question: what time it is."],
+["Which is punctuated correctly?",["Hurray! We won the match.","Hurray. We won the match!","Hurray? We won the match.","hurray! we won the match."],0,"Exclamations take !, and sentences begin with a capital letter."],
+["The bone belongs to one dog. Which is correct?",["The dog's bone","The dogs bone","The dog bone's","The dogs' bone"],0,"One owner: 's after the noun (dog's)."],
+["Which is correct?",["Who's coming to the party?","Whose coming to the party?","Who coming to the party?","Whos coming to the party?"],0,"Who's = who is. Whose shows possession."],
+["'Did you finish your homework?' is a/an ___ sentence.",["interrogative","assertive","imperative","exclamatory"],0,"A sentence that asks a question is interrogative."],
+["Which sentence uses a colon correctly?",["Bring three things: a pen, a pencil and an eraser.","Bring: three things a pen, a pencil and an eraser.","Bring three: things a pen, a pencil and an eraser.","Bring three things a pen: a pencil and an eraser."],0,"A colon comes after a complete idea, before a list."],
+["My brother lives in Pune. Which is correct?",["My brother, who lives in Pune, is an engineer.","My brother who lives in Pune, is an engineer.","My brother, who lives in Pune is an engineer.","My, brother who lives in Pune is an engineer."],0,"Extra information is closed off with a pair of commas."],
+["Choose the correct question.",["How long have you lived here?","How long you have lived here?","How long have you live here?","How long you lived here have?"],0,"Question word + helping verb + subject + main verb."],
+["Choose the correct sentence.",["She always gets up early.","She gets always up early.","She always early gets up.","She gets up always early."],0,"Frequency adverbs go before the main verb."],
+["Do you know where ___?",["he lives","does he live","lives he","he does live"],0,"Inside an indirect question, use statement word order."],
+["Choose the correct sentence.",["We went to the market yesterday.","We to the market went yesterday.","Yesterday went we to the market.","We went the market to yesterday."],0,"Subject + verb + place + time."],
+["Which is written correctly?",["The Godavari flows through Andhra Pradesh.","the Godavari flows through andhra pradesh.","The godavari flows through Andhra Pradesh.","The Godavari flows through andhra Pradesh."],0,"Names of rivers and states begin with capital letters."],
+["Choose the correct question.",["Which bus goes to the college?","Which bus does go to the college?","Which bus does goes to the college?","Which bus to the college goes?"],0,"When the question word is the subject, no does is needed."]
+]]
+];
+
+// Level tests (Basic, Moderate, Advanced). LTAG gives each GBANK question a level, in the same order as GBANK:
+// B = Basic, M = Moderate, A = Advanced. LX holds extra questions used only by the level tests (not by the daily paper):
+// [area number in GBANK, question, options, index of correct option, explanation, level]
+const LTAG = ["BBBBBBMBBBBBBBBBBBBBBBBB", "BMMBBMMBMMBMBMMBMBBMMBBA", "BBMBMBMBBBMMBMMABMBMAMAM", "MBBMBMBBMBMMBMBBBMBMMBBM", "BMABBMBMMMMMMMAMMMMBMMAA", "AMMABMBBMABMBMAAMBBBMBAM", "MMMMBAMMAMBMAMAAMBBMAMMB", "MMBBBMMMBABAAMMMBBAMAABM", "MMBMBMMBMBMABBBABMMBMMAB", "MBBAMBBMMBBMMABABBBBMBAB", "BBBBBMBMMBMABBBBBBMBAMAM", "BBBBMMABMMBMBBAAMMBMMBBB", "BBBBBBBMMBAMBBBMBBMBMMBM", "BMAMMBMBBMABMBBMMMBMBBAM", "BMBMBMMAMBMABMMBBMBMAMMA", "BBBBMMMBMBBAMBBAMMBMABMA", "BMMMMMMABBAMBMMBMAMMMMBA", "BBBBMMAMMABABBBMBMMBMAAA", "BMBMBMBMMBMABMMMMAAMAMAA", "BBBBAABAMMABBBBMBAAMMBBA", "AMMBBBBBAMMAMBMBBBABABMM", "BMBMAMMBMAMMBBMMAMBMMBMA", "MMBBBBBBBABBMMAMBMMMAMMM", "MABMMAMMBMMMMBMMBBABMAMM", "BMAMMMBMMMMBBMBMBABBMBBAMMMBAAMMABMM"];
+const LX = [
+[0, "Here ___ the bus! Let's run.", ["comes", "come", "is come", "coming"], 0, "When a sentence starts with Here, the verb can come before the subject: Here comes the bus.", "M"],
+[0, "As soon as the bell ___, the students leave the class.", ["rings", "will ring", "ringing", "ring"], 0, "After as soon as, for a regular habit, use the simple present: the bell rings.", "M"],
+[0, "What ___ this word mean?", ["does", "do", "is", "has"], 0, "A question with a main verb needs do or does; this word is singular, so does.", "M"],
+[0, "This parcel ___ two kilograms.", ["weighs", "is weighing", "weigh", "weighing"], 0, "Weigh meaning 'have a weight of' is a state verb, so it takes the simple present.", "M"],
+[0, "In the story, the hero ___ the village and returns as a rich man.", ["leaves", "is leave", "leave", "leaving"], 0, "We tell the events of stories and films in the simple present: the hero leaves.", "M"],
+[0, "How much ___ these shoes cost?", ["do", "does", "is", "are"], 0, "These shoes is plural, so the question uses do: How much do these shoes cost?", "M"],
+[0, "These days hardly a week ___ without a power cut in our area.", ["passes", "pass", "passing", "are passing"], 0, "A repeated situation now takes the simple present; a week is singular, so passes.", "A"],
+[0, "Seldom ___ late for a meeting.", ["is he", "he is", "does he is", "he does"], 0, "When seldom begins the sentence, use question order: Seldom is he late.", "A"],
+[0, "Rarely ___ such dedication in young players.", ["does one see", "one sees", "one does see", "sees one"], 0, "When a negative word like rarely begins the sentence, use question order: Rarely does one see.", "A"],
+[0, "The professor, together with his research scholars, ___ the conference every year.", ["attends", "attend", "are attending", "attending"], 0, "The subject is the professor (singular). A phrase with together with does not change the verb.", "A"],
+[0, "I ___ you're right; we should leave early.", ["suppose", "am supposing", "supposes", "supposing"], 0, "Suppose meaning 'think' is a state verb, so we use the simple present, not the continuous.", "A"],
+[0, "Not only ___ English well, but she also writes poetry in it.", ["does she speak", "she speaks", "she does speak", "speaks she"], 0, "When not only begins the sentence, use question order: Not only does she speak.", "A"],
+[0, "Every one of the answers ___ a short explanation.", ["needs", "need", "are needing", "needing"], 0, "Every one is singular, so the verb is needs.", "A"],
+[0, "Newspaper headline: 'Minister ___ after protests'.", ["resigns", "resigning", "has resign", "to resigns"], 0, "Headlines use the simple present for events that have just happened: Minister resigns.", "A"],
+[1, "She ___ rude today; that isn't like her at all.", ["is being", "is", "being", "has being"], 0, "Is being + adjective describes how someone is behaving now, unlike their usual self.", "A"],
+[1, "He ___ his phone in class. It's so annoying!", ["is always checking", "always is checking", "is checking always", "always checking"], 0, "Always with the present continuous shows annoyance at a habit: he is always checking.", "A"],
+[1, "I ___ of selling my old bike. Do you want it?", ["am thinking", "think", "thinks", "am think"], 0, "Think meaning 'consider' is an action, so it can take the continuous: I am thinking of selling.", "A"],
+[1, "The doctor ___ a patient right now, so please wait.", ["is seeing", "sees", "see", "is see"], 0, "See meaning 'meet with someone' is an action, so it can be continuous: the doctor is seeing a patient.", "A"],
+[1, "We ___ the house painted next week; the painters are booked.", ["are having", "have", "has", "are have"], 0, "For a fixed future arrangement use the present continuous: we are having the house painted.", "A"],
+[1, "The cook ___ the soup to check the salt.", ["is tasting", "tastes", "is taste", "taste"], 0, "Taste as an action (trying the flavour) can be continuous: the cook is tasting the soup.", "A"],
+[1, "Why ___ so silly today? You are usually sensible.", ["are you being", "are you", "do you be", "you are being"], 0, "Are you being + adjective asks about behaviour now that is not usual.", "A"],
+[1, "Things ___ better for small farmers this year.", ["are getting", "get", "gets", "is getting"], 0, "A situation that is changing around now takes the present continuous: things are getting better.", "A"],
+[2, "I ___ for this company since I left college.", ["have worked", "work", "am working", "worked"], 0, "Since + a past point needs the present perfect: I have worked here since then.", "A"],
+[2, "She ___ three chapters of her thesis so far.", ["has written", "has been writing", "wrote", "writes"], 0, "So far with a number of things completed takes the present perfect simple: has written three chapters.", "A"],
+[2, "Your eyes are red. ___ crying?", ["Have you been", "Did you", "Have you", "Are you been"], 0, "For an activity that has just stopped and left signs, use the present perfect continuous: Have you been crying?", "A"],
+[2, "It's ages since I last ___ a letter by hand.", ["wrote", "have written", "have been writing", "had written"], 0, "After It's ages since I last, use the simple past: since I last wrote.", "A"],
+[2, "No sooner ___ the gate than it started to rain.", ["had we reached", "have we reached", "we had reached", "did we reached"], 0, "No sooner takes the past perfect with question order: No sooner had we reached ... than.", "A"],
+[3, "I ___ along the road when I suddenly heard a loud noise.", ["was walking", "walked", "am walking", "had walk"], 0, "The longer action in progress takes the past continuous; the sudden event takes the simple past.", "A"],
+[3, "While the teacher ___ the problem, two students were chatting.", ["was explaining", "explained", "explains", "has explained"], 0, "Two actions in progress at the same time both take the past continuous.", "A"],
+[3, "He ___ to call you, but he couldn't find your number.", ["was going", "goes", "is going", "has gone"], 0, "Was going to shows a plan in the past that did not happen.", "A"],
+[3, "At 9 p.m. yesterday she ___ her assignment; she finished it at 11.", ["was still writing", "still wrote", "has still written", "writes still"], 0, "An action in progress at a moment in the past takes the past continuous: was still writing.", "A"],
+[3, "I wish I ___ harder at school; I regret it now.", ["had studied", "studied", "have studied", "was studying"], 0, "A wish about the past takes the past perfect: I wish I had studied harder.", "A"],
+[3, "She ___ the news on the radio and immediately called her mother.", ["heard", "was hearing", "has heard", "hears"], 0, "Two completed actions one after the other take the simple past: she heard and called.", "A"],
+[3, "I ___ that you were coming; why didn't you tell me?", ["didn't know", "wasn't knowing", "haven't known", "don't knew"], 0, "Know is a state verb, so the simple past, not the continuous: I didn't know.", "A"],
+[3, "We ___ a lot of time in Kerala as children; our grandparents lived there.", ["used to spend", "were used to spend", "use to spend", "used to spending"], 0, "Used to + base verb describes a past habit: we used to spend.", "A"],
+[3, "___ in the hostel when you were a student?", ["Did you use to live", "Did you used to live", "Used you live", "Were you use to living"], 0, "In questions with did, the form is use to (no d): Did you use to live?", "A"],
+[4, "The film ___ when we reached the hall.", ["had started", "has started", "starts", "is starting"], 0, "The film started before we reached, so the earlier action takes had started.", "B"],
+[4, "She ___ her homework before she went out to play.", ["had finished", "has finished", "finishes", "finishing"], 0, "The earlier of two past actions takes the past perfect: had finished.", "B"],
+[4, "Hardly ___ the room when the lights went off.", ["had I entered", "I had entered", "did I entered", "have I entered"], 0, "Hardly at the start takes the past perfect with question order: Hardly had I entered ... when.", "A"],
+[4, "He looked tired because he ___ for hours.", ["had been driving", "has driven", "was drive", "drives"], 0, "A long activity going on up to a past moment takes the past perfect continuous: had been driving.", "A"],
+[4, "If only I ___ to my parents' advice!", ["had listened", "listened", "have listened", "was listening"], 0, "If only about a past regret takes the past perfect: If only I had listened.", "A"],
+[4, "It was the first time she ___ on a stage.", ["had performed", "has performed", "performs", "was perform"], 0, "After It was the first time, use the past perfect: she had performed.", "A"],
+[4, "Scarcely had the match begun ___ it started raining.", ["when", "than", "then", "that"], 0, "Scarcely ... when (not than): Scarcely had the match begun when it started raining.", "A"],
+[5, "By the time you arrive, we ___ the decorations.", ["will have finished", "will finish", "finish", "are finishing"], 0, "An action complete before a future moment takes the future perfect: will have finished.", "A"],
+[5, "The minister ___ the new campus on Monday, as announced.", ["is to open", "is open", "opens to", "will opening"], 0, "Be to + verb is a formal way to give official future plans: The minister is to open.", "A"],
+[5, "Don't worry; I ___ you at the station. Look for me near the gate.", ["will be waiting", "will have waited", "wait", "am wait"], 0, "An action in progress at a future time takes the future continuous: I will be waiting.", "A"],
+[6, "There ___ a pen and two pencils on the desk.", ["is", "are", "be", "were being"], 0, "After there, the verb agrees with the nearest noun: a pen, so is.", "B"],
+[6, "My friend and neighbour ___ a doctor.", ["is", "are", "were", "have"], 0, "One person who is both friend and neighbour takes a singular verb: is.", "A"],
+[6, "Not one of the answers ___ correct.", ["was", "were", "are", "have been"], 0, "Not one is singular, so was.", "A"],
+[6, "The majority of the students ___ voted for a longer break.", ["have", "has", "is", "was"], 0, "The majority of + plural noun takes a plural verb: have voted.", "A"],
+[6, "Five hundred rupees ___ too much for this shirt.", ["is", "are", "were", "have been"], 0, "An amount of money seen as one sum takes a singular verb: is.", "B"],
+[7, "___ more you read, ___ better you write.", ["The / the", "A / a", "The / a", "(no word) / the"], 0, "The more ... the better: both parts take the.", "A"],
+[7, "She is ___ youngest of the three, but ___ most confident.", ["the / the", "a / the", "the / a", "a / a"], 0, "Superlatives take the: the youngest, the most confident.", "A"],
+[7, "He was elected ___ chairman of the committee.", ["(no word)", "a", "the", "an"], 0, "A unique post after elected or appointed takes no article: elected chairman.", "A"],
+[8, "Which is correct?", ["Her criteria for selection are strict.", "Her criterias for selection are strict.", "Her criteria for selection is strict.", "Her criterion for selection are strict."], 0, "Criteria is the plural of criterion, so it takes are.", "A"],
+[8, "The plural of 'phenomenon' is:", ["phenomena", "phenomenons", "phenomenas", "phenomeni"], 0, "Phenomenon comes from Greek; its plural is phenomena.", "A"],
+[8, "Which is correct?", ["She bought a dozen eggs.", "She bought a dozens eggs.", "She bought a dozen of eggs.", "She bought dozen eggs."], 0, "After a number word, dozen has no -s and no of: a dozen eggs.", "A"],
+[8, "The ___ given at the workshop was very useful.", ["feedback", "feedbacks", "a feedback", "feedbacks were"], 0, "Feedback is uncountable: no -s and no a.", "A"],
+[8, "Which is correct?", ["Both my brothers-in-law live abroad.", "Both my brother-in-laws live abroad.", "Both my brothers-in-laws live abroad.", "Both my brother-in-law live abroad."], 0, "In compound nouns like brother-in-law, the main noun takes the plural: brothers-in-law.", "A"],
+[9, "Everyone should bring ___ own lunch.", ["their", "his own's", "there", "they're"], 0, "Modern English uses their after everyone when we don't mean only men or only women.", "A"],
+[9, "Neither he nor ___ was invited to the meeting.", ["I", "me", "myself", "mine"], 0, "Neither he nor I: both are subjects of the verb, so use the subject form I.", "A"],
+[9, "She is taller than ___.", ["I am", "me am", "myself", "mine"], 0, "Taller than I am: the full clause needs the subject form I.", "A"],
+[9, "Neither of the girls brought ___ book.", ["her", "their's", "hers", "its"], 0, "Neither (of the girls) is singular, so in careful English it takes her.", "A"],
+[10, "This is ___ of the two options.", ["the cheaper", "the cheapest", "cheaper", "most cheap"], 0, "When we compare two, use the comparative: the cheaper of the two.", "A"],
+[10, "Her later novels are ___ than her early ones.", ["less interesting", "least interesting", "more less interesting", "less interestinger"], 0, "Less + adjective for comparing two things: less interesting than.", "A"],
+[10, "He is ___ person I have ever met.", ["the most kind-hearted", "the kind-hearteder", "more kind-hearted", "most kind-heart"], 0, "Long or compound adjectives form the superlative with the most: the most kind-hearted.", "A"],
+[10, "I am not ___ fit as I used to be.", ["as", "so much", "more", "such"], 0, "Not as + adjective + as: I am not as fit as I used to be.", "A"],
+[10, "It was ___ day that we went to the beach.", ["such a lovely", "so lovely", "such lovely", "a so lovely"], 0, "Such a + adjective + singular noun: such a lovely day.", "A"],
+[11, "Only after the exam ___ how much he had forgotten.", ["did he realise", "he realised", "he did realise", "realised he"], 0, "When only after begins a sentence, use question order: did he realise.", "A"],
+[11, "She ___ finished the work when the manager arrived.", ["had hardly", "hardly had", "had hard", "hard had"], 0, "Hardly goes after the first helping verb: she had hardly finished.", "A"],
+[11, "The new rules have been ___ welcomed by teachers.", ["widely", "wide", "widen", "width"], 0, "Widely (by many people) is the adverb that goes with welcomed.", "A"],
+[11, "He speaks so ___ that no one can follow him.", ["fast", "fastly", "faster", "fasting"], 0, "Fast is both adjective and adverb; fastly is not a word.", "A"],
+[11, "The bridge was ___ completed when the floods came.", ["nearly", "near", "nearby", "nearest"], 0, "Nearly means almost; it is the adverb that goes with completed.", "A"],
+[12, "The exam will be held ___ 10 a.m. ___ Monday.", ["at / on", "on / at", "in / on", "at / in"], 0, "At with clock times, on with days: at 10 a.m. on Monday.", "A"],
+[12, "I'll finish the report ___ two hours.", ["within", "since", "during", "by"], 0, "Within two hours means before two hours have passed.", "A"],
+[12, "He worked as a teacher ___ the war.", ["during", "for", "since", "while"], 0, "During + a noun (an event or a period): during the war. While needs a clause.", "A"],
+[12, "We will stay here ___ Friday, and then leave.", ["until", "by", "since", "on"], 0, "Until shows that something continues up to a time: stay until Friday.", "A"],
+[12, "The office will be closed ___ 24 and 26 December.", ["between", "among", "from", "during"], 0, "Between ... and for two points or dates: between 24 and 26 December.", "A"],
+[12, "The train passed ___ a long tunnel.", ["through", "across", "along", "over"], 0, "Through means from one end to the other of something enclosed, like a tunnel.", "A"],
+[12, "The car is parked ___ front of the gate.", ["in", "at", "on", "into"], 0, "In front of is a fixed phrase.", "M"],
+[13, "She is very good ___ dealing with angry customers.", ["at", "in", "with", "for"], 0, "Good at + gerund: good at dealing.", "A"],
+[13, "He was deprived ___ his rights.", ["of", "from", "off", "with"], 0, "Deprive someone of something.", "A"],
+[13, "I am not familiar ___ this software.", ["with", "to", "about", "for"], 0, "Familiar with (a thing you know): familiar with this software.", "A"],
+[13, "Your success depends largely ___ how hard you work.", ["on", "of", "from", "in"], 0, "Depend on: depends largely on.", "A"],
+[13, "She is jealous ___ her sister's success.", ["of", "on", "with", "at"], 0, "Jealous of someone or something.", "A"],
+[14, "___ he is, he is lazy.", ["Clever as", "As clever", "Clever though as", "So clever as"], 0, "Adjective + as + clause can mean although: Clever as he is = Although he is clever.", "A"],
+[14, "No sooner had I sat down ___ the phone rang.", ["than", "when", "then", "that"], 0, "No sooner ... than is a fixed pair.", "A"],
+[14, "Hardly had he left ___ the guests arrived.", ["when", "than", "then", "that"], 0, "Hardly ... when is a fixed pair.", "A"],
+[14, "Whether you like it ___ not, you must attend.", ["or", "nor", "and", "but"], 0, "Whether ... or not is a fixed pair.", "A"],
+[15, "You ___ have bought milk; there was plenty in the fridge.", ["needn't", "mustn't", "couldn't", "shouldn't to"], 0, "Needn't have + past participle: you did it, but it was not necessary.", "A"],
+[15, "She ___ have left already; her bag is still here.", ["can't", "mustn't", "needn't", "oughtn't"], 0, "Can't have + past participle shows you are sure something did not happen.", "A"],
+[15, "___ you need any help, please call me.", ["Should", "Would", "Could", "Must"], 0, "Should at the start can mean if: Should you need help = If you need help.", "A"],
+[15, "He ___ swim across the river although it was flooded.", ["was able to", "could", "can", "might"], 0, "For one particular success in the past, use was able to, not could.", "A"],
+[16, "If it ___, we stay indoors.", ["rains", "will rain", "rained", "would rain"], 0, "Zero conditional (a general truth or habit): If + present, present.", "B"],
+[16, "If I had taken the job, I ___ in Bengaluru now.", ["would be living", "would have lived", "will live", "had lived"], 0, "A past condition with a present result (mixed conditional): would be living now.", "A"],
+[16, "___ you need more time, let me know.", ["Should", "Would", "Had", "Were"], 0, "Should you need = If you need (formal).", "A"],
+[16, "___ it not been for your help, I would have failed.", ["Had", "Were", "Should", "Did"], 0, "Had it not been for = If it had not been for (formal inversion).", "A"],
+[16, "I'll lend you the book on condition that you ___ it next week.", ["return", "will return", "returned", "would return"], 0, "After on condition that, use the present for the future: you return it.", "A"],
+[16, "But for the rain, the match ___ completed.", ["would have been", "will be", "had been", "would be being"], 0, "But for = if it had not been for; it takes would have been.", "A"],
+[17, "The new policy is said ___ many problems.", ["to have caused", "to cause by", "causing by", "to be cause"], 0, "Is said to have + past participle reports a belief about something in the past.", "A"],
+[17, "I don't like ___ what to do all the time.", ["being told", "to tell", "telling", "be told"], 0, "After like, the passive gerund is being + past participle: being told.", "A"],
+[17, "The bridge is believed ___ about 200 years ago.", ["to have been built", "to be built", "to build", "having built"], 0, "Is believed + perfect passive infinitive for a past action: to have been built.", "A"],
+[18, "He said, 'I like mangoes.' → He said that he ___ mangoes.", ["liked", "likes", "like", "is liking"], 0, "After said, the present changes to the past: liked.", "B"],
+[18, "She said, 'I may be late.' → She said that she ___ be late.", ["might", "may", "must", "can"], 0, "May changes to might in reported speech.", "A"],
+[18, "He said to me, 'Where did you buy this?' → He asked me where ___ that.", ["I had bought", "had I bought", "did I buy", "I bought it"], 0, "Reported questions use statement order, and the past simple moves back to the past perfect: where I had bought that.", "A"],
+[18, "The officer said, 'You must show your ID.' → The officer said that we ___ show our ID.", ["had to", "must had", "have to", "musted"], 0, "For a duty, must often becomes had to in reported speech.", "A"],
+[19, "There were many people at the show, ___?", ["weren't there", "wasn't it", "weren't they", "didn't they"], 0, "After there were, the tag is weren't there.", "M"],
+[19, "You'd better leave now, ___?", ["hadn't you", "wouldn't you", "didn't you", "shouldn't you"], 0, "'d better = had better, so the tag is hadn't you.", "M"],
+[19, "Somebody called me, ___?", ["didn't they", "didn't he", "did they", "wasn't it"], 0, "After somebody or someone, the tag uses they: didn't they?", "M"],
+[19, "I'm right, ___?", ["aren't I", "amn't I", "am not I", "isn't it"], 0, "The tag for I am is aren't I.", "M"],
+[19, "Nothing is impossible, ___?", ["is it", "isn't it", "are they", "isn't there"], 0, "Nothing makes the sentence negative, so the tag is positive: is it?", "A"],
+[19, "Neither of them came, ___?", ["did they", "didn't they", "did he", "do they"], 0, "Neither makes the sentence negative, so the tag is positive; neither of them takes they.", "A"],
+[20, "I regret ___ you that your application was rejected.", ["to tell", "telling", "tell", "to telling"], 0, "Regret to + verb is for bad news you give now: I regret to tell you.", "A"],
+[20, "He stopped ___ a cup of tea before the meeting.", ["to have", "having", "have", "to having"], 0, "Stop to + verb means stop one activity in order to do another.", "A"],
+[20, "She is accustomed ___ in a noisy hostel.", ["to living", "to live", "living", "for living"], 0, "Accustomed to + gerund (to is a preposition here).", "A"],
+[20, "Try ___ the switch off and on again; it often works.", ["turning", "to turning", "turn", "turned"], 0, "Try + gerund means do it as an experiment to see if it helps.", "A"],
+[21, "The reason ___ he gave for his absence was not convincing.", ["that", "why", "when", "where"], 0, "Here he gave the reason, so the relative pronoun is that (or which), not why.", "A"],
+[21, "This is the village ___ my grandfather grew up in.", ["that", "where", "in which", "whom"], 0, "With the preposition at the end (grew up in), use that or which, not where.", "A"],
+[21, "He failed the exam, ___ surprised everyone.", ["which", "that", "what", "who"], 0, "Which can refer to a whole clause after a comma: which surprised everyone.", "A"],
+[21, "There were 40 applicants, most of ___ had a degree.", ["whom", "who", "them", "which"], 0, "After a preposition such as of, use whom for people: most of whom.", "A"],
+[22, "Very ___ people know about this scheme, so it is rarely used.", ["few", "little", "a few", "less"], 0, "Few (without a) means not many, with a negative meaning.", "A"],
+[22, "There are ___ cars on the road today than yesterday.", ["fewer", "less", "lesser", "little"], 0, "Fewer with countable plural nouns: fewer cars.", "A"],
+[22, "___ of the two roads leads to the station; take either.", ["Each", "Every", "All", "Both of"], 0, "Each (not every) for one of two: Each of the two roads.", "A"],
+[22, "He has ___ experience than his colleague.", ["less", "fewer", "lesser", "few"], 0, "Less with uncountable nouns: less experience.", "A"],
+[22, "Hardly ___ students came to the special class.", ["any", "some", "no", "none"], 0, "Hardly is negative, so it is followed by any.", "A"],
+[22, "___ child in the class received a gift.", ["Every", "All", "Both", "Few"], 0, "Every + singular noun: Every child.", "A"],
+[23, "Which is correct?", ["I have a pen.", "I am having a pen.", "I having a pen.", "I has a pen."], 0, "Have meaning own is a state verb, so we don't use the continuous: I have a pen.", "B"],
+[23, "Which is correct?", ["The furniture in the hall is new.", "The furnitures in the hall are new.", "The furniture in the hall are new.", "The furnitures in the hall is new."], 0, "Furniture is uncountable: no -s, singular verb.", "A"],
+[23, "Which is correct?", ["Despite the rain, the match went on.", "Despite of the rain, the match went on.", "In spite the rain, the match went on.", "Despite that the rain, the match went on."], 0, "Despite has no of; in spite needs of.", "A"],
+[23, "Which is correct?", ["He discussed the problem with his manager.", "He discussed about the problem with his manager.", "He discussed on the problem with his manager.", "He discussed over the problem with his manager."], 0, "Discuss takes a direct object; no about.", "A"],
+[23, "Which is correct?", ["Scarcely had he arrived when the meeting began.", "Scarcely had he arrived than the meeting began.", "Scarcely he had arrived when the meeting began.", "Scarcely did he arrived when the meeting began."], 0, "Scarcely had ... when (not than), with question order.", "A"],
+[24, "Which is punctuated correctly?", ["The college, which was founded in 1960, is famous.", "The college which was founded in 1960, is famous.", "The college, which was founded in 1960 is famous.", "The college which, was founded in 1960, is famous."], 0, "A non-defining clause has a comma on both sides.", "A"],
+[24, "Choose the correct sentence.", ["Not until the results came out did she relax.", "Not until the results came out she relaxed.", "Not until the results came out she did relax.", "Not until did the results come out she relax."], 0, "When not until begins the sentence, the main clause takes question order: did she relax.", "A"]
+];
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L=["A","B","C","D"];
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const mid=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const todayNum=()=>Math.max(1,Math.round((mid(new Date())-START)/864e5)+1);
+const dateOf=n=>new Date(START.getFullYear(),START.getMonth(),START.getDate()+n-1);
+const fmt=(n,o)=>dateOf(n).toLocaleDateString("en-GB",o||{weekday:"long",day:"numeric",month:"long"});
+const rng=seed=>{let s=(seed%2147483646)+1;return()=>(s=s*16807%2147483647)/2147483647};
+// From day NEWFROM the test has 25 questions (25 marks); earlier days keep their original 10.
+const NEWFROM=5, NV=10, NG=8, NC=7;
+// From day GFROM the paper is all grammar: one question from each of the 25 areas (25 marks).
+const GFROM=7;
+const isG=d=>d>=GFROM;
+// From day NEWQ (15 Dec 2026) each area has 12 more questions. GOLD is each area's size before that day.
+const NEWQ=20, GOLD=[12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,24];
+function perm(n,seed){const r=rng(seed);r();r();const p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const t=Math.floor(r()*(i+1));[p[i],p[t]]=[p[t],p[i]]}return p}
+function take(arr,n,k,salt,cat){const cl=Math.floor(arr.length/n),c=Math.floor(k/cl),pos=k%cl,p=perm(arr.length,c*1009+salt);return p.slice(pos*n,pos*n+n).map(i=>({q:arr[i],cat}))}
+function exam(d){
+  let list;
+  if(isG(d)){
+    if(d<NEWQ){
+      // Papers before NEWQ use only the questions the bank had then, so they never change.
+      const k=d-GFROM;
+      list=GBANK.map(([cat,qs],t)=>{const n=GOLD[t],c=Math.floor(k/n),p=perm(n,c*1009+t*31+7);return{q:qs[p[k%n]],cat}});
+    }else{
+      // From NEWQ every area uses its whole bank; the first round shows the new questions first.
+      const k=d-NEWQ;
+      list=GBANK.map(([cat,qs],t)=>{const n=qs.length,o=GOLD[t],c=Math.floor(k/n),p=c?perm(n,c*1013+t*37+5):[...perm(n-o,t*37+5).map(i=>i+o),...perm(o,t*41+3)];return{q:qs[p[k%n]],cat}});
+    }
+  }else if(d<NEWFROM){
+    const k=d-1,c=Math.floor(k/15),pick=(arr,i,cat)=>({q:arr[i%arr.length],cat});
+    const V=[0,1,2,3].map(i=>pick(VOC,k*4+i+c*7,"Vocabulary"));
+    const G=[0,1,2].map(i=>pick(GRA,k*3+i+c*5,"Grammar"));
+    const C=[0,1,2].map(i=>pick(COM,k*3+i+c*11,"Speaking and everyday English"));
+    list=[V[0],G[0],C[0],V[1],G[1],C[1],V[2],G[2],C[2],V[3]];
+  }else{
+    const k=d-NEWFROM;
+    const V=take(VOC,NV,k,11,"Vocabulary"),G=take(GRA,NG,k,23,"Grammar"),C=take(COM,NC,k,37,"Speaking and everyday English");
+    list=[];for(let i=0;i<NV;i++){if(V[i])list.push(V[i]);if(G[i])list.push(G[i]);if(C[i])list.push(C[i])}
+  }
+  return shuf(list,d,0);
+}
+function shuf(list,d,salt){
+  return list.map((x,j)=>{const r=rng(d*7919+j*104729+12345+salt);r();r();r();const p=[0,1,2,3];for(let i=3;i>0;i--){const t=Math.floor(r()*(i+1));[p[i],p[t]]=[p[t],p[i]]}
+    return{cat:x.cat,t:x.q[0],o:p.map(i=>x.q[1][i]),a:p.indexOf(x.q[2]),e:x.q[3]}});
+}
+// Level tests: one question from each of the 25 areas, from that level's questions. A new set every day, the same for the whole class;
+// each area goes through all its questions for that level before any comes back (7 days or more).
+const LEVELS={
+  basic:{k:"B",name:"Basic",pre:"DEB",s:1,note:"Everyday grammar from all 25 areas: simple tenses, articles, plurals, prepositions and more. A good place to start."},
+  moderate:{k:"M",name:"Moderate",pre:"DEM",s:2,note:"Trickier points from all 25 areas: perfect tenses, passive voice, reported speech, conditionals and more."},
+  advanced:{k:"A",name:"Advanced",pre:"DEA",s:3,note:"Exam-level grammar from all 25 areas: inversion, mixed conditionals, fine points of agreement and usage."}};
+const LPOOL={};
+for(const lv in LEVELS){const k=LEVELS[lv].k;LPOOL[lv]=GBANK.map(([cat,qs],t)=>{const p=[];qs.forEach((q,i)=>{if(LTAG[t][i]===k)p.push(q)});LX.forEach(x=>{if(x[0]===t&&x[5]===k)p.push(x.slice(1,5))});return p})}
+function lexam(d,lv){const L=LEVELS[lv],k=d-1;
+  const list=GBANK.map(([cat],t)=>{const P=LPOOL[lv][t],p=perm(P.length,t*43+L.s*7919);return{q:P[p[k%P.length]],cat}});
+  return shuf(list,d,L.s*15485863);
+}
+function ck(s,salt){let h=7;for(const ch of s+(salt||"|eng-daily"))h=(h*31+ch.charCodeAt(0))%1679616;return h.toString(36).toUpperCase().padStart(4,"0")}
+const clean=n=>n.replace(/[|\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,40);
+const cleanR=n=>n.replace(/[|\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,20);
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1800)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast("Copied. Now paste it in WhatsApp.")}catch(e){$("#copyTa").value=t;$("#copyBox").classList.remove("hide");$("#copyTa").focus();$("#copyTa").select()}}
+$("#copyClose").addEventListener("click",()=>$("#copyBox").classList.add("hide"));
+const link=()=>SHARE_URL||"(add your test link here)";
+
+/* ---------- student ---------- */
+const D=todayNum();
+let LV="", Q=[], N=0, ans=[], done=null, SK="";
+const lvHash=()=>{const h=location.hash.slice(1);return LEVELS[h]?h:""};
+const paperName=()=>LV?LEVELS[LV].name+" Level Test":(isG(D)?"Grammar Test":"Daily Test");
+function load(){
+  LV=lvHash();Q=LV?lexam(D,LV):exam(D);N=Q.length;ans=Array(N).fill(-1);done=null;
+  SK=LV?"det-lv-"+LV+"-day-"+D:(isG(D)?"det-g-day-":"det-day-")+D;
+  let saved=ls.get(SK,null);
+  if(saved&&(!saved.ans||saved.ans.length!==N))saved=null;
+  if(saved){ans=saved.ans;done=saved}
+  $$(".qTot").forEach(e=>e.textContent=N);
+  $("#aboutH").textContent=LV?LEVELS[LV].name+" level test":"Today's test";
+  if(LV)$("#aboutTest").textContent=`25 questions at ${LEVELS[LV].name} level, one from every area of grammar, 1 mark each (25 marks). About 20 minutes. A new set appears every day, so you can try again tomorrow.`;
+  else if(isG(D))$("#aboutTest").textContent="25 grammar questions, 1 mark each (25 marks): one from every area of grammar, from tenses and articles to voice, narration and punctuation. About 20 minutes. A new paper appears every day.";
+  else if(N!==25)$("#aboutTest").textContent="A short daily test of vocabulary, grammar and speaking. A new test appears every day.";
+  else $("#aboutTest").textContent="10 vocabulary, 8 grammar and 7 speaking questions, 1 mark each (25 marks). About 15 minutes. A new test appears every day.";
+  $("#sMeta").textContent="Day "+D+" · "+fmt(D)+(LV?" · "+LEVELS[LV].name+" level":"");
+  $$(".lvpick a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.lv===LV)));
+  $("#lvNote").textContent=LV?LEVELS[LV].note+" Score 20 or more out of 25 to move up a level.":"The daily test is the same for the whole class and changes every day.";
+  $("#sname").value=(saved&&saved.name)||ls.get("det-name","");
+  $("#sroll").value=(saved&&saved.roll)||ls.get("det-roll","");
+  $$(".sMsg").forEach(m=>m.textContent="");
+  drawQs();streak();autoSend();
+}
+$("#sroll").addEventListener("change",()=>ls.set("det-roll",cleanR($("#sroll").value)));
+$$(".lvpick a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const h=a.dataset.lv||"exam";if(location.hash.slice(1)!==h)location.hash=h;else load()}));
+function drawQs(){
+  $("#qs").innerHTML=Q.map((q,i)=>{
+    const got=done?ans[i]===q.a:null;
+    return `<div class="q" id="q${i}"><div class="qn">${i+1}${done?`<span class="mark" aria-label="${got?"correct":"wrong"}">${got?"✓":"✗"}</span>`:""}</div><div class="qbody"><div class="cat">${q.cat}</div><p class="qt">${esc(q.t)}</p><div class="opts" role="radiogroup">${q.o.map((o,j)=>{let c="opt";if(ans[i]===j)c+=" sel";if(done&&j===q.a)c+=" right";if(done&&ans[i]===j&&j!==q.a)c+=" wrong";return `<button type="button" class="${c}" data-q="${i}" data-o="${j}" role="radio" aria-checked="${ans[i]===j}" ${done?"disabled":""}><b>${L[j]}</b><span>${esc(o)}</span></button>`}).join("")}</div>${done?`<p class="why"><b>${got?"Well done.":"Answer: "+L[q.a]+", "+esc(q.o[q.a])+"."}</b> ${esc(q.e)}</p>`:""}</div></div>`}).join("");
+  const n=ans.filter(a=>a>=0).length;
+  $$(".ansN").forEach(e=>e.textContent=n);$(".ansBar").style.width=(n/N*100)+"%";
+  $$(".subBtn").forEach(b=>{b.setAttribute("aria-disabled",String(!!done));b.textContent=done?"Submitted":(b.closest(".bar")?"Submit":"Submit my answers")});
+  $("#bar").style.visibility=done?"hidden":"visible";
+  $("#sname").disabled=!!done;$("#sroll").disabled=!!done;
+  drawScore();
+}
+function result(){const name=clean($("#sname").value);const sc=Q.filter((q,i)=>ans[i]===q.a).length;const wrong=Q.map((q,i)=>ans[i]===q.a?0:i+1).filter(Boolean);const w=wrong.join(",");
+  const pre=LV?LEVELS[LV].pre:"DET",salt=LV?"|eng-level":"|eng-daily";
+  return{name,sc,wrong,code:`${pre}|${D}|${name}|${sc}/${N}|W:${w}|${ck(D+"|"+name.toLowerCase()+"|"+sc+"|"+w,salt)}`}}
+// What a level score means, and where to go next (20 of 25 = 80% moves up).
+function verdict(sc){if(!LV)return "";const pc=sc/N,nm=LEVELS[LV].name,up={basic:"moderate",moderate:"advanced"}[LV],down={moderate:"basic",advanced:"moderate"}[LV];
+  if(pc>=.8)return up?`<p class="lvres"><b>You are strong at ${nm} level.</b> Try the ${LEVELS[up].name} test next.</p><div class="row"><a class="btn alt" href="#${up}">Try the ${LEVELS[up].name} test</a></div>`:`<p class="lvres"><b>Excellent: you are working at Advanced level.</b> Come back tomorrow for a new set.</p>`;
+  if(pc>=.5)return `<p class="lvres"><b>You are close at ${nm} level.</b> Read the explanations below and try again tomorrow. Score 20 or more out of 25 to move up.</p>`;
+  return down?`<p class="lvres"><b>${nm} level is a stretch for now.</b> Build up with the ${LEVELS[down].name} test first.</p><div class="row"><a class="btn alt" href="#${down}">Try the ${LEVELS[down].name} test</a></div>`:`<p class="lvres"><b>Basic level needs more practice.</b> Read the explanations below and try again tomorrow.</p>`}
+function drawScore(){
+  if(!done){$("#scoreBox").innerHTML="";return}
+  const r=result(),pc=r.sc/N;const rem=pc>=.9?"Excellent work!":pc>=.7?"Very good!":pc>=.5?"Good effort. Keep going!":"Keep practising. You'll get there!";
+  const text=`Wisdom & Words ${paperName()}, Day ${D} (${fmt(D,{day:"numeric",month:"short"})})\nName: ${r.name}\nScore: ${r.sc}/${N}\n\n${r.code}`;
+  const fl=formLink(r);
+  const wa=(TEACHER_WA?"https://wa.me/"+TEACHER_WA.replace(/\D/g,""):"https://wa.me/")+"?text="+encodeURIComponent(text);
+  $("#scoreBox").innerHTML=`<div class="score"><div class="circle"><svg viewBox="0 0 150 120" aria-hidden="true"><path d="M30 22 C70 2 140 18 138 62 C136 104 60 116 24 92 C-2 74 8 34 52 16" fill="none" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/></svg><span>${r.sc}/${N}</span></div><div><div class="remark">${rem}</div>${LV?`<p class="small" style="margin:4px 0 0;font-weight:700">${LEVELS[LV].name} level test</p>`:""}<p style="margin:6px 0 0">${esc(r.name)}, your marks and the right answers are below.${fl?(done.sent?"":" Press the button below so your score reaches your teacher."):(done.auto?"":" Send your score to your teacher:")}</p>${fl?(done.sent?`<p class="small" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Your score was sent to your teacher when you pressed Submit. If no Google page opened, tap Send again.</p>`:""):(done.auto?`<p class="small" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Your score has reached your teacher automatically. No need to send it on WhatsApp.</p>`:"")}<div class="row">${fl?`<a class="btn${done.sent?" alt":""}" id="toTeacherForm" href="${esc(fl)}" target="_blank" rel="noopener">${done.sent?"Send again":"Send my score to teacher"}</a>`:""}<a class="btn ${fl?"alt":"wa"}" href="${wa}" target="_blank" rel="noopener">${fl?"Also send on WhatsApp":"Send my score on WhatsApp"}</a><button class="btn alt" type="button" id="cpMine">Copy my score</button></div>${verdict(r.sc)}</div></div>`;
+  $("#cpMine").addEventListener("click",()=>copy(text));
+  const tf=$("#toTeacherForm");if(tf)tf.addEventListener("click",()=>{if(done.sent)return;done.sent=true;ls.set(SK,done);setTimeout(drawScore,400)});
+}
+function formLink(r){if(!FORM.url||!FORM.e.name)return "";const p=new URLSearchParams();const v={test:LV?"English: "+LEVELS[LV].name:TEST_NAME,day:String(D),name:r.name,roll:(done&&done.roll)||"",score:String(r.sc),of:String(N),wrong:r.wrong.join(","),code:r.code};
+  for(const k in v)if(FORM.e[k])p.append("entry."+FORM.e[k],v[k]);p.append("submit","Submit");
+  return FORM.url.replace(/\/(viewform|formResponse).*$/,"/formResponse")+"?"+p.toString()}
+function streak(){
+  if(LV){const h=(ls.get("det-lv-hist",{})[LV])||{},v=Object.values(h);$("#streak").textContent=v.length?`Your best ${LEVELS[LV].name} score so far: ${Math.max(...v)}/25 (${v.length} test${v.length===1?"":"s"} taken).`:"";return}
+  const h=ls.get("det-hist",{});let s=0,n=D;while(h[n]!=null){s++;n--}
+  $("#streak").textContent=s>1?`You have done ${s} tests in a row. Keep it up!`:s===1?"Test done today. See you tomorrow!":"";}
+$("#qs").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||done)return;const o=+b.dataset.o;ans[+b.dataset.q]=o;b.parentNode.querySelectorAll(".opt").forEach(x=>{const on=+x.dataset.o===o;x.classList.toggle("sel",on);x.setAttribute("aria-checked",on)});$$(".sMsg").forEach(m=>{if(m.textContent)m.textContent=""});const n=ans.filter(a=>a>=0).length;$$(".ansN").forEach(x=>x.textContent=n);$(".ansBar").style.width=(n/N*100)+"%"});
+$("#sname").addEventListener("change",()=>ls.set("det-name",clean($("#sname").value)));
+// Submit is a link: the same tap shows the marks and sends the score to the teacher's results form.
+$$(".subBtn").forEach(b=>b.addEventListener("click",e=>{
+  if(done){e.preventDefault();return}
+  const nm=clean($("#sname").value),left=ans.filter(a=>a<0).length,rl=cleanR($("#sroll").value);
+  const say=t=>{$$(".sMsg").forEach(m=>m.textContent=t)};
+  if(nm.length<2){e.preventDefault();say("Please write your name first.");$("#sname").focus();return}
+  if(!rl){e.preventDefault();say("Please write your roll number first.");$("#sroll").focus();return}
+  if(left){e.preventDefault();say(`Please answer all questions (${left} left).`);const f=ans.indexOf(-1);$("#q"+f).scrollIntoView({behavior:"smooth",block:"center"});return}
+  ls.set("det-name",nm);ls.set("det-roll",rl);const r={ans:ans.slice(),name:nm,roll:rl};done=r;
+  const fl=formLink(result());if(fl){b.href=fl;r.sent=true}else e.preventDefault();ls.set(SK,r);
+  if(LV){const H=ls.get("det-lv-hist",{});H[LV]=H[LV]||{};H[LV][D]=result().sc;ls.set("det-lv-hist",H)}
+  else{const h=ls.get("det-hist",{});h[D]=result().sc;ls.set("det-hist",h)}
+  drawQs();streak();window.scrollTo({top:0,behavior:"smooth"});
+  autoSend();
+}));
+async function sendAuto(r){try{const C=window.claude;if(!C||!C.use)return false;const u=await C.use("user");if(!u)return false;const id=await u.id();const db=await C.use("db");if(!db||!id)return false;
+  const ref=db.collection("subs").doc(id);let cur={};try{const s=await ref.get();cur=(s&&s.data?s.data():null)||{}}catch(e){}
+  const res=Object.assign({},cur.r||{});res[LV?D+"-"+LV:D]={name:r.name,score:r.sc,of:N,wrong:r.wrong,at:Date.now()};
+  await ref.set({name:r.name,r:res,at:Date.now()});return true}catch(e){return false}}
+async function autoSend(){if(!done||done.auto)return;const my=done,lv=LV;const ok=await sendAuto(result());if(ok&&my===done&&lv===LV){done.auto=true;ls.set(SK,done);drawScore()}}
+load();
+
+
+/* ---------- teacher ---------- */
+let isOwner=false, tlv="", sel=D, tab="results", rows=[], col=null, mode="local", auto=[], sdb=null;
+const rk=r=>r.day+"|"+(r.level||"")+"|"+r.name.toLowerCase();
+const all=()=>{const m=new Map();auto.forEach(r=>m.set(rk(r),r));rows.forEach(r=>{const k=rk(r);if(!m.has(k))m.set(k,r)});return[...m.values()]};
+const LVN=r=>r.level&&LEVELS[r.level]?LEVELS[r.level].name:"";
+function show(v){$("#student").classList.toggle("hide",v==="teacher");$("#teacher").classList.toggle("hide",v!=="teacher");if(v==="teacher")drawT()}
+function route(){const h=location.hash.slice(1);if(h==="teacher"&&isOwner)show("teacher");else if(h==="exam"||LEVELS[h]||!isOwner){show("student");if(lvHash()!==LV)load()}else show("teacher")}
+$("#toTeacher").addEventListener("click",()=>{location.hash="teacher"});
+$("#toStudent").addEventListener("click",()=>{location.hash="exam"});
+window.addEventListener("hashchange",route);
+$$(".tab[data-t]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;drawT()}));
+$("#prev").addEventListener("click",()=>{sel=Math.max(1,sel-1);drawT()});
+$("#next").addEventListener("click",()=>{sel++;drawT()});
+$("#todayBtn").addEventListener("click",()=>{sel=D;drawT()});
+$("#plan").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset.d;tab="today";drawT();window.scrollTo(0,0)}});
+const QT=()=>tlv?lexam(sel,tlv):exam(sel);
+$("#keyLv").addEventListener("change",e=>{tlv=e.target.value;drawT()});
+$("#cpPost").addEventListener("click",()=>copy(`Good morning, everyone!\n\nToday's Wisdom & Words test is ready: Day ${sel}, ${fmt(sel)}.\n${isG(sel)?"25 questions (25 marks) covering every area of grammar: tenses, articles, voice, narration, prepositions and more. It takes about 20 minutes.":exam(sel).length+" questions ("+exam(sel).length+" marks) on vocabulary, grammar and speaking. It takes about "+(exam(sel).length>10?15:5)+" minutes."}\nWant to check your level? On the same page, choose the Basic, Moderate or Advanced test.\n\nStart here: ${link()}\n\nWhen you finish, press "Send my score on WhatsApp". It will open a chat with me (+91 90002 01983). Just press send. Good luck!`));
+$("#cpQuiz").addEventListener("click",()=>copy(`Wisdom & Words ${tlv?LEVELS[tlv].name+" Level Test (25 marks)":isG(sel)?"Grammar Test (25 marks)":"Daily Test"}, Day ${sel}\n\n`+QT().map((q,i)=>`${i+1}. ${q.t}\n`+q.o.map((o,j)=>`   ${L[j]}) ${o}`).join("\n")).join("\n\n")+`\n\nTake it online and get your score: ${link()}`));
+$("#cpKey").addEventListener("click",()=>copy(`Answers${tlv?", "+LEVELS[tlv].name+" level test":""}, Day ${sel} (${fmt(sel,{day:"numeric",month:"short"})})\n\n`+QT().map((q,i)=>`${i+1}. ${L[q.a]}) ${q.o[q.a]}\n   ${q.e}`).join("\n")+`\n\nSee you tomorrow for a new test!`));
+
+function drawT(){
+  $("#dLabel").textContent=`Day ${sel} · ${fmt(sel,{weekday:"short",day:"numeric",month:"short"})}`;
+  $$(".tab[data-t]").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
+  ["today","results","plan","help"].forEach(t=>$("#p-"+t).classList.toggle("hide",t!==tab));
+  const q=QT();
+  $("#key").innerHTML=q.map((x,i)=>`<li><span class="n">${i+1}</span><div><div class="cat">${x.cat}</div><b>${esc(x.t)}</b><div class="a">${L[x.a]}) ${esc(x.o[x.a])}</div></div><span class="e">${esc(x.e)}</span></li>`).join("");
+  $("#plan").innerHTML=Array.from({length:14},(_,i)=>{const d=D+i,e=exam(d);return `<li><div><button type="button" data-d="${d}" class="btn alt" style="min-height:40px;padding:6px 12px">Day ${d} · ${fmt(d,{weekday:"short",day:"numeric",month:"short"})}</button><p class="small" style="margin:6px 0 0">${e.slice(0,3).map(x=>esc(x.t)).join(" · ")}</p></div></li>`}).join("");
+  drawRes();
+}
+function drawRes(){
+  const ALL=all(),AR=ALL.filter(r=>!r.level),dayAll=ALL.filter(r=>r.day===sel).sort((a,b)=>(a.level?1:0)-(b.level?1:0)||b.score-a.score||a.name.localeCompare(b.name)),day=dayAll.filter(r=>!r.level);
+  const q=exam(sel),N=q.length,n=day.length,avg=n?day.reduce((s,r)=>s+r.score,0)/n:0,top=n?day[0]:null;
+  const miss=Array(N).fill(0);day.forEach(r=>(r.wrong||[]).forEach(w=>{if(w>=1&&w<=N)miss[w-1]++}));
+  const hard=miss.map((c,i)=>({c,i})).filter(x=>x.c>0).sort((a,b)=>b.c-a.c).slice(0,3);
+  const nl=dayAll.length-n;
+  $("#tSum").textContent=(sel===D?"Today, Day "+sel:"Day "+sel)+": "+(n?`${n} student${n===1?"":"s"} attempted · average ${avg.toFixed(1)}/${N} · top score ${top.score}/${N}`:"no daily test scores yet")+(nl?` · ${nl} level test${nl===1?"":"s"}`:"");
+  $("#figs").innerHTML=`<div class="fig1"><div class="count">Students who attempted</div><div class="big">${n}</div></div><div class="fig1"><div class="count">Class average</div><div class="big">${n?avg.toFixed(1):"–"}<span style="font-size:18px"> / ${N}</span></div></div><div class="fig1"><div class="count">Top score</div><div class="big">${top?top.score:"–"}<span style="font-size:18px"> / ${N}</span></div><div class="small">${top?esc(day.filter(r=>r.score===top.score).map(r=>r.name).join(", ")):"No results yet"}</div></div><div class="fig1"><div class="count">Hardest question</div><div class="big">${hard[0]?"Q"+(hard[0].i+1):"–"}</div><div class="small">${hard[0]?Math.round(hard[0].c/n*100)+"% got it wrong":"No results yet"}</div></div>`;
+  $("#dayTable").innerHTML=dayAll.length?`<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Score</th><th>Wrong</th><th></th></tr></thead><tbody>${dayAll.map(r=>`<tr><td>${esc(r.name)}${r.level?`<span class="lvtag">${LVN(r)} level</span>`:""}${r.auto?"":` <span class="small">(WhatsApp)</span>`}${r.ok?"":` <span class="flag" title="The code does not match the score">Check</span>`}</td><td class="num">${r.score}/${r.of||10}</td><td>${esc((r.wrong||[]).join(", ")||"none")}</td><td class="num"><button class="del" type="button" data-id="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">×</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No scores for Day ${sel} yet. Scores appear here by themselves as students submit. Scores sent on WhatsApp can be pasted on the right.</div>`;
+  $("#missed").innerHTML=hard.length?`<ol class="key">${hard.map(h=>`<li><span class="n">Q${h.i+1}</span><div><b>${esc(q[h.i].t)}</b><div class="a">Answer: ${L[q[h.i].a]}) ${esc(q[h.i].o[q[h.i].a])}</div></div><span class="e">${h.c} of ${n} students got this wrong. ${esc(q[h.i].e)}</span></li>`).join("")}</ol>`:`<div class="empty">This shows which questions to explain again, once scores are added.</div>`;
+  const dist=Array(N+1).fill(0);day.forEach(r=>dist[Math.min(N,r.score)]++);const mx=Math.max(1,...dist);
+  $("#dist").innerHTML=dist.map((c,s)=>({c,s})).reverse().map(x=>`<div class="drow"><span>${x.s}/${N}</span><span class="t"><i style="width:${x.c/mx*100}%"></i></span><span class="v">${x.c}</span></div>`).join("");
+  const agg={};AR.forEach(r=>{const k=r.name.toLowerCase();agg[k]=agg[k]||{name:r.name,pts:0,tests:0,max:0};agg[k].pts+=r.score;agg[k].max+=(r.of||10);agg[k].tests++});
+  const lb=Object.values(agg).sort((a,b)=>b.pts-a.pts||b.tests-a.tests).slice(0,15);
+  $("#board").innerHTML=lb.length?`<div class="scroll"><table><thead><tr><th class="num">#</th><th>Name</th><th class="num">Tests taken</th><th class="num">Total points</th><th class="num">Average</th></tr></thead><tbody>${lb.map((r,i)=>`<tr><td class="num">${i+1}</td><td>${esc(r.name)}</td><td class="num">${r.tests}</td><td class="num">${r.pts}</td><td class="num">${Math.round(r.pts/r.max*100)}%</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">The leaderboard fills up as you add results each day.</div>`;
+  $("#storeNote").textContent=mode==="db"?"Results are saved to your account, so they are there on any device.":"Results are saved in this browser only.";
+}
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"x";
+$("#addRes").addEventListener("click",async()=>{
+  const t=$("#paste").value,re=/(DE[TBMA])\|(\d+)\|([^|\n]{1,40})\|(\d+)\/(\d+)\|W:([\d,]*)\|([0-9A-Z]{4})/g;let m,added=0,dup=0,bad=0;const news=[];
+  const PL={DEB:"basic",DEM:"moderate",DEA:"advanced"};
+  while((m=re.exec(t))){const level=PL[m[1]]||"",day=+m[2],of=level?lexam(day,level).length:exam(day).length,name=clean(m[3]),score=Math.min(of,+m[4]),w=m[6],wrong=w?w.split(",").map(Number).filter(x=>x>=1&&x<=of):[];
+    const ok=ck(day+"|"+name.toLowerCase()+"|"+score+"|"+w,level?"|eng-level":"")===m[7]&&wrong.length===of-score&&+m[5]===of;if(!ok)bad++;
+    const id=(level?"l"+level[0]:"d")+day+"-"+slug(name)+"-"+ck(name.toLowerCase());
+    if(rows.some(r=>r.id===id)||news.some(r=>r.id===id)){dup++;continue}
+    const row={id,day,name,score,of,wrong,ok,at:Date.now()};if(level)row.level=level;news.push(row)}
+  if(!news.length&&!dup){$("#addMsg").textContent="No results found. Make sure you copied the whole message, including the code line that starts with DET (or DEB, DEM, DEA for level tests).";return}
+  $("#addRes").disabled=true;
+  try{for(const r of news){if(mode==="db"){const {id,...b}=r;await col.doc(id).set(b)}else rows.push(r)}
+    if(mode!=="db"){ls.set("det-results",rows)}added=news.length}
+  catch(e){$("#addMsg").textContent="Some results could not be saved. Please try again.";$("#addRes").disabled=false;return}
+  $("#addRes").disabled=false;$("#paste").value="";
+  const days=[...new Set(news.map(r=>r.day))];if(days.length===1)sel=days[0];
+  $("#addMsg").textContent=`Added ${added} result${added===1?"":"s"}.`+(dup?` ${dup} already added before.`:"")+(bad?` ${bad} marked Check: the score may have been changed.`:"");
+  drawT();
+});
+$("#dayTable").addEventListener("click",async e=>{const b=e.target.closest(".del");if(!b)return;const id=b.dataset.id;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Remove?";b.style.fontSize="14px";return}
+  if(id.startsWith("a-")){const r=auto.find(x=>x.id===id);if(!r||!sdb)return;try{const ref=sdb.collection("subs").doc(r.uid),s=await ref.get(),d=(s&&s.data?s.data():null)||{};const res=Object.assign({},d.r||{});delete res[r.key||r.day];await ref.set(Object.assign({},d,{r:res}))}catch(x){toast("Could not remove. Try again.")}return}
+  if(mode==="db"){try{await col.doc(id).delete()}catch(x){toast("Could not remove. Try again.")}}else{rows=rows.filter(r=>r.id!==id);ls.set("det-results",rows);drawRes()}});
+$("#cpCsv").addEventListener("click",()=>{const s=all().sort((a,b)=>a.day-b.day||b.score-a.score);copy("Day\tDate\tName\tTest\tScore\tOut of\tWrong questions\n"+s.map(r=>[r.day,fmt(r.day,{day:"numeric",month:"short",year:"numeric"}),r.name,r.level?LVN(r)+" level":"Daily test",r.score,r.of||10,(r.wrong||[]).join(" ")].join("\t")).join("\n"))});
+
+async function boot(){
+  const C=window.claude;let u=null;
+  try{u=C&&C.use?await C.use("user"):null}catch(e){u=null}
+  try{isOwner=u?((await u.isOwner())??false):false}catch(e){isOwner=false}
+  if(!u)isOwner=location.hash==="#teacher";
+  $("#toTeacher").classList.toggle("hide",!isOwner);
+  rows=ls.get("det-results",[]);
+  if(isOwner&&u){try{const db=await C.use("db"),id=await u.id();
+    if(db){sdb=db;db.collection("subs").onSnapshot(s=>{const a=[];s.docs.forEach(d=>{const x=d.data()||{};Object.entries(x.r||{}).forEach(([key,v])=>{if(!v)return;const dd=parseInt(key),lv=LEVELS[String(key).split("-")[1]]?String(key).split("-")[1]:"";if(!dd)return;const o={id:"a-"+d.id+"-"+key,uid:d.id,key,day:dd,name:clean(String(v.name||x.name||"Student")),score:+v.score||0,of:+v.of||(lv?25:exam(dd).length),wrong:Array.isArray(v.wrong)?v.wrong.map(Number):[],ok:true,auto:true,at:v.at};if(lv)o.level=lv;a.push(o)})});auto=a;drawRes()},()=>{})}
+    if(db&&id){col=db.doc("data/users/"+id+"/teacher").collection("results");
+      const tm=setTimeout(()=>{$("#storeNote").textContent="Saved results can't be reached right now. Check your internet connection."},10000);
+      col.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(tm);mode="db";rows=s.docs.map(d=>({id:d.id,...d.data()}));drawRes()},()=>{clearTimeout(tm);mode="local";rows=ls.get("det-results",[]);drawRes()});}
+  }catch(e){mode="local"}}
+  route();
+}
+route();boot();
+}
+</script>
+</body>
+</html>
+
+
+</body></html>
