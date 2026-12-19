@@ -368,15 +368,23 @@ addEventListener("hashchange",route);if(VIEWS[location.hash])route();
 <script src="gdauto.js"></script>
 <script src="jam.js"></script>
 <script>
-/* On this website Claude isn't available, so the automatic GD check runs in the hub on claude.ai: the button opens it there. */
+/* On this website Claude isn't available. One student per group sends the GD video to the teacher on WhatsApp;
+   the teacher runs the automatic check for the whole group on the hub and sends each person's marks. */
 if(!(window.claude&&window.claude.use)){
- const $=q=>document.querySelector(q),HUB="https://claude.ai/artifact/FQS7mWReLqJtfVE5bheEhx#gd";
- const b=$("#gdAuto");
- if(b){const a=document.createElement("a");a.className="btn";a.href=HUB;a.target="_blank";a.rel="noopener";a.id="gdAutoHub";a.textContent="Check the whole group automatically";b.replaceWith(a)}
- const need=document.querySelector("#gdA p.small");
- if(need)need.textContent="The automatic check runs on the Student Practice Hub on claude.ai, so this button opens it there in a new tab. Sign in to Claude there, open your GD video again, and tap Check the whole group automatically. Without a Claude sign-in, mark your own turns below.";
+ const $=q=>document.querySelector(q),WA="919000201983";
+ const val=id=>{const e=document.getElementById(id);return e?String(e.value||"").trim():""};
+ const text=()=>`GD video for the automatic check.\nSent by: ${val("gd_name")||"(name)"}, roll ${val("gd_roll")||"(roll number)"}\nTopic: ${val("gd_topic")||"(topic)"}\nPeople in the group: ${val("gd_n")||"?"}\nEveryone from left to right in the video, name and roll number:\n1. \n2. \n3. \n4. \n5. \n6. \n7. \n8. `;
+ const a=document.createElement("a");a.className="btn";a.id="gdAutoWa";a.target="_blank";a.rel="noopener";a.textContent="Send our GD video to the teacher";
+ const upd=()=>{a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(text())};upd();
+ document.addEventListener("input",e=>{if(/^gd_/.test(e.target.id||""))upd()},true);document.addEventListener("change",e=>{if(/^gd_/.test(e.target.id||""))upd()},true);
+ a.addEventListener("click",upd);
+ const b=$("#gdAuto");if(b)b.replaceWith(a);
+ const h=document.querySelector("#gdA h3");if(h)h.textContent="Get the automatic check from your teacher";
+ const ps=document.querySelectorAll("#gdA > p");
+ if(ps[0])ps[0].innerHTML="One student from each group sends the group's GD video to your teacher on WhatsApp. Your teacher runs the automatic check for the whole group: it numbers everyone 1, 2, 3 and so on from left to right, finds when each person speaks, and marks each person on Participation, Listening Skills and Teamwork/Respect. Your teacher then sends each person's marks to the results sheet.";
+ if(ps[1])ps[1].innerHTML="Fill in your details and the topic in step 1, then tap the button. WhatsApp opens with a message to your teacher (+91 90002 01983): type everyone's names and roll numbers from left to right, as they sit in the video. Then tap the <b>📎</b> or <b>+</b> in WhatsApp, choose the GD video and send. If WhatsApp says the video is too big, send it as a <b>Document</b>. Only one person per group needs to send it.";
+ const m=$("#gdMan");if(m){m.open=true;const sm=m.querySelector("summary");if(sm)sm.innerHTML="<b>Or mark your turns yourself now</b> <span class=\"small\">(works here, with no sign-in)</span>"}
  const js=$("#jamv .sub");if(js)js.textContent="Score your JAM (Just A Minute) or impromptu speech on your teacher's rubric. Open a video of yourself speaking: the page times you from the sound and gives quick marks for fluency and time, out of 20. Add your words to be marked on all five parts, out of 50. Your video stays on your device: nothing is uploaded.";
- const m=$("#gdMan");if(m){m.open=true;const sm=m.querySelector("summary");if(sm)sm.innerHTML="<b>Or mark your turns yourself</b> <span class=\"small\">(works here, with no sign-in)</span>"}
 }
 </script>
 <script src="browserdict.js"></script>
