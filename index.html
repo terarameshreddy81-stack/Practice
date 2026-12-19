@@ -367,6 +367,17 @@ addEventListener("hashchange",route);if(VIEWS[location.hash])route();
 <script src="gd.js"></script>
 <script src="gdauto.js"></script>
 <script src="jam.js"></script>
+<script>
+/* On this website Claude isn't available, so the automatic GD check can't run: show marking your own turns straight away. */
+if(!(window.claude&&window.claude.use)){
+ const $=q=>document.querySelector(q),a=$("#gdA"),m=$("#gdMan");
+ if(a)a.hidden=true;
+ if(m){m.open=true;const sm=m.querySelector("summary");if(sm)sm.innerHTML="<b>Mark your turns</b>"}
+ const sub=$("#gdv .sub");if(sub)sub.textContent="Score your group discussion out of 50 on your teacher's rubric. Open the video of your GD, then mark each time you spoke and what you said. Your video stays on your device: nothing is uploaded.";
+ const p=document.createElement("p");p.className="small";p.style.marginTop="8px";p.textContent="The automatic check of the whole group needs Claude, so it isn't on this website. Mark your own turns below: it takes a few minutes and gives you the same scorecard.";
+ if(sub)sub.after(p);
+}
+</script>
 <script src="browserdict.js"></script>
 <script src="student.js"></script>
 </body>
