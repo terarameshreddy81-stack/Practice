@@ -198,6 +198,8 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
 </header>
 
 <main class="wrap" id="hubMain">
+ <section class="rubw" id="wwMe" aria-labelledby="wwMeH" style="margin:0 0 22px"><h3 id="wwMeH">Your details, once</h3><p class="small">Type your name and roll number here once. Every section fills them in for you on this phone, so you don't type them again. No password or sign-in is needed.</p>
+  <div class="fgrid"><div class="fld"><label for="ww_name">Full name</label><input id="ww_name" autocomplete="name" maxlength="50"></div><div class="fld"><label for="ww_roll">Roll number</label><input id="ww_roll" autocomplete="off" maxlength="20"></div></div></section>
  <div class="cards" id="cards"></div>
 
  <section class="how" aria-labelledby="howH">
@@ -366,5 +368,6 @@ addEventListener("hashchange",route);if(VIEWS[location.hash])route();
 <script src="gdauto.js"></script>
 <script src="jam.js"></script>
 <script src="browserdict.js"></script>
+<script src="student.js"></script>
 </body>
 </html>
