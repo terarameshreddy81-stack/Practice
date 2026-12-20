@@ -228,6 +228,7 @@ audio{display:block;width:100%;margin-top:12px}
 #cmCard h4{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--accent);margin:18px 0 6px}
 #cmCard ul{margin:0;padding-left:20px}#cmCard li{margin:4px 0}
 #cmCard .fgrid{margin-top:16px}
+#cmCard h3::before,#cmHist h3::before{content:none;display:none}
 .rdtext.reading{outline:3px solid #c0392b;outline-offset:8px;border-radius:6px}
 </style>
 </head>
@@ -255,7 +256,7 @@ const off=()=>{if(end)end.hidden=true;tx.classList.remove("reading");const say=d
 if(window.WWRecLive){b=WWRecLive({before:document.getElementById("rdRecWrap"),input:document.getElementById("rdFile"),label:"Record here",maxS:600,onStart:on,onStop:off,msg:(t,bad)=>{f.textContent=t;f.classList.toggle("bad",!!bad)}});
  if(b){const p=document.createElement("p");p.id="rdRecSay";p.className="msg";p.hidden=true;p.textContent="Read the story below aloud, from the title to the last word. It is the same story you chose above.";document.getElementById("rdPlayer").before(p)}}}</script>
 <script src="comp-data.js"></script>
-<script src="comp.js"></script>
+<script src="comp.js?v=2"></script>
 <script src="student.js?v=2"></script>
 </body>
 </html>

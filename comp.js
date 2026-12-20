@@ -60,7 +60,7 @@ function feedback(R){
  const weak=part.slice().sort((a,b)=>S[a].got/S[a].of-S[b].got/S[b].of||order.indexOf(a)-order.indexOf(b));
  const fix=weak.slice(0,2).map(k=>I[k]);
  if(!fix.length)fix.push(R.level==="advanced"?"Try another Advanced story to keep this level.":"Try a story at the next level up.");
- if(fix.length<2&&R.total===OF)fix.push("Read the story aloud and record it, to practise your reading pace too.");
+ if(fix.length<2)fix.push(R.total===OF?"Read the story aloud and record it, to practise your reading pace too.":R.level==="advanced"?"Answer the questions for another Advanced story to keep this level.":"When you score 9 or 10 again, try a story at the next level up.");
  return{good:good.slice(0,2),fix:fix.slice(0,2),tip:weak.length?T[weak[0]]:"Read one new story every few days, and answer the questions before you look back at the text."};
 }
 
