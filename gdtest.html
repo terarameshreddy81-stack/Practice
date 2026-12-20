@@ -381,7 +381,7 @@ if(!(window.claude&&window.claude.use)){
 <script>
 /* TEST PAGE ONLY (not linked anywhere): loads a video from ?video=URL into the GD section and prints what the check saw. */
 (function(){const out=document.createElement("pre");out.id="tlog";out.style.cssText="white-space:pre-wrap;font-size:12px;background:#fff;border:1px solid #ccc;padding:8px;margin:8px";document.body.prepend(out);
- const log=t=>{out.textContent+=t+"\n"};window.addEventListener("error",e=>log("ERROR "+e.message));window.addEventListener("unhandledrejection",e=>log("REJECT "+(e.reason&&e.reason.message||e.reason)));
+ const log=t=>{out.textContent+=t+"\n"};window.addEventListener("error",e=>log("ERROR "+e.message));window.addEventListener("gd-error",e=>log("GD ERROR "+e.detail));window.addEventListener("unhandledrejection",e=>log("REJECT "+(e.reason&&e.reason.message||e.reason)));
  const q=new URLSearchParams(location.search).get("video");
  if(q)(async()=>{log("loading "+q);const r=await fetch(q);if(!r.ok)throw new Error("http "+r.status);const b=await r.blob();log("loaded "+Math.round(b.size/1e5)/10+" MB "+b.type);
   const f=new File([b],"test."+(/mp4/.test(b.type)?"mp4":"webm"),{type:b.type||"video/webm"});const dt=new DataTransfer();dt.items.add(f);const i=document.getElementById("gdFile");i.files=dt.files;i.dispatchEvent(new Event("change",{bubbles:true}));location.hash="#gd";

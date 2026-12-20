@@ -177,7 +177,7 @@ Reply with only JSON: {"pics":[{"i":1,"speaker":0,"sure":true,"alsoTalking":[],"
   G.st.auto={file:G.st.file,at:Date.now(),dur,how,people:P,seen,res:A,me:null,words:null,wres:null,problem:String(r.problem||"").slice(0,200)};G.save();
   prog(null);msg(`Done. Claude checked ${seen.length} moments across the GD.${LS.ok(G.video())?" Next, tap Play the video with words on screen, below the scorecard, to mark Clarity and Content too.":""}`);draw();$("#gdAres").scrollIntoView({behavior:"smooth"});
  }catch(e){
-  back();prog(null);const c=e&&e.code;
+  back();prog(null);const c=e&&e.code;try{window.dispatchEvent(new CustomEvent("gd-error",{detail:c||String(e&&(e.stack||e.message)||e)}))}catch(x){}
   if(c==="stopped"){msg("Stopped. You can start the check again, or mark your turns yourself, under Mark it yourself instead.");return}
   if(c==="eye_load"){msg("The face finder couldn't be downloaded. Check the internet connection and tap the button again, or mark your turns yourself, under Mark it yourself instead.",true);return}
   if(c==="no_speaker"){msg("The check couldn't see whose mouth was moving in this video. Try a video where the camera stays still and everyone's face can be seen, or mark your turns yourself, under Mark it yourself instead.",true);return}
