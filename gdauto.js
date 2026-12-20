@@ -6,6 +6,8 @@ const G=window.GDAPI;if(!G)throw new Error("gd.js must load first");
 const $=s=>document.querySelector(s),{esc,fmt,dur2,clamp,RUB,BANDS,bandIx}=G;
 const AUTO_RUB=RUB.filter(x=>["part","listen","team"].includes(x.k)),AUTO_MAX=AUTO_RUB.length*10;
 let file=null,url=null,sample=null,busy=false,thumbs={},ctl=null,cancel=false;
+const EYE=window.WWEye||null; // on this website Claude isn't here: the check runs on the phone itself (gdeye.js)
+let local=false;
 const PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 // phones: read the whole file only when it is small and short, because decoding a long video's sound can use hundreds of MB
 const canDecode=(f,dur)=>PHONE?f.size<=60e6&&dur<=300:f.size<=400e6;
@@ -96,7 +98,8 @@ function roster(d){const P=(d&&Array.isArray(d.people)?d.people:[]).map((x,i)=>(
 async function run(){
  const st=G.st,dur=st.dur||(G.video().duration||0);
  if(!file||!url||!dur){msg("Open your GD video first (step 2).",true);return}
- if(!sample){msg("The automatic check needs you to be signed in to Claude. You can still mark your turns yourself, under Mark it yourself instead.",true);return}
+ if(!sample&&!EYE){msg("The automatic check needs you to be signed in to Claude. You can still mark your turns yourself, under Mark it yourself instead.",true);return}
+ local=!sample;
  if(hearing){msg("Stop the words on screen first.",true);return}
  busy=true;cancel=false;$("#gdAuto").textContent="Stop the check";$("#gdAres").hidden=true;
  let pairs=null,how="sound",back=()=>{};
@@ -109,16 +112,38 @@ async function run(){
   try{pairs=live?await live:await soundDecode(file,dur)}catch(e){if(!live&&!cancel){back=freeVideo(G.video());try{pairs=await soundLive(dur,lp)}catch(e2){pairs=null}}else pairs=null}
   back();back=()=>{};if(cancel)throw{code:"stopped"};
   const seg=pairs?segments(bins(pairs,dur,0.5),0.5):null;if(!seg)how="even";
-  let lim=null;try{lim=await sample.limits()}catch(e){}
-  const L=lim&&lim.images;if(!L){throw{code:"no_images"}}
-  const per=Math.max(1,Math.min(10,L.maxCount||10)),maxB=(L.maxInputBytes||2e7)*0.85;
-  const M=moments(seg,dur,dur>600?40:30);
+  let per=10,maxB=2e7;
+  if(!local){let lim=null;try{lim=await sample.limits()}catch(e){}
+   const L=lim&&lim.images;if(!L){throw{code:"no_images"}}
+   per=Math.max(1,Math.min(10,L.maxCount||10));maxB=(L.maxInputBytes||2e7)*0.85;}
+  const M=moments(seg,dur,local?(dur>600?48:36):(dur>600?40:30));
+  if(local){prog(0.31);msg("Getting the face finder ready… The first time, this downloads about 19 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:"eye_load"}}if(cancel)throw{code:"stopped"}}
   prog(0.32);msg("Taking pictures of the whole group…");
   const v=await frameVideo();
   const over=[];for(const f of[0.1,0.5,0.9]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,1280))}
+  const N=+st.n||8;
+  if(local){
+   msg("Finding everyone in the group…");
+   for(const f of[0.3,0.7]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,1280))}
+   const P=await EYE.roster(over,N);if(cancel)throw{code:"stopped"};if(P.length<2)throw{code:"no_people",problem:""};
+   thumbs={};const c0=over[0];P.forEach(x=>{const s=clamp(Math.round(x.w*c0.width*2.4),40,Math.min(c0.width,c0.height)),t=document.createElement("canvas");t.width=t.height=96;t.getContext("2d").drawImage(c0,clamp(x.x*c0.width-s/2,0,c0.width-s),clamp(x.y*c0.height-s/2,0,c0.height-s),s,s,0,0,96,96);thumbs[x.p]=t});
+   const raw=[];
+   for(let i=0;i<M.length;i++){if(cancel)throw{code:"stopped"};
+    msg(`Watching who is speaking… ${i+1} of ${M.length} moments`);prog(0.38+0.55*i/M.length);
+    let r2=null;try{r2=await EYE.look(v,M[i].t,dur,P,()=>cancel)}catch(e){if(e&&e.message==="seek"){if(raw.filter(x=>!x).length>=3)throw{code:"seek"}}else throw e}
+    if(cancel)throw{code:"stopped"};raw.push(r2);
+   }
+   const seen=EYE.decide(raw,M,P,how);
+   if(seen.filter(m=>m.sp).length<3)throw{code:"no_speaker"};
+   prog(0.97);
+   const people=P.map(x=>({p:x.p,x:x.x,y:x.y,looks:""}));
+   const A=score(people,seen,dur,how);
+   G.st.auto={file:G.st.file,at:Date.now(),dur,how,local:true,people,seen,res:A,me:null,words:null,wres:null,problem:""};G.save();
+   prog(null);msg(`Done. This phone checked ${seen.length} moments across the GD and found ${people.length} people. Find yourself by your picture and tap This is me.`);draw();$("#gdAres").scrollIntoView({behavior:"smooth"});
+   return;
+  }
   const overB=await Promise.all(over.map(c=>jpeg(c,0.8)));
   msg("Claude is finding everyone in the group…");
-  const N=+st.n||8;
   const r=await ask(`These are 3 pictures from one group discussion (GD) video in an Indian college, taken at the start, middle and end. The group should have about ${N} people.
 Number every GD participant you can see from left to right in picture 1 as Person 1, Person 2, and so on. Leave out teachers or observers who are clearly not part of the discussion.
 For each person give x and y, the centre of their face as fractions of the picture's width and height (0 to 1) in picture 1, and "looks": a few words to recognise them (clothing, hair, glasses). Describe only what is visible; never guess names, religion, caste or similar.
@@ -154,8 +179,10 @@ Reply with only JSON: {"pics":[{"i":1,"speaker":0,"sure":true,"alsoTalking":[],"
  }catch(e){
   back();prog(null);const c=e&&e.code;
   if(c==="stopped"){msg("Stopped. You can start the check again, or mark your turns yourself, under Mark it yourself instead.");return}
+  if(c==="eye_load"){msg("The face finder couldn't be downloaded. Check the internet connection and tap the button again, or mark your turns yourself, under Mark it yourself instead.",true);return}
+  if(c==="no_speaker"){msg("The check couldn't see whose mouth was moving in this video. Try a video where the camera stays still and everyone's face can be seen, or mark your turns yourself, under Mark it yourself instead.",true);return}
   if(c==="seek"){msg("This phone couldn't move through the video to take pictures. Try the automatic check on a laptop, or mark your turns yourself, under Mark it yourself instead.",true);return}
-  msg(c==="not_granted"?"The automatic check needs your permission to ask Claude. Tap the button again and choose Allow.":c==="rate_limited"?"Too many requests to Claude right now. Try again in a few minutes.":c==="no_images"?"Your Claude account can't look at pictures here, so the automatic check can't run. Mark your turns yourself, under Mark it yourself instead.":c==="no_people"?"Claude couldn't find the people in this video."+(e.problem?" "+e.problem:"")+" Try a video where the camera stays still and shows everyone's face, or mark your turns below.":c==="image_rejected"?"Claude couldn't use the pictures from this video. Try another video, or mark your turns below.":c==="session_expired"?"Sign in to Claude again, then try.":c==="too_few"?"Too few pictures could be taken from this video. Try again, or mark your turns below.":"The automatic check couldn't finish. You can try again, or mark your turns yourself, under Mark it yourself instead.",true);
+  msg(c==="not_granted"?"The automatic check needs your permission to ask Claude. Tap the button again and choose Allow.":c==="rate_limited"?"Too many requests to Claude right now. Try again in a few minutes.":c==="no_images"?"Your Claude account can't look at pictures here, so the automatic check can't run. Mark your turns yourself, under Mark it yourself instead.":c==="no_people"?(local?"The check couldn't find at least two faces in this video.":"Claude couldn't find the people in this video.")+(e.problem?" "+e.problem:"")+" Try a video where the camera stays still and shows everyone's face, or mark your turns below.":c==="image_rejected"?"Claude couldn't use the pictures from this video. Try another video, or mark your turns below.":c==="session_expired"?"Sign in to Claude again, then try.":c==="too_few"?"Too few pictures could be taken from this video. Try again, or mark your turns below.":"The automatic check couldn't finish. You can try again, or mark your turns yourself, under Mark it yourself instead.",true);
  }finally{busy=false;ctl=null;cancel=false;$("#gdAuto").textContent="Check the whole group automatically"}
 }
 
@@ -175,7 +202,7 @@ function score(P,seen,dur,how){
   const ft=((r<=1.8?0.3:Math.max(0,0.3-(r-1.8)*0.15))+0.3*clamp(1-overR*4,0,1)+0.25*att+(n>=2?0.15:n?0.08:0))*(n?1:0.6);
   const pct=v=>Math.round(v*100)+"%";
   const cat={
-   part:{score:sc(fp),note:n?`Seen speaking ${n===1?"once":n+" times"}, about ${dur2(sec)} in all (${pct(share)} of the talking; a fair share for ${N} people is about ${pct(fair)}).${firstSp===x.p?" Opened the discussion.":""}${late?" Spoke near the end.":""}`:"Not seen speaking in the moments Claude checked."},
+   part:{score:sc(fp),note:n?`Seen speaking ${n===1?"once":n+" times"}, about ${dur2(sec)} in all (${pct(share)} of the talking; a fair share for ${N} people is about ${pct(fair)}).${firstSp===x.p?" Opened the discussion.":""}${late?" Spoke near the end.":""}`:"Not seen speaking in the moments checked."},
    listen:{score:sc(fl),note:others.length?`Looked attentive in ${Math.round(att*others.length)} of ${others.length} moments while others spoke.`:"No moments where others spoke were checked."},
    team:{score:sc(ft),note:`${r>1.8?"Took much more than a fair share of the talking. ":""}${over?`Seemed to talk over others ${over===1?"once":over+" times"}. `:"Not seen talking over others. "}Whether they valued others' opinions needs the words.`}
   };
@@ -279,18 +306,18 @@ function draw(){
   <p class="small"><b>Tip:</b> ${esc(R.tip)}</p>
   ${me?`<div class="acts"><a class="btn" href="${esc(linkFor(A,R,x))}" target="_blank" rel="noopener" data-a="send">Send these marks (out of ${K.max})</a><button type="button" class="btn alt" data-a="words">${K.full?"Check my words and turns":"Add my words for all 5 marks"}</button></div><p class="small" data-m="${R.p}"></p>`:`<button type="button" class="mini" data-a="me">This is me</button>`}
  </div>`}).join("")}</div>
- <div class="livebox"><h4>Words on screen, for Clarity and Content</h4>
+ ${!sample?`<div class="livebox"><h4>Clarity and Content, for all 5 marks</h4><p class="small">Clarity of Expression and Content Relevance are marked from what you said. Tap <b>This is me</b> on your own card, then <b>Add my words for all 5 marks</b>: your turns are filled in under Mark it yourself, you type what you said in each turn, and you get your full scorecard out of 50.</p></div>`:`<div class="livebox"><h4>Words on screen, for Clarity and Content</h4>
   ${LS.ok(G.video())?`<p class="small">Tap the button and the video plays ${A.heard&&A.heardTo>3?"from "+fmt(A.heardTo):"from the start"} with sound. What each person says appears under the video with their number, and Clarity of Expression and Content Relevance are marked for everyone when the video ends. Keep the sound on and this tab open: a 15 minute GD takes 15 minutes. Your browser's own speech service turns the sound into words, so the sound goes to Google or Microsoft for this, and some words will be misheard.</p>
   <button type="button" class="btn" id="gdLive">${hearing?"Stop":A.heard&&A.heardTo>3?"Go on with words from "+fmt(A.heardTo):A.words&&A.words.length?"Play again with words on screen":"Play the video with words on screen"}</button>`
   :`<p class="small">To see what everyone says as the video plays, turn on Live Caption: in Chrome on a computer, open Settings, then Accessibility, then Live Caption. On many Android phones, press a volume button, then tap the Live Caption icon under the volume slider. The words only show on your screen, so to mark Clarity of Expression and Content Relevance, paste a transcript with times below.</p>`}
-  <p class="msg${A.liveErr?" bad":""}" id="gdLmsg" role="status">${A.liveErr?esc(LS.why(A.liveErr)+" You can paste the words instead, below."):""}</p></div>
- <details class="wordsbox"${A.words&&A.words.length&&A.wsrc!=="heard"?" open":""}><summary><b>Paste the words</b> <span class="small">(a transcript with times)</span></summary>
+  <p class="msg${A.liveErr?" bad":""}" id="gdLmsg" role="status">${A.liveErr?esc(LS.why(A.liveErr)+" You can paste the words instead, below."):""}</p></div>`}
+ ${!sample?"":`<details class="wordsbox"${A.words&&A.words.length&&A.wsrc!=="heard"?" open":""}><summary><b>Paste the words</b> <span class="small">(a transcript with times)</span></summary>
   <p class="small">To mark Clarity of Expression and Content Relevance for everyone, you can also paste a transcript with times. A free way, on a laptop: upload the GD video to YouTube as Unlisted, wait until its automatic captions are ready (this can take a while after the upload), open the video, tap <b>…more</b> under it, then <b>Show transcript</b>. Select all the lines with their times, copy them and paste them here. A caption file (SRT or VTT) works too. Once added, each person's words show under the video as it plays.</p>
   <div class="fld"><label for="gdTrIn">Transcript with times</label><textarea id="gdTrIn" rows="6" placeholder="0:05&#10;I think electric vehicles are the future&#10;0:12&#10;I agree, and to add to that…">${esc(A.trText||"")}</textarea></div>
   <button type="button" class="btn alt" id="gdTrGo">Use this transcript</button><p class="msg" id="gdWmsg" role="status"></p>
-  </details>
+  </details>`}
  ${A.words&&A.words.length?`<details class="trd"><summary>Words by person (${A.words.reduce((a,w)=>a+WW.count(w.text),0)})</summary><ol class="trl">${A.words.map(w=>`<li><span class="small">${fmt(w.s)}</span> <b>${esc(who(speakerAt(A,(w.s+w.e)/2)))}:</b> ${esc(w.text)}</li>`).join("")}</ol></details>`:""}
- <p class="small hownote">How this works: the page measures how loud the sound is to find when someone is talking, takes pictures at those moments, and Claude decides who is speaking from mouth movement and gestures. Claude doesn't hear the sound itself, and it can mix people up when faces are small, turned away or hidden. Check your own row against the video.</p>`;
+ ${A.local?`<p class="small hownote">How this works: the page measures how loud the sound is to find when someone is talking, then looks closely at every face at those moments, right here on this device, to see whose mouth is moving. Nothing is uploaded and no sign-in is needed. It can mix people up when faces are small, turned away or hidden, so check your own row against the video.</p>`:`<p class="small hownote">How this works: the page measures how loud the sound is to find when someone is talking, takes pictures at those moments, and Claude decides who is speaking from mouth movement and gestures. Claude doesn't hear the sound itself, and it can mix people up when faces are small, turned away or hidden. Check your own row against the video.</p>`}`;
  box.querySelectorAll(".thumb").forEach(s=>{const t=thumbs[s.dataset.t];if(t)s.appendChild(t)});
  box.hidden=false;
 }
