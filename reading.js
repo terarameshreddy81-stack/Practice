@@ -30,6 +30,19 @@ try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v==="obje
 if(!LV[st.level])st.level="basic";if(!Array.isArray(st.hist))st.hist=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const story=()=>STORIES.find(s=>s.id===st.story&&s.level===st.level)||null;
+/* Level unlocking: Moderate opens once the student scores PASS_MARK per cent or more (6 out of 10 at 60%) in the
+   comprehension questions on a Basic story, and Advanced once they score it on a Moderate story. Change this one
+   number to change the pass mark (for example 50 for 50%). Scores are read from this device's comprehension results. */
+const PASS_MARK=60,LVORD=["basic","moderate","advanced"],PASSN=Math.ceil(PASS_MARK*10/100-1e-9);
+function compBest(lv){let b=null;const up=x=>{x=+x;if(x>=0&&(b==null||x>b))b=x};
+ try{const C=JSON.parse(localStorage.getItem("wwcomp-v1")||"null")||{};
+  if(C.best&&C.best[lv]!=null)up(C.best[lv]);
+  Object.entries(C.a||{}).forEach(([id,r])=>{const s=STORIES.find(x=>x.id===id);if(s&&s.level===lv&&r&&r.res)up(r.res.total)});
+  (C.hist||[]).forEach(h=>{if(h&&h.l===LV[lv].name)up(h.m)})}catch(e){}
+ return b}
+function lvOpen(lv){const i=LVORD.indexOf(lv);if(i<=0)return true;for(let j=i-1;j<LVORD.length;j++){const b=compBest(LVORD[j]);if(b!=null&&b>=PASSN)return true}return false}
+function lockMsg(lv){const p=LVORD[LVORD.indexOf(lv)-1],b=compBest(p);return `The ${LV[lv].name} level is locked for now. Score ${PASSN} or more out of 10 (${PASS_MARK}%) in the questions on a ${LV[p].name} story to unlock it. `+(b==null?`You haven't done the questions on a ${LV[p].name} story on this device yet.`:`Your best ${LV[p].name} score so far: ${b}/10.`+(b<PASSN?` You need ${PASSN-b} more mark${PASSN-b===1?"":"s"}.`:""))}
+if(!lvOpen(st.level)){st.level=[...LVORD].reverse().find(lvOpen)||"basic";st.story=""}
 
 /* sentences of a story, each with its words, so the page can light up the one being read */
 function split(text){
@@ -84,12 +97,15 @@ root.innerHTML=`
 
 /* ---------- level and story ---------- */
 function drawLevels(){
- $("#rdLv").innerHTML=Object.entries(LV).map(([k,L])=>`<button type="button" role="radio" aria-checked="${k===st.level}" data-lv="${k}"><b>${L.name}</b><span>${L.words} words</span><small>${esc(L.about)}</small></button>`).join("");
+ if(!lvOpen(st.level)){st.level=[...LVORD].reverse().find(lvOpen)||"basic";st.story=""}
+ $("#rdLv").innerHTML=Object.entries(LV).map(([k,L])=>{const lk=!lvOpen(k);return `<button type="button" role="radio" aria-checked="${k===st.level}" data-lv="${k}"${lk?` class="lk" aria-disabled="true"`:""}><b>${L.name}${lk?" &#128274;":""}</b><span>${L.words} words</span><small>${lk?`Locked: score ${PASSN} out of 10 in ${LV[LVORD[LVORD.indexOf(k)-1]].name} questions`:esc(L.about)}</small></button>`}).join("");
+ {let m=document.getElementById("rdLvMsg");if(!m){m=document.createElement("p");m.id="rdLvMsg";m.className="small";m.setAttribute("role","status");$("#rdLv").after(m)}
+  const nx=LVORD.find(k=>!lvOpen(k));m.textContent=nx?`Moderate opens when you score ${PASSN} out of 10 (${PASS_MARK}%) in the questions on a Basic story, and Advanced when you score it on a Moderate story.`:"";}
  const list=STORIES.filter(s=>s.level===st.level&&(!s.extra||s.id===st.story));
  if(!list.some(s=>s.id===st.story)){st.story=list[0]?list[0].id:"";}
  $("#rdList").innerHTML=list.map((s,i)=>`<button type="button" aria-pressed="${s.id===st.story}" data-st="${esc(s.id)}"><b>${s.extra?"New passage: ":(i+1)+". "}${esc(s.title)}</b><small>${esc(s.text.split(/(?<=[.!?])\s/)[0].slice(0,90))}</small></button>`).join("");
 }
-$("#rdLv").addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(!b)return;stopVoice();st.level=b.dataset.lv;st.story="";st.res=null;save();drawLevels();drawStory();drawCard()});
+$("#rdLv").addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(!b)return;if(!lvOpen(b.dataset.lv)){const m=document.getElementById("rdLvMsg");if(m){m.textContent=lockMsg(b.dataset.lv);m.classList.add("lkmsg")}return}stopVoice();st.level=b.dataset.lv;st.story="";st.res=null;save();drawLevels();drawStory();drawCard()});
 $("#rdList").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(!b)return;stopVoice();st.story=b.dataset.st;st.res=null;save();drawLevels();drawStory();drawCard();$("#rdStoryStep").scrollIntoView({behavior:"smooth",block:"start"})});
 
 let SENT=[];
@@ -358,6 +374,6 @@ function drawHist(){
 drawLevels();drawStory();if(st.mode)setMode(st.mode);drawCard();drawHist();
 window.addEventListener("claude:export",e=>{try{const s=story();if(s)e.detail.setRows("#rdText",[{Story:s.title,Level:LV[s.level].name,Words:count(s.text),Text:s.text}])}catch(x){}});
 /* opens any story or passage, including the extra passages used for new comprehension tests */
-function select(id){const s=STORIES.find(x=>x.id===id);if(!s)return false;stopVoice();st.level=s.level;st.story=s.id;st.res=null;save();drawLevels();drawStory();drawCard();return true}
-window.WWReading=Object.freeze({analyse,mark,split,count,LV,get st(){return st},formLink,ck,select});
+function select(id){const s=STORIES.find(x=>x.id===id);if(!s||!lvOpen(s.level))return false;stopVoice();st.level=s.level;st.story=s.id;st.res=null;save();drawLevels();drawStory();drawCard();return true}
+window.WWReading=Object.freeze({analyse,mark,split,count,LV,get st(){return st},formLink,ck,select,lvOpen,PASS_MARK,PASSN,levels(){drawLevels()}});
 }

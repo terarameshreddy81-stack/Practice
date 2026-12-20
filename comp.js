@@ -102,7 +102,8 @@ function draw(){
  const s=cur(),form=$("#cmForm");
  if(!s||!DATA[s.id]){li.hidden=true;return}
  li.hidden=false;const r=rec(s.id),R=r.res&&r.res.story===s.id?r.res:null;
- $("#cmIntro").textContent=R?`You scored ${R.total} out of ${OF} on "${s.title}". The right answers are explained under each question. To take the test again, tap Take a new test: you get a new passage.`:(note?note+" ":"")+`Read "${s.title}" above, or listen to it, then answer these 9 questions. You can look back at the passage while you answer. 10 marks.`;note="";
+ const NX={basic:"moderate",moderate:"advanced"}[s.level],PN=RD&&RD.PASSN||6;
+ $("#cmIntro").textContent=R?`You scored ${R.total} out of ${OF} on "${s.title}".`+(NX?(R.total>=PN?` You scored ${RD&&RD.PASS_MARK||60}% or more, so the ${LVN[NX]} level is open for you.`:` Score ${PN} or more out of ${OF} on a ${LVN[s.level]} story to open the ${LVN[NX]} level.`):"")+` The right answers are explained under each question. To take the test again, tap Take a new test: you get a new passage.`:(note?note+" ":"")+`Read "${s.title}" above, or listen to it, then answer these 9 questions. You can look back at the passage while you answer. 10 marks.`;note="";
  form.innerHTML=qHTML(s,r,R);drawCard();drawHist();
 }
 function drawCard(){
@@ -133,9 +134,9 @@ $("#cmForm").addEventListener("submit",e=>{e.preventDefault();const s=cur();if(!
  const miss=DATA[s.id].q.map((q,i)=>r.c[i]==null?i+1:0).filter(Boolean);
  if(miss.length){err.textContent=`Answer ${miss.length===1?"question "+miss[0]:"questions "+miss.join(", ")} first.`;const f=li.querySelector(`fieldset[data-q="${miss[0]-1}"]`);f&&f.scrollIntoView({block:"center",behavior:"smooth"});return}
  if(words(r.t)<3){err.textContent="Write your answer to question 9 in a sentence or two first.";$("#cmOwn").focus();return}
- r.res=grade(s,r);C.cnt[s.level]=r.res.n;C.seen[s.id]=r.res.at;
+ r.res=grade(s,r);C.cnt[s.level]=r.res.n;C.seen[s.id]=r.res.at;C.best=C.best||{};C.best[s.level]=Math.max(+C.best[s.level]||0,r.res.total);
  C.hist=[{d:new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}),t:s.title,l:LVN[s.level],m:r.res.total}].concat(C.hist).slice(0,8);
- save();draw();$("#cmCard").scrollIntoView({behavior:"smooth",block:"start"});
+ save();if(RD&&RD.levels)RD.levels();draw();$("#cmCard").scrollIntoView({behavior:"smooth",block:"start"});
 });
 li.addEventListener("click",e=>{const s=cur();if(!s)return;
  if(e.target.closest("#cmSend")){if(!String(C.name).trim()||!String(C.roll).trim()){e.preventDefault();$("#cmSendErr").textContent="Write your full name and roll number first.";const n=$("#cmCard #"+(String(C.name).trim()?"cm_roll":"cm_name"));n&&n.focus();return}
