@@ -5,7 +5,7 @@
 {
 const G=window.GDAPI;if(!G)throw new Error("gd.js must load first");
 const $=s=>document.querySelector(s),{esc,fmt,dur2,clamp,BANDS,bandIx}=G;
-const WW=window.WWWords,KEY="wwjam-v1",TOTAL=50,MINW=20;
+const WW=window.WWWords,KEY="wwjam-v1",TOTAL=50,MINW=20,MARKING="https://terarameshreddy81-stack.github.io/Practice/marking.html";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const KINDS={jam1:{label:"JAM",lim:60,name:"JAM (Just A Minute)"},imp1:{label:"Impromptu",lim:60,name:"Impromptu, 1 minute"},imp2:{label:"Impromptu",lim:120,name:"Impromptu, 2 minutes"},imp3:{label:"Impromptu",lim:180,name:"Impromptu, 3 minutes"}};
@@ -19,7 +19,7 @@ const words=s=>String(s||"").toLowerCase().match(/[a-z0-9']+/g)||[];
 
 let st={name:"",roll:"",kind:"jam1",topic:"",file:null,dur:0,snd:null,start:null,end:null,text:"",raw:"",lines:null,res:null,ai:null};
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v==="object")st=Object.assign(st,v)}catch(e){}
-if(!KINDS[st.kind])st.kind="jam1";if(!st.raw&&st.text)st.raw=st.text;delete st.heard;
+if(!KINDS[st.kind])st.kind="jam1";if(st.snd&&!st.snd.fail&&!st.snd.v)st.snd=null; /* measured with the old pause rule: measure again */if(!st.raw&&st.text)st.raw=st.text;delete st.heard;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let file=null,url=null,sample=null,busy=false;
 const vid=$("#jamVid");
@@ -92,13 +92,16 @@ function liveSound(dur,onp){ // must start inside a tap: plays a silent copy at 
 function analyse(lv){ // levels every 0.1 s -> when the speaker talked, and the pauses
  if(!lv||lv.length<20)return null;
  const db=lv.map(r=>20*Math.log10(Math.max(r,1e-6))),srt=db.slice().sort((a,b)=>a-b),q=p=>srt[Math.min(srt.length-1,Math.floor(p*srt.length))];
- const lo=q(0.05),hi=q(0.95);if(hi-lo<10)return null; // speech and silence can't be told apart
- const thr=lo+0.3*(hi-lo),on=db.map((v,i)=>[db[i-1]??v,v,db[i+1]??v].sort((a,b)=>a-b)[1]>thr);
- let runs=[],s=-1;on.forEach((v,i)=>{if(v&&s<0)s=i;if(!v&&s>=0){runs.push([s/10,i/10]);s=-1}});if(s>=0)runs.push([s/10,on.length/10]);
+ const lo=q(0.05),hi=q(0.95),range=hi-lo;if(range<10)return null; // speech and silence can't be told apart
+ // Speech must be well above the quietest sound AND within 12 dB of the speaker's usual loudness. Phones raise the background
+ // noise in every pause, and the old rule took that noise for speech, so real pauses were missed.
+ const top=q(0.9),thr=Math.max(lo+0.3*range,top-12),on=db.map((v,i)=>[db[i-1]??v,v,db[i+1]??v].sort((a,b)=>a-b)[1]>thr);
+ let runs=[],s=-1;on.forEach((v,i)=>{if(v&&s<0)s=i;if(!v&&s>=0){runs.push([s,i]);s=-1}});if(s>=0)runs.push([s,on.length]);
+ runs=runs.filter(r=>r[1]-r[0]>=2&&Math.max(...db.slice(r[0],r[1]))>=top-10).map(r=>[r[0]/10,r[1]/10]); // short or faint bursts (a cough, a bench, a far voice) aren't speech
  const m=[];for(const r of runs){const p=m[m.length-1];if(p&&r[0]-p[1]<0.3)p[1]=r[1];else m.push(r.slice())}
- runs=m.filter(r=>r[1]-r[0]>=0.2);if(!runs.length)return null;
- const pauses=[];for(let i=1;i<runs.length;i++){const g=runs[i][0]-runs[i-1][1];if(g>=1)pauses.push([Math.round(runs[i-1][1]*10)/10,Math.round(runs[i][0]*10)/10])}
- return{start:runs[0][0],end:runs[runs.length-1][1],voiced:Math.round(runs.reduce((a,r)=>a+r[1]-r[0],0)*10)/10,pauses};
+ runs=m;if(!runs.length)return null;
+ const pauses=[],sp=[],rd=x=>Math.round(x*10)/10;for(let i=1;i<runs.length;i++){const g=runs[i][0]-runs[i-1][1];if(g>=1)pauses.push([rd(runs[i-1][1]),rd(runs[i][0])]);else if(g>=0.5)sp.push([rd(runs[i-1][1]),rd(runs[i][0])])}
+ return{v:2,range:Math.round(range),start:runs[0][0],end:runs[runs.length-1][1],voiced:Math.round(runs.reduce((a,r)=>a+r[1]-r[0],0)*10)/10,pauses,sp};
 }
 async function measure(tap){
  if(!file||busy)return;const dur=st.dur||vid.duration||0;if(!dur)return;
@@ -120,9 +123,9 @@ const parseT=v=>{v=String(v||"").trim();const m=v.match(/^(\d+):(\d{1,2}(?:\.\d)
 function span(){const d=st.dur||0,s=st.start??0,e=st.end??d;return{s,e,t:Math.max(0,e-s)}}
 function drawTime(){
  const box=$("#jamTime");if(!st.dur){box.hidden=true;return}box.hidden=false;
- const K=KINDS[st.kind],S=span(),a=st.snd&&!st.snd.fail?st.snd:null,P=a?a.pauses.filter(p=>p[0]>=S.s-0.5&&p[1]<=S.e+0.5):[];
+ const K=KINDS[st.kind],S=span(),a=st.snd&&!st.snd.fail&&st.snd.range>=14?st.snd:null,P=a?a.pauses.filter(p=>p[0]>=S.s-0.5&&p[1]<=S.e+0.5):[],noisy=st.snd&&!st.snd.fail&&!a;
  $("#jam_start").value=fmt(S.s);$("#jam_end").value=fmt(S.e);
- $("#jamTsum").innerHTML=`<b>${dur2(Math.round(S.t))}</b> of speaking against a limit of ${dur2(K.lim)}${a?`, with ${P.length} ${P.length===1?"pause":"pauses"} of 1 second or more`:""}. ${a?"Measured from the sound.":"Set from the whole video, because the sound wasn't measured."}`;
+ $("#jamTsum").innerHTML=`<b>${dur2(Math.round(S.t))}</b> of speaking against a limit of ${dur2(K.lim)}${a?`, with ${P.length} ${P.length===1?"pause":"pauses"} of 1 second or more`:""}. ${a?"Measured from the sound.":noisy?"Measured from the sound, but the background is too loud to count pauses.":"Set from the whole video, because the sound wasn't measured."}`;
 }
 ["#jam_start","#jam_end"].forEach(id=>$(id).addEventListener("change",e=>{const v=parseT(e.target.value),d=st.dur||0;
  if(v==null||v<0||v>d+0.5){e.target.classList.add("badin");return}e.target.classList.remove("badin");
@@ -165,36 +168,40 @@ function caption(){const c=$("#jamCap");if(live)return;const L=st.lines&&st.line
 ["timeupdate","seeked","pause","play"].forEach(ev=>vid.addEventListener(ev,caption));
 
 /* ---------- 3. marks ---------- */
-function timeScore(t,lim){ // Time Management from the measured speaking time
- const under=Math.max(0,0.9-t/lim),over=Math.max(0,(t-lim-5)/lim),d=under+over;
- return d===0?10:d<=0.03?9:d<=0.12?8:d<=0.2?7:d<=0.3?6:d<=0.4?5:d<=0.55?4:d<=0.7?3:d<=0.85?2:1;
+function timeScore(t,lim){ // Time Management: 10 within 5% of the limit; 1 mark off for every further 6% short, or 4% over (speaking past the bell counts a little more)
+ const d=(t-lim)/lim,off=Math.abs(d)<=0.05?0:d<0?(-d-0.05)/0.06:(d-0.05)/0.04;
+ return clamp(Math.floor(10-off+1e-9),1,10);
 }
 const FILL=/\b(?:um+|uh+m*|erm*|ah+|hmm+|you know|i mean)\b/g;
 const LINK=["first","firstly","secondly","second","thirdly","then","next","also","moreover","furthermore","because","therefore","however","but","for example","for instance","such as","finally","in conclusion","to conclude","lastly","on the other hand","in short","to sum up","as a result","so"];
 const ERR=[/\b(he|she|it) (don't|have)\b/,/\bmore (better|worse|easier|harder)\b/,/\b(discuss|explain) about\b/,/\breturn back\b/,/\brepeat again\b/,/\bcope up\b/,/\bi am agree\b/,/\bmyself (is|am)\b/,/\bone of the (\w+[^s]) (is|are)\b/,/\bpeoples\b/,/\bmore than one \w+s\b/,/\bmost (best|worst)\b/,/\bin these modern days\b/,/\bwhat is your good name\b/,/\b(is|are) having\b/,/\bdo the needful\b/];
 const STOP=new Set("the a an and or of to in on for is are be with should we our it this that how why what will can does do vs versus about".split(" "));
 function measures(){
- const K=KINDS[st.kind],S=span(),W=words(st.text),a=st.snd&&!st.snd.fail?st.snd:null;
- const P=a?a.pauses.filter(p=>p[0]>=S.s-0.5&&p[1]<=S.e+0.5):null;
+ const K=KINDS[st.kind],S=span(),W=words(st.text),a0=st.snd&&!st.snd.fail&&st.snd.v?st.snd:null,a=a0&&a0.range>=14?a0:null; // under 14 dB the voice is too close to the background to count pauses
+ const P=a?a.pauses.filter(p=>p[0]>=S.s-0.5&&p[1]<=S.e+0.5):null,SP=a?(a.sp||[]).filter(p=>p[0]>=S.s-0.5&&p[1]<=S.e+0.5):null;
  const fill=(String(st.text).toLowerCase().match(FILL)||[]).length,rep=(String(st.text).toLowerCase().match(/\b(\w+) \1\b/g)||[]).length;
- const pk=a&&a.peaks?a.peaks.filter(t=>t>=S.s&&t<=S.e).length:null,full=W.length>=MINW;
+ const pk=a&&a0.peaks?a0.peaks.filter(t=>t>=S.s&&t<=S.e).length:null,full=W.length>=MINW;
  const sps=pk!=null&&S.t>5?pk/S.t:null,ewpm=sps!=null?Math.round(sps*60/1.5):null; // about 1.5 syllables a word
- return{K,S,n:W.length,full,wpm:full&&S.t>5?Math.round(W.length/(S.t/60)):0,sps,ewpm,voiced:a?Math.round(clamp(a.voiced/Math.max(1,a.end-a.start),0,1)*100):null,pauses:P,long:P?P.filter(p=>p[1]-p[0]>=3).length:null,longest:P&&P.length?Math.max(...P.map(p=>p[1]-p[0])):0,fill,rep,src:srcText(),keys:full?JR.map(x=>x.k):["flu","time"]};
+ const noisy=!!(a0&&!a),fluOK=full||!!P||ewpm!=null;
+ return{K,S,n:W.length,full,wpm:full&&S.t>5?Math.round(W.length/(S.t/60)):0,sps,ewpm,voiced:a?Math.round(clamp(a.voiced/Math.max(1,a.end-a.start),0,1)*100):null,pauses:P,short:SP?SP.length:null,long:P?P.filter(p=>p[1]-p[0]>=3).length:null,longest:P&&P.length?Math.max(...P.map(p=>p[1]-p[0])):0,fill,rep,src:srcText(),noisy,fluOK,fcap:full&&P?9:8,keys:full?JR.map(x=>x.k):fluOK?["flu","time"]:["time"]};
 }
-function instant(M){ // quick marks from what can be counted; Claude's marks replace the first four
+function instant(M){ // marks from what was counted; Claude's marks replace the first four
  const t=String(st.text).toLowerCase(),W=words(t),n=W.length,exp=M.K.lim/60*120;
- const rate=M.full?M.wpm:M.ewpm;let flu=10;if(rate!=null&&rate>0){if(rate<100)flu-=(100-rate)/12;if(rate>180)flu-=(rate-180)/20}
- if(M.pauses){const ppm=M.pauses.length/Math.max(0.25,M.S.t/60);if(ppm>2)flu-=(ppm-2)*0.8;flu-=Math.min(3,M.long)}
+ // Fluency starts at its ceiling and loses marks for what was measured. Ceiling 8 without both the words and a clear
+ // recording (um, repeats and restarts can't be checked), 9 with them (confidence can't be measured by the page).
+ const rate=M.full?M.wpm:M.ewpm;let flu=M.fcap;if(rate!=null&&rate>0){if(rate<100)flu-=(100-rate)/12;if(rate>180)flu-=(rate-180)/20}
+ if(M.pauses){const ppm=M.pauses.length/Math.max(0.25,M.S.t/60);if(ppm>2)flu-=(ppm-2)*0.6;flu-=Math.min(3,M.long);const spm=(M.short||0)/Math.max(0.25,M.S.t/60);if(spm>6)flu-=Math.min(2,(spm-6)*0.25)}
  flu-=(M.fill+M.rep)/Math.max(1,n)*100*0.5;
  const kw=words(st.topic).filter(w=>w.length>=4&&!STOP.has(w)),kf=kw.length?kw.filter(k=>W.some(w=>w.startsWith(k.slice(0,Math.max(4,k.length-2))))).length/kw.length:0.5;
  const con=3+4*kf+3*Math.min(1,n/exp);
  const used=LINK.filter(l=>new RegExp("\\b"+l+"\\b").test(t)),end=/\b(in conclusion|to conclude|to sum up|finally|in short|lastly)\b/.test(t),ex=/\b(for example|for instance|such as)\b/.test(t);
  const flow=2+Math.min(5,used.length*0.8)+(end?2:0)+(ex?1:0);
  const errs=ERR.reduce((a,r)=>a+(r.test(t)?1:0),0),ttr=n?new Set(W.slice(0,120)).size/Math.min(n,120):0;
- const lang=6+(ttr>0.62?2:ttr>0.52?1:0)+(W.filter(w=>w.length>=8).length/Math.max(1,n)>0.08?1:0)-errs*1.5;
- const r=x=>clamp(Math.round(x),1,10);
- if(!M.full)return{flu:r(Math.min(flu,M.pauses?10:6)),con:null,flow:null,lang:null,errs:0};
- return{flu:r(flu),con:r(con),flow:r(flow),lang:r(lang),errs};
+ const lang=5+(ttr>0.62?2:ttr>0.52?1:0)+(W.filter(w=>w.length>=8).length/Math.max(1,n)>0.08?1:0)-errs*1.5;
+ const r=(x,c)=>clamp(Math.floor(x+1e-9),1,c); // never rounded up
+ const f=M.fluOK?r(flu,M.fcap):null;
+ if(!M.full)return{flu:f,con:null,flow:null,lang:null,errs:0};
+ return{flu:f,con:r(con,8),flow:r(flow,8),lang:r(lang,8),errs}; // a word count can't show Excellent content, flow or language: 9 and 10 need Claude or your teacher
 }
 function result(){
  const M=measures(),I=instant(M),A=st.ai,c={},parts=JR.filter(x=>M.keys.includes(x.k)),of=parts.length*10;
@@ -240,8 +247,8 @@ function feedback(R){
  }else if(good.length<2&&M.voiced!=null&&M.voiced>=65)good.push(`Kept talking for ${M.voiced}% of your speaking time.`);
  const mix=(L,k)=>L.length>2&&k&&k<L.length?[L[0],L[k]]:L.slice(0,2); // one about delivery and one about the words
  const G2=mix(good,dg),F2=mix(fix,df);good.length=0;good.push(...G2);fix.length=0;fix.push(...F2);
- for(const x of ["Finished the speech and recorded it, which is how speaking improves.","Faced the camera and gave the speech in one go."])if(good.length<2&&!good.includes(x))good.push(x);
- for(const x of ["Add one real example or figure to each point to make it stronger.","Look at the camera as you speak, as if you were talking to one listener."])if(fix.length<2&&!fix.includes(x))fix.push(x);
+ for(const x of ["Finished the speech and recorded it, which is how speaking improves."])if(good.length<2&&!good.includes(x))good.push(x);
+ for(const x of ["Add one real example or figure to each point to make it stronger.","Watch your video once and note one place where you could say it more clearly."])if(fix.length<2&&!fix.includes(x))fix.push(x);
  const tip=!M.full?"Type or paste what you said under Your words: you then get marks and feedback on content, flow and language as well, out of 50.":
   !/\b(for example|for instance|such as)\b/.test(t)?"Next time, give one real example for each point, such as something from your town, college or family.":
   "Next time, try the PREP pattern: make your Point, give a Reason, add an Example, then state your Point again.";
@@ -272,7 +279,7 @@ ${meas} From the words: ${M.n} words; ${M.wpm} words per minute; filler sounds f
 The words below were ${M.src}.${st.lines&&st.lines.length?" They most likely come from automatic captions: punctuation may be missing, some words may be misheard, and filler sounds like um are often dropped. Do not mark down missing punctuation or words that are clearly mishearings; judge grammar and vocabulary from what is plainly the speaker's own wording.":" Typed text can be tidier than the speech, so weigh the measured pauses and speed for fluency."}
 """${String(st.text).slice(0,8000)}"""
 ${imgs.length?`The ${imgs.length} pictures are taken at even steps while the student speaks. Use them only for confidence: eye contact with the camera, posture, gestures and expression.`:"There are no pictures."}
-Mark each of these from 1 to 10 on the teacher's rubric. Pick the band whose description fits, then the number within it. Do not round up: a speech that is good but not excellent gets 7 or 8.
+Mark each of these from 1 to 10 on the teacher's rubric. Pick the band whose description fits, then the number within it. Base every mark on evidence you can point to in the words or the measures, and name that evidence in the note. Give 9 or 10 only when everything in the Excellent description is clearly shown; when you are unsure between two bands, choose the lower one. Do not round up: a speech that is good but not excellent gets 7 or 8. Do not reward length, confident tone or politeness on their own. Fluency & Confidence must stay close to the measures: the page measured it as ${instant(M).flu} out of ${M.fcap}, and your mark is kept within 1 of that.
 ${rub}
 Fluency & Confidence uses the measured pauses, speed and fillers together with the pictures. Content Relevance is about how well the words answer the topic. Logical Flow is about an opening, ideas in order with links, and a close.
 Reply with only JSON: {"flu":{"score":0,"note":""},"con":{"score":0,"note":""},"flow":{"score":0,"note":""},"lang":{"score":0,"note":""},"strengths":["",""],"improve":["",""],"fixes":[{"said":"","better":""}],"next":"","seen":"","problem":""}
@@ -281,12 +288,13 @@ Each note is one sentence about this speech. strengths and improve: two short po
 Topic: ${st.topic||"not given"}
 ${meas}
 ${imgs.length?`The ${imgs.length} pictures are taken at even steps while the student speaks. Use them for confidence: eye contact with the camera, posture, gestures, expression and whether the student seems to be reading.`:"There are no pictures, so mark from the measures only and say so in the note."}
-Mark Fluency & Confidence from 1 to 10 on the teacher's rubric. Pick the band whose description fits, then the number within it. Steady talking with few long pauses and a natural speed (about 3 to 5 syllables a second) is fluent; many long pauses, long silences or a very slow speed is hesitant. Do not round up.
+Mark Fluency & Confidence from 1 to 8 on the teacher's rubric. 9 and 10 are not possible here, because without the words nobody can check for um, repeated words or restarts. Pick the band whose description fits, then the number within it. Steady talking with few long pauses and a natural speed (about 3 to 5 syllables a second) is fluent; many long pauses, long silences or a very slow speed is hesitant. The page measured it as ${instant(M).flu??"not measurable"} out of 8, and your mark is kept within 1 of that. When you are unsure between two bands, choose the lower one. Do not round up.
 ${rub}
 Reply with only JSON: {"flu":{"score":0,"note":""},"strengths":[""],"improve":[""],"next":"","seen":"","problem":""}
 The note is one sentence about this speech that names the measures you relied on. strengths and improve: one or two points each about delivery only, written to the student as "you". next: one practical thing to try in the next speech. seen: one sentence on what the pictures show about confidence, or empty. problem: anything that stopped fair marking (for example no one is speaking, more than one person speaks, or the face is not visible), else empty.`;
   let d=null;for(let k=0;k<2;k++){try{d=await sample.json(prompt,{modelTier:"default",images:imgs.length?imgs:undefined});break}catch(e){if(e&&e.code==="rate_limited"&&k===0){m.textContent="Claude is busy. Waiting 30 seconds, then trying once more…";await sleep(30000);continue}if(e&&e.code==="image_rejected"&&imgs.length){imgs.length=0;continue}throw e}}
-  const I=instant(M),g=k=>!AK.includes(k)?null:d&&d[k]&&typeof d[k].score==="number"&&isFinite(d[k].score)?{score:clamp(Math.round(d[k].score),1,10),note:String(d[k].note||"").slice(0,300)}:(I[k]==null?null:{score:I[k],note:""});
+  const I=instant(M),lo=k=>k==="flu"&&I.flu!=null?Math.max(1,I.flu-1):1,hi=k=>k==="flu"?(I.flu!=null?Math.min(M.fcap,I.flu+1):M.fcap):10; // Claude can't hear the sound: its fluency mark stays within 1 of the measured one
+  const g=k=>!AK.includes(k)?null:d&&d[k]&&typeof d[k].score==="number"&&isFinite(d[k].score)?{score:clamp(Math.floor(d[k].score),lo(k),hi(k)),note:String(d[k].note||"").slice(0,300)}:(I[k]==null?null:{score:I[k],note:""});
   const L=(a,n)=>(Array.isArray(a)?a:[]).map(x=>String(x||"").trim().slice(0,240)).filter(Boolean).slice(0,n);
   st.ai={full:M.full,flu:g("flu"),con:g("con"),flow:g("flow"),lang:g("lang"),strengths:L(d&&d.strengths,3),improve:L(d&&d.improve,3),
    fixes:(M.full&&Array.isArray(d&&d.fixes)?d.fixes:[]).filter(x=>x&&x.said&&x.better).slice(0,4).map(x=>({said:String(x.said).slice(0,160),better:String(x.better).slice(0,160)})),
@@ -300,29 +308,38 @@ The note is one sentence about this speech that names the measures you relied on
 function formLink(R){
  const d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),of=R.of,sc=clamp(R.total,0,of),K=R.M.K;
  const topic=String(st.topic||"no topic").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=R.parts.map(x=>x.short+" "+R.c[x.k].score+"/10").join("; ")+(R.M.full?"":"; Content, Flow and Language not marked: no words")+`; ${K.name}; spoke ${dur2(Math.round(R.M.S.t))} of ${dur2(K.lim)}; ${R.M.full?R.M.wpm+" words a minute":R.M.ewpm!=null?"about "+R.M.ewpm+" words a minute from the sound":"speed not measured"}; ${R.M.pauses?R.M.pauses.length+" pauses of 1 s or more":"pauses not measured"}; ${R.M.full?"words "+R.M.src:"automatic, from the sound and pictures"}; ${R.ai?"marked by Claude":"quick estimate"}`;
+ const det=R.parts.map(x=>x.short+" "+R.c[x.k].score+"/10").join("; ")+notMarked(R.M).map(x=>"; "+x).join("")+`; ${K.name}; spoke ${dur2(Math.round(R.M.S.t))} of ${dur2(K.lim)}; ${R.M.full?R.M.wpm+" words a minute":R.M.ewpm!=null?"about "+R.M.ewpm+" words a minute (estimate from the sound)":"speed not measured"}; ${R.M.pauses?R.M.pauses.length+" pauses of 1 s or more":R.M.noisy?"pauses not counted: too much background sound":"pauses not measured"}; ${R.M.full?"words "+R.M.src:"automatic, from the sound"+(R.ai&&st.ai.pics?" and pictures":"")}; ${R.ai?"marked by Claude":"marked by the page"}; rules v2`;
  const v={test:K.label+": "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(of),wrong:(det+fbText(R)).slice(0,1400),code:`JAM|${d}|${nm}|${sc}/${of}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|jam-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
 const tone=b=>b===0?"ok":b===1?"ok":b===2?"mid":"low";
+function notMarked(M){const o=[];if(!M.full)o.push("Content, Flow and Language not marked: no words");if(!M.fluOK)o.push("Fluency not marked: "+(M.noisy?"too much background sound":"the sound couldn't be measured"));return o}
+function trustHTML(R){const M=R.M,o=[];
+ if(!M.full)o.push("Content, Logical Flow and Grammar & Vocabulary are not marked, because the page needs your words for them. They are left out of your total, not given low or high marks.");
+ if(!M.fluOK)o.push(M.noisy?"The background sound was almost as loud as your voice, so pauses couldn't be counted and Fluency is not marked. Record again in a quieter place.":"The sound of this video couldn't be measured, so Fluency is not marked.");
+ else if(!M.full)o.push("Fluency is measured from the sound only, so its highest mark is 8: the page can't hear um, repeated words or restarts without your words.");
+ if(!M.full&&M.ewpm!=null)o.push("Your speed is an estimate from the loudness of your syllables, so treat it as rough.");
+ if(M.S.t<M.K.lim*0.5)o.push("This speech is short, so the marks say less about you than a full-length one would.");
+ return`<div class="trust"><h4>How sure these marks are</h4><ul>${o.map(x=>`<li>${esc(x)}</li>`).join("")||"<li>Every part was marked from what was measured in your video and your words.</li>"}</ul><p class="small">The same video always gets the same marks from the page. <a href="${MARKING}#jam" target="_blank" rel="noopener">How your marks are worked out</a></p></div>`}
 function fbHTML(R){const F=feedback(R);return`<div class="jamfb"><h4>Feedback</h4><div class="two"><div><h4>What went well</h4><ul>${F.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${F.fix.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p><b>Tip for next time:</b> ${esc(F.tip)}</p><p class="small">Written by the page from what it measured: your time, pauses, speed${R.M.full?" and words":""}.</p></div>`}
-(()=>{if(document.getElementById("jamfbCss"))return;const c=document.createElement("style");c.id="jamfbCss";c.textContent="#jamCard .jamfb{margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px}#jamCard .jamfb h4{margin-top:6px}#jamCard .jamfb .two{margin-top:0}#jamCard .jamfbc{border-left-color:var(--accent)}";document.head.appendChild(c)})();
+(()=>{if(document.getElementById("jamfbCss"))return;const c=document.createElement("style");c.id="jamfbCss";c.textContent="#jamCard .jamfb{margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px}#jamCard .jamfb h4{margin-top:6px}#jamCard .jamfb .two{margin-top:0}#jamCard .jamfbc{border-left-color:var(--accent)}#jamCard .trust{margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:8px}#jamCard .trust h4{margin:2px 0 6px}#jamCard .trust ul{margin:0 0 6px;padding-left:20px}";document.head.appendChild(c)})();
 function drawCard(){
  const box=$("#jamCard");if(!st.res){box.hidden=true;return}
  const R=result(),A=st.ai,M=R.M,B=BANDS[R.band],pc=R.total/R.of,C=2*Math.PI*54;
  box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 66 66)"/></svg><div><b>${R.total}</b><span>out of ${R.of}</span></div></div>
- <div><h3>${esc(B.n)}</h3><p class="who">${esc(st.name||"Your name")}${st.roll?" · "+esc(st.roll):""}</p><p>${esc(M.K.name)}${st.topic?": "+esc(st.topic):""}</p><p><span class="pill ${tone(R.band)}">${R.ai?"Marked by Claude":"Quick estimate"}</span>${M.full?"":` <span class="pill mid">Automatic: 2 of 5 parts</span>`}</p></div></div>
- <div class="facts4"><div><span>Speaking time</span><b>${fmt(M.S.t)}</b><small>limit ${fmt(M.K.lim)}</small></div><div><span>Words a minute</span><b>${M.full?M.wpm:M.ewpm!=null?"~"+M.ewpm:"–"}</b><small>${M.full?M.n+" words":M.ewpm!=null?"estimated from the sound":"not measured"}</small></div><div><span>Pauses of 1 s or more</span><b>${M.pauses?M.pauses.length:"–"}</b><small>${M.pauses?(M.pauses.length?"longest "+M.longest.toFixed(1)+" s":"none"):"not measured"}</small></div>${M.full?`<div><span>Filler sounds</span><b>${M.fill}</b><small>found in your words</small></div>`:`<div><span>Talking time</span><b>${M.voiced!=null?M.voiced+"%":"–"}</b><small>${M.voiced!=null?"of your speech, not pauses":"not measured"}</small></div>`}</div>
+ <div><h3>${esc(B.n)}</h3><p class="who">${esc(st.name||"Your name")}${st.roll?" · "+esc(st.roll):""}</p><p>${esc(M.K.name)}${st.topic?": "+esc(st.topic):""}</p><p><span class="pill ${tone(R.band)}">${R.ai?"Marked by Claude":"Marked by the page"}</span>${R.parts.length<5?` <span class="pill mid">${R.parts.length} of 5 parts marked</span>`:""}</p></div></div>
+ <div class="facts4"><div><span>Speaking time</span><b>${fmt(M.S.t)}</b><small>limit ${fmt(M.K.lim)}</small></div><div><span>Words a minute</span><b>${M.full?M.wpm:M.ewpm!=null?"~"+M.ewpm:"–"}</b><small>${M.full?M.n+" words":M.ewpm!=null?"estimated from the sound":"not measured"}</small></div><div><span>Pauses of 1 s or more</span><b>${M.pauses?M.pauses.length:"–"}</b><small>${M.pauses?(M.pauses.length?"longest "+M.longest.toFixed(1)+" s":"none")+(M.short!=null?` · ${M.short} shorter (½–1 s)`:""):M.noisy?"too noisy to count":"not measured"}</small></div>${M.full?`<div><span>Filler sounds</span><b>${M.fill}</b><small>found in your words</small></div>`:`<div><span>Talking time</span><b>${M.voiced!=null?M.voiced+"%":"–"}</b><small>${M.voiced!=null?"of your speech, not pauses":"not measured"}</small></div>`}</div>
  ${A&&A.problem?`<p class="err">Claude noted: ${esc(A.problem)}</p>`:""}
  <h4>Marks on the rubric</h4><div class="crit">${R.parts.map(x=>{const c=R.c[x.k],b=bandIx(c.score);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${c.score}<small>/10 · ${BANDS[b].n}</small></span></div><div class="crb"><i style="width:${c.score*10}%"></i></div><div class="bands">${BANDS.map((Bd,i)=>`<div class="${i===b?"on":""}"><b>${i===b?"✓ ":""}${Bd.n}</b>${esc(x.b[i])}</div>`).join("")}</div>${c.note?`<p class="small">${esc(c.note)}</p>`:""}</div>`}).join("")}</div>
  ${fbHTML(R)}
  ${A&&(A.strengths.length||A.improve.length||A.fixes.length||A.next)?`<div class="jamfb jamfbc"><h4>Claude's feedback</h4>${A.strengths.length||A.improve.length?`<div class="two"><div><h4>What went well</h4><ul>${A.strengths.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${A.improve.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div></div>`:""}${A.fixes.length?`<h4>Language to correct</h4><ul>${A.fixes.map(f=>`<li>You said “${esc(f.said)}”. Better: “${esc(f.better)}”</li>`).join("")}</ul>`:""}${A.next?`<p><b>Try next time:</b> ${esc(A.next)}</p>`:""}</div>`:""}
  ${A&&A.seen?`<p><b>What the pictures show:</b> ${esc(A.seen)}</p>`:""}
- ${M.full?"":`<p class="small">Content Relevance, Logical Flow and Grammar &amp; Vocabulary need your words, so this score is out of 20. Add what you said under Your words to be marked on all five parts, out of 50.</p>`}
+ ${trustHTML(R)}
+ ${M.full?"":`<p class="small">Content Relevance, Logical Flow and Grammar &amp; Vocabulary need your words, so this score is out of ${R.of}. Add what you said under Your words to be marked on all five parts, out of 50.</p>`}
  ${M.n?`<details class="trd"><summary>Your words (${M.n}, ${esc(M.src)})</summary><p>${esc(st.text)}</p></details>`:""}
  <div class="acts"><a class="btn" id="jamSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a>${sample&&!A?`<button type="button" class="btn alt" id="jamAI">Get Claude's marks</button>`:""}<button type="button" class="btn alt" id="jamEdit">${M.full?"Change my words or times":"Add my words"}</button></div>
  <p class="msg" id="jamAImsg" role="status"></p><p class="small" id="jamSent"></p>
- <p class="small hownote">How this is marked: Time Management comes from your measured speaking time. ${M.full?(R.ai?"Claude marked Fluency, Content, Flow and Language from your words, the measured pauses and speed, and pictures of you speaking.":"These four marks are a quick count of your speed, pauses, linking words and common errors. Tap Get Claude's marks for marks from an AI that reads what you said."):(R.ai?"Claude marked Fluency & Confidence from your measured pauses and speed and from pictures of you speaking. The speed is an estimate from the sound.":"Fluency & Confidence is a quick count of your pauses and estimated speed. Tap Get Claude's marks for marks from an AI that also looks at pictures of you speaking.")} Your teacher can check your score against your video.</p>`;
+ <p class="small hownote">How this is marked: Time Management comes from your measured speaking time. ${M.full?(R.ai?"Claude marked Fluency, Content, Flow and Language from your words, the measured pauses and speed, and pictures of you speaking.":"These four marks are a count of your speed, pauses, linking words and common errors; a count can't show Excellent content, flow or language, so those three stop at 8. Tap Get Claude's marks for marks from an AI that reads what you said."):(R.ai?"Claude marked Fluency & Confidence from your measured pauses and speed and from pictures of you speaking. The speed is an estimate from the sound.":"Fluency & Confidence is counted from your pauses, talking time and estimated speed, with 8 as the highest mark from the sound alone. Tap Get Claude's marks for marks from an AI that also looks at pictures of you speaking; it stays within 1 mark of the measured fluency.")} Your teacher can check your score against your video.</p>`;
  box.hidden=false;
 }
 $("#jamGo").addEventListener("click",async()=>{
@@ -343,6 +360,6 @@ $("#jamCard").addEventListener("click",e=>{
 });
 readWords();drawWc();drawTime();drawCard();
 (async()=>{const C=window.claude;if(!C||!C.use)return;try{sample=await C.use("sample")}catch(e){sample=null}
- $("#jamAInote").textContent=sample?"Signed in to Claude, so Claude marks your speech automatically. Time is always measured from your video.":"Sign in to Claude for marks from Claude. Without it you get a quick estimate.";drawCard()})();
+ $("#jamAInote").textContent=sample?"Signed in to Claude, so Claude marks your speech automatically. Time is always measured from your video.":"Sign in to Claude for marks from Claude. Without it, the page marks only what it can measure from your video.";drawCard()})();
 window.JAMAPI=Object.freeze({timeScore,analyse,peaks,instant:()=>instant(measures()),result,get st(){return st}});
 }

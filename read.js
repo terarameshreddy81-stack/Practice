@@ -348,13 +348,13 @@ const RH={stress:["Stress-timed","Your strong syllables come at fairly even beat
  mixed:["In between","Your rhythm mixes both styles: some stressed syllables stand out and some words are even."]};
 function checks(){const L=PS?R.practiceList(PS,18):[],ks=L.map(f=>f.key),y=ks.filter(k=>st.chk[k]===1).length,n=ks.filter(k=>st.chk[k]===0).length;return{all:ks.length,y,n,todo:L.filter(f=>st.chk[f.key]===0).map(f=>f.w)}}
 function formLink(S){
- const d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(Math.round(S.total),0,50);
+ const d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(Math.round(S.total),0,S.of||50);
  const title=String(cur().title).replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60),C=checks();
- const det=R.PARTS.map(p=>SHORT[p.k]+" "+S.parts[p.k]+"/10").join("; ")+`; ${S.wpm} words a minute; ${S.pauses} pauses for ${S.breaks} punctuation stops; rhythm ${S.rhythm?RH[S.rhythm][0].toLowerCase():"not measured"}; self-check ${C.y} of ${C.all} words right${C.n?", "+C.n+" to practise":""}; ${PS?PS.nWords:"?"} words read; measured from the sound`;
- const v={test:"Reading: "+title,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:"50",wrong:(det+(()=>{const F=feedback(S);return` | Went well: ${F.good.join(" ")} | To improve: ${F.fix.join(" ")} | Tip: ${F.tip}`})()).slice(0,1400),code:`RDG|${d}|${nm}|${sc}/50|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|read-audio")}`};
+ const det=R.PARTS.map(p=>SHORT[p.k]+" "+(S.parts[p.k]==null?"not marked":S.parts[p.k]+"/10")).join("; ")+`; ${S.wpm} words a minute; ${S.pauses} pauses for ${S.breaks} punctuation stops; rhythm ${S.rhythm?RH[S.rhythm][0].toLowerCase():"not measured"}; self-check ${C.y} of ${C.all} words right${C.n?", "+C.n+" to practise":""}; ${PS?PS.nWords:"?"} words read; measured from the sound; rules v2`;
+ const v={test:"Reading: "+title,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(S.of||50),wrong:(det+(()=>{const F=feedback(S);return` | Went well: ${F.good.join(" ")} | To improve: ${F.fix.join(" ")} | Tip: ${F.tip}`})()).slice(0,1400),code:`RDG|${d}|${nm}|${sc}/${S.of||50}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|read-audio")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
-function critHTML(S){return`<div class="crit">${R.PARTS.map(x=>{const v=S.parts[x.k],b=bandIx(v);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${v}<small>/10 · ${BANDS[b].n}</small></span></div><div class="crb"><i style="width:${v*10}%"></i></div><div class="bands">${BANDS.map((Bd,i)=>`<div class="${i===b?"on":""}"><b>${i===b?"✓ ":""}${Bd.n}</b>${esc(x.b[i])}</div>`).join("")}</div><p class="small">${esc(S.notes[x.k])}</p></div>`}).join("")}</div>`}
+function critHTML(S){return`<div class="crit">${R.PARTS.map(x=>{const v=S.parts[x.k];if(v==null)return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>–<small> not marked</small></span></div><p class="small">${esc(S.notes[x.k])}</p></div>`;const b=bandIx(v);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${v}<small>/10 · ${BANDS[b].n}</small></span></div><div class="crb"><i style="width:${v*10}%"></i></div><div class="bands">${BANDS.map((Bd,i)=>`<div class="${i===b?"on":""}"><b>${i===b?"✓ ":""}${Bd.n}</b>${esc(x.b[i])}</div>`).join("")}</div><p class="small">${esc(S.notes[x.k])}</p></div>`}).join("")}</div>`}
 function accHTML(S){
  if(S.npvi==null)return"";const pos=clamp((S.npvi-30)/40,0,1)*100,r=RH[S.rhythm];
  return`<div class="rdacc"><b>Accent rhythm (a rough guide, not a mark): ${esc(r[0])}</b><div class="rdscale" aria-hidden="true"><b style="left:${pos.toFixed(0)}%"></b></div><div class="rdscx"><span>Syllable-timed (common in Indian English)</span><span>Stress-timed (British, American)</span></div><p class="small">${esc(r[1])} No accent is wrong: what matters is that every word is clear.</p></div>`;
@@ -377,7 +377,7 @@ function feedback(S){
   into:"Read one sentence like a newsreader: up on the key word, down at the full stop. Record it and listen back.",
   rhy:"Clap once on each stressed syllable as you read a sentence aloud, then read it again without clapping.",
   clar:"Before you record, read the first sentence aloud and play it back to check the sound."};
- const ks=R.PARTS.map(x=>x.k),hi=ks.filter(k=>P[k]>=8).sort((a,b)=>P[b]-P[a]),lo=ks.filter(k=>P[k]<=7).sort((a,b)=>P[a]-P[b]);
+ const ks=R.PARTS.map(x=>x.k).filter(k=>P[k]!=null),hi=ks.filter(k=>P[k]>=8).sort((a,b)=>P[b]-P[a]),lo=ks.filter(k=>P[k]<=7).sort((a,b)=>P[a]-P[b]);
  const good=hi.slice(0,2).map(k=>G[k]),fix=lo.slice(0,2).map(k=>I[k]);
  if(good.length<2)good.push(...ks.filter(k=>!hi.includes(k)).sort((a,b)=>P[b]-P[a]).slice(0,2-good.length).map(k=>`Your best part today was ${R.PARTS.find(x=>x.k===k).name}, at ${P[k]} out of 10.`));
  if(fix.length<2&&C.todo.length)fix.push(`Practise the words you marked: ${C.todo.slice(0,4).join(", ")}.`);
@@ -386,15 +386,21 @@ function feedback(S){
  const tip=lo.length?T[lo[0]]:"You did well on every part. Try a new passage from today's news to keep improving.";
  return{good:good.slice(0,2),fix:fix.slice(0,2),tip};
 }
+function trustRd(S){const o=[],nm=R.PARTS.filter(p=>S.parts[p.k]==null).map(p=>p.name);
+ if(nm.length)o.push(`${nm.join(" and ")} ${nm.length>1?"are":"is"} not marked, so your total is out of ${S.of}. Parts that can't be measured are left out, never given a mark.`);
+ o.push("Every mark comes from the sound of your recording. The page can't hear which words you said, so it doesn't mark single words.");
+ if(S.speak<20)o.push("This recording is short, so the marks say less about your reading than a full passage would.");
+ return`<div class="trust" style="margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:8px"><h4 style="margin:2px 0 6px">How sure these marks are</h4><ul style="margin:0 0 6px;padding-left:20px">${o.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p class="small">The same recording always gets the same marks. <a href="https://terarameshreddy81-stack.github.io/Practice/marking.html#reading" target="_blank" rel="noopener">How your marks are worked out</a></p></div>`}
 function fbHTML(S){const F=feedback(S);return`<div class="rdfb" style="margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px"><h4>Feedback</h4><div class="two" style="margin-top:0"><div><h4>What went well</h4><ul>${F.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${F.fix.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p><b>Tip for next time:</b> ${esc(F.tip)}</p><p class="small">Written by the page from what it measured in your recording.</p></div>`}
 function drawCard(keep){
  const box=$("#rdCard");if(!st.res||!st.res.S){box.hidden=true;box.innerHTML="";return}
- const S=st.res.S,M=st.res.M,B=BANDS[bandIx(Math.round(S.total/5))],pc=S.total/50,C2=2*Math.PI*54,A=st.ai,CK=checks(),P=cur();
+ const S=st.res.S,M=st.res.M,B=BANDS[bandIx(Math.round(S.total/((S.of||50)/10)))],pc=S.total/(S.of||50),C2=2*Math.PI*54,A=st.ai,CK=checks(),P=cur();
  const longest=M.pauses.length?Math.max(...M.pauses.map(p=>p[1]-p[0])):0;
- box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C2*pc} ${C2}" transform="rotate(-90 66 66)"/></svg><div><b>${S.total}</b><span>out of 50</span></div></div>
- <div><h3>${esc(B.n)}</h3><p class="who">${esc(st.name||"Your name")}${st.roll?" · "+esc(st.roll):""}</p><p>Reading: ${esc(P.title)}</p><p><span class="pill ${tone(bandIx(Math.round(S.total/5)))}">Measured from the sound</span></p></div></div>
+ box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C2*pc} ${C2}" transform="rotate(-90 66 66)"/></svg><div><b>${S.total}</b><span>out of ${S.of||50}</span></div></div>
+ <div><h3>${esc(B.n)}</h3><p class="who">${esc(st.name||"Your name")}${st.roll?" · "+esc(st.roll):""}</p><p>Reading: ${esc(P.title)}</p><p><span class="pill ${tone(bandIx(Math.round(S.total/((S.of||50)/10))))}">Measured from the sound</span></p></div></div>
  <div class="facts4"><div><span>Words a minute</span><b>${S.wpm}</b><small>${PS?PS.nWords:"?"} words in ${dur2(Math.round(S.speak))}</small></div><div><span>Pauses</span><b>${S.pauses}</b><small>${S.breaks} punctuation stops${longest?` · longest ${longest.toFixed(1)} s`:""}</small></div><div><span>Voice range</span><b>${M.pitch.range!=null?M.pitch.range.toFixed(1):"–"}</b><small>${M.pitch.range!=null?"semitones of rise and fall":"not measured"}</small></div><div><span>Self-check</span><b>${CK.y}/${CK.all}</b><small>words you marked right</small></div></div>
  ${S.warn.length?`<p class="err">${S.warn.map(esc).join(" ")}</p>`:""}
+ ${trustRd(S)}
  <h4>Marks on the rubric</h4>${critHTML(S)}
  ${accHTML(S)}
  ${fbHTML(S)}
@@ -421,7 +427,7 @@ async function askClaude(){
   const prompt=`You coach an Indian college student on reading English aloud, like a newsreader. You cannot hear the recording. You have only these measurements from its sound, and the passage.
 Passage title: ${JSON.stringify(cur().title)}
 Words: ${PS?PS.nWords:"?"}. Sentences: ${PS?PS.sentences.length:"?"}.
-Marks out of 10: ${R.PARTS.map(p=>p.name+" "+S.parts[p.k]).join("; ")}. Total ${S.total}/50.
+Marks out of 10: ${R.PARTS.map(p=>p.name+" "+(S.parts[p.k]==null?"not marked":S.parts[p.k])).join("; ")}. Total ${S.total}/${S.of||50}.
 Speed: ${S.wpm} words a minute. Pauses: ${S.pauses} (punctuation asks for about ${S.breaks}), long pauses of 2 s or more: ${S.long}.
 Voice pitch range: ${M.pitch.range!=null?M.pitch.range.toFixed(1)+" semitones":"not measured"}. Sentence ends that fell: ${S.falls} of ${S.ends}.
 Stress contrast: ${M.contrast!=null?M.contrast.toFixed(1)+" dB":"not measured"}. Rhythm: ${S.rhythm||"not measured"}. Voice above background noise: ${Math.round(M.level-M.noise)} dB.
@@ -446,7 +452,7 @@ if(location.hash==="#read")open();addEventListener("hashchange",()=>{if(location
 window.WWDelivery=Object.freeze({
  async analyse(f,o){o=o||{};if(!dictOK)await loadWords();const r=await measureFile(f,String(o.text||""),{stop:o.stop,progress:o.onProgress});return r},
  render(el,r){if(!el||!r)return;if(!r.ok){el.innerHTML=`<p class="err">${esc(r.msg||"The recording couldn't be checked.")}</p>`;return}
-  el.innerHTML=`<div class="rdmini"><h4>Reading delivery: ${r.S.total} out of 50</h4><p class="small">${r.S.wpm} words a minute · ${r.S.pauses} pauses · measured from the sound</p>${critHTML(r.S)}${accHTML(r.S)}</div>`},
+  el.innerHTML=`<div class="rdmini"><h4>Reading delivery: ${r.S.total} out of ${r.S.of||50}</h4><p class="small">${r.S.wpm} words a minute · ${r.S.pauses} pauses · measured from the sound</p>${critHTML(r.S)}${accHTML(r.S)}</div>`},
  PARTS:R.PARTS,
  get st(){return st}
 });

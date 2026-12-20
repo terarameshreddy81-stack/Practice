@@ -223,16 +223,16 @@ function score(P,seen,dur,how){
   const over=seen.filter(m=>m.sp!==x.p&&m.also.includes(x.p)).length,overR=others.length?over/others.length:0;
   const unsure=mine.filter(m=>!m.sure).length;
   const fp=n?(r<0.7?0.45*r/0.7:r<=1.8?0.45:Math.max(0.3,0.45-(r-1.8)*0.06))+(n>=3?0.25:n===2?0.15:0.08)+(firstSp===x.p||first<=dur*0.05?0.12:0)+(late?0.08:0)+0.1*thirds/3:0;
-  const fl=0.65*att+(n>=2?0.2:n?0.1:0)+0.15*thirds/3;
+  const fl=0.65*att+(n>=2?0.2:n?0.1:0)+0.15*thirds/3,TOP=8; // from the video alone the top band can't be shown: it needs what was said
   const ft=((r<=1.8?0.3:Math.max(0,0.3-(r-1.8)*0.15))+0.3*clamp(1-overR*4,0,1)+0.25*att+(n>=2?0.15:n?0.08:0))*(n?1:0.6);
   const pct=v=>Math.round(v*100)+"%";
   const cat={
-   part:{score:sc(fp),note:n?`Seen speaking ${n===1?"once":n+" times"}, about ${dur2(sec)} in all (${pct(share)} of the talking; a fair share for ${N} people is about ${pct(fair)}).${firstSp===x.p?" Opened the discussion.":""}${late?" Spoke near the end.":""}`:"Not seen speaking in the moments checked."},
-   listen:{score:sc(fl),note:others.length?`Looked attentive in ${Math.round(att*others.length)} of ${others.length} moments while others spoke.`:"No moments where others spoke were checked."},
-   team:{score:sc(ft),note:`${r>1.8?"Took much more than a fair share of the talking. ":""}${over?`Seemed to talk over others ${over===1?"once":over+" times"}. `:"Not seen talking over others. "}Whether they valued others' opinions needs the words.`}
+   part:{score:Math.min(TOP,sc(fp)),note:n?`Seen speaking ${n===1?"once":n+" times"}, about ${dur2(sec)} in all (${pct(share)} of the talking; a fair share for ${N} people is about ${pct(fair)}).${firstSp===x.p?" Opened the discussion.":""}${late?" Spoke near the end.":""}`:"Not seen speaking in the moments checked."},
+   listen:others.length>=3?{score:Math.min(TOP,sc(fl)),note:`Looked attentive in ${Math.round(att*others.length)} of ${others.length} moments while others spoke.`}:{score:null,note:`Not marked: only ${others.length} ${others.length===1?"moment":"moments"} of others speaking could be checked, too few to judge listening.`},
+   team:{score:Math.min(TOP,sc(ft)),note:`${r>1.8?"Took much more than a fair share of the talking. ":""}${over?`Seemed to talk over others ${over===1?"once":over+" times"}. `:"Not seen talking over others. "}Whether they valued others' opinions needs the words, so 8 is the highest mark from the video.`}
   };
   const tip=!n?"Speak at least 4 times: open with a clear point, then build on others.":r<0.7?"Speak a little more, in short turns of under a minute.":r>1.8?"Keep turns short and bring a quieter member in.":over?"Let the speaker finish before you start.":att<0.8?"Keep your eyes on whoever is speaking, and nod.":!late?"Speak again near the end, ideally to summarise.":"Add an example or a figure to your next point.";
-  const R={p:x.p,cat,total:AUTO_RUB.reduce((a,k)=>a+cat[k.k].score,0),turns:turns.map(t=>({s:Math.round(t.s*10)/10,e:Math.round(t.e*10)/10})),sec,share,n,first,unsure,tip};
+  const R={v:2,p:x.p,cat,total:AUTO_RUB.reduce((a,k)=>a+(cat[k.k].score||0),0),turns:turns.map(t=>({s:Math.round(t.s*10)/10,e:Math.round(t.e*10)/10})),sec,share,n,first,unsure,tip};
   R.fb=feedback({n,r,share,fair,N,opened:firstSp===x.p,late,thirds,att,others:others.length,away,over,sec});return R;
  });
 }
@@ -242,7 +242,7 @@ const LS=window.WWListen||{ok:()=>false,why:()=>"",run:()=>({done:Promise.resolv
 let hearing=null;
 const WW=window.WWWords||{parse:()=>({timed:false,lines:[],text:""}),at:()=>null,count:t=>String(t||"").trim().split(/\s+/).filter(Boolean).length};
 function cats(A,R){const w=A.wres&&A.wres[R.p];const c=Object.assign({},R.cat);if(w){c.clarity=w.clarity;c.content=w.content}
- const list=RUB.filter(k=>c[k.k]);return{c,list,total:list.reduce((a,k)=>a+c[k.k].score,0),max:list.length*10,full:!!w}}
+ const list=RUB.filter(k=>c[k.k]&&c[k.k].score!=null);return{c,list,total:list.reduce((a,k)=>a+c[k.k].score,0),max:list.length*10,full:!!w}}
 function wordsFor(A,s,e){return(A.words||[]).filter(w=>{const m=(w.s+w.e)/2;return m>=s-1&&m<=e+1}).map(w=>w.text).join(" ")}
 function speakerAt(A,t){let best=0,d=1e9;for(const m of A.seen){if(t>=m.s-1&&t<=m.e+1){const x=Math.abs(m.t-t);if(m.sp&&x<d){d=x;best=m.sp}}}return best}
 const who=p=>p?"Person "+p:"Someone";
@@ -302,7 +302,7 @@ async function markWords(){
   const d=await ask(`You are an experienced communication-skills trainer marking a group discussion (GD) in an Indian college, for practice. Topic: ${G.st.topic||"not given"}.
 Below is a transcript of a room recording, ${A.wsrc==="heard"?"made by the browser's speech recognition from the video's sound as it played":"most likely made by an automatic captioning service such as YouTube's and pasted by a student"}, with each line matched to a person by seat (Person 1 is far left) from the times. Expect recognition mistakes, missing words and some lines given to the wrong person: do not mark spelling, grammar slips the recogniser may have caused, or broken sentences that look like recognition errors. Judge the ideas, how logically they are expressed, and relevance to the topic.
 ${tr}
-Mark only these people: ${who.map(p=>"Person "+p).join(", ")}. Give each a whole number from 1 to 10 on this rubric:
+Mark only these people: ${who.map(p=>"Person "+p).join(", ")}. Give each a whole number from 1 to 10 on this rubric. Be a strict, fair examiner: base each mark only on what that person said in the transcript and name it in the note; give 9 or 10 only when everything in the Excellent description is clearly shown; when unsure between two bands, choose the lower one; a person with only a few short lines can't show more than Satisfactory (5 or 6) for content.
 ${rub}
 Reply with only JSON: {"people":[{"p":1,"clarity":{"score":0,"note":""},"content":{"score":0,"note":""}}]} where each note is one sentence about what that person actually said.`);
   const W={};(Array.isArray(d&&d.people)?d.people:[]).forEach(x=>{const p=+x.p;if(!who.includes(p))return;const g=k=>x[k]&&typeof x[k].score==="number"&&isFinite(x[k].score)?{score:clamp(Math.round(x[k].score),1,10),note:String(x[k].note||"").slice(0,240)}:null;const c=g("clarity"),t=g("content");if(c&&t)W[p]={clarity:c,content:t}});
@@ -314,13 +314,14 @@ Reply with only JSON: {"people":[{"p":1,"clarity":{"score":0,"note":""},"content
 function linkFor(A,R,x){
  const K=cats(A,R),st=G.st,d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(K.total,0,K.max);
  const topic=String(st.topic||"Group discussion").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left; ${K.full?(A.wsrc==="heard"?"Clarity and Content from the words heard in the video":"Clarity and Content from a pasted transcript"):"Clarity and Content not marked (need the words)"}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
+ const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left; rules v2;${K.list.length<RUB.length?" "+RUB.filter(k=>!K.list.includes(k)).map(k=>k.short).join(" and ")+" not marked;":""} ${K.full?(A.wsrc==="heard"?"Clarity and Content from the words heard in the video":"Clarity and Content from a pasted transcript"):"Clarity and Content not marked (need the words)"}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
  const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(K.max),wrong:det,code:`GDS|${d}|${nm}|${sc}/${K.max}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
 function draw(){
  const box=$("#gdAres"),A=G.st.auto;
  if(!A||!A.res){box.hidden=true;return}
+ if(A.seen&&A.people&&A.res.some(R=>R.v!==2)){try{A.res=score(A.people,A.seen,A.dur||1,A.how);G.save()}catch(e){}} // marked with the old rules: mark again from the same moments
  if(A.local&&A.seen&&A.people&&A.res.some(R=>!R.fb)){try{A.res=score(A.people,A.seen,A.dur||1,A.how);G.save()}catch(e){}} // results saved before feedback existed
  const other=file&&A.file!==G.st.file;
  const d=A.dur||1;
@@ -330,6 +331,7 @@ function draw(){
   <div class="ph"><span class="thumb" data-t="${R.p}"></span><div><b>Person ${R.p}</b>${R.p===1?" <span class=\"small\">(far left)</span>":R.p===A.people.length?" <span class=\"small\">(far right)</span>":""}<div class="small">${esc(x.looks)}</div></div><span class="ptot">${K.total}<small>/${K.max}</small></span></div>
   <div class="tl">${R.turns.map(t=>`<i style="left:${t.s/d*100}%;width:${Math.max(.6,(t.e-t.s)/d*100)}%"></i>`).join("")}</div>
   ${K.list.map(k=>{const c=K.c[k.k],b=bandIx(c.score);return`<div class="pm"><span>${esc(k.name)}</span><b>${c.score}<small>/10 · ${BANDS[b].n}</small></b></div><p class="small">${esc(c.note)}</p>`}).join("")}
+  ${RUB.filter(k=>!K.list.includes(k)).map(k=>`<div class="pm"><span>${esc(k.name)}</span><b>–<small> not marked</small></b></div><p class="small">${esc(K.c[k.k]&&K.c[k.k].note||(k.k==="clarity"||k.k==="content"?"Needs the words: see below.":"Not marked."))}</p>`).join("")}
   ${R.fb?`<div class="fb"><b>Feedback</b><p class="small"><b>Went well:</b> ${R.fb.good.map(esc).join(" ")}</p><p class="small"><b>To improve:</b> ${R.fb.fix.map(esc).join(" ")}</p></div>`:""}
   <p class="small"><b>Tip:</b> ${esc(R.tip)}</p>
   ${me?`<div class="acts"><a class="btn" href="${esc(linkFor(A,R,x))}" target="_blank" rel="noopener" data-a="send">Send these marks (out of ${K.max})</a><button type="button" class="btn alt" data-a="words">${K.full?"Check my words and turns":"Add my words for all 5 marks"}</button></div><p class="small" data-m="${R.p}"></p>`:`<button type="button" class="mini" data-a="me">This is me</button>`}

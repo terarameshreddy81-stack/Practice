@@ -249,10 +249,12 @@ function analyse(lv){ // levels every 0.1 s -> when the reader spoke, and the pa
  if(!lv||lv.length<30)return null;
  const db=lv.map(r=>20*Math.log10(Math.max(r,1e-6))),srt=db.slice().sort((a,b)=>a-b),q=p=>srt[Math.min(srt.length-1,Math.floor(p*srt.length))];
  const lo=q(0.05),hi=q(0.95);if(hi-lo<10)return null; // speech and silence can't be told apart
- const thr=lo+0.3*(hi-lo),on=db.map((v,i)=>[db[i-1]??v,v,db[i+1]??v].sort((a,b)=>a-b)[1]>thr);
- let runs=[],s=-1;on.forEach((v,i)=>{if(v&&s<0)s=i;if(!v&&s>=0){runs.push([s/10,i/10]);s=-1}});if(s>=0)runs.push([s/10,on.length/10]);
+ // voice: well above the quietest sound AND within 12 dB of the reader's usual loudness (phones lift the background in pauses)
+ const top=q(0.9),thr=Math.max(lo+0.3*(hi-lo),top-12),on=db.map((v,i)=>[db[i-1]??v,v,db[i+1]??v].sort((a,b)=>a-b)[1]>thr);
+ let runs=[],s=-1;on.forEach((v,i)=>{if(v&&s<0)s=i;if(!v&&s>=0){runs.push([s,i]);s=-1}});if(s>=0)runs.push([s,on.length]);
+ runs=runs.filter(r=>r[1]-r[0]>=2&&Math.max(...db.slice(r[0],r[1]))>=top-10).map(r=>[r[0]/10,r[1]/10]); // short or faint bursts aren't the reader
  const m=[];for(const r of runs){const p=m[m.length-1];if(p&&r[0]-p[1]<0.3)p[1]=r[1];else m.push(r.slice())}
- runs=m.filter(r=>r[1]-r[0]>=0.2);if(!runs.length)return null;
+ runs=m;if(!runs.length)return null;
  const pauses=[];for(let i=1;i<runs.length;i++){const g=runs[i][0]-runs[i-1][1];if(g>=1)pauses.push([Math.round(runs[i-1][1]*10)/10,Math.round(runs[i][0]*10)/10])}
  const start=runs[0][0],end=runs[runs.length-1][1];
  return{start,end,span:Math.round((end-start)*10)/10,voiced:Math.round(runs.reduce((a,r)=>a+r[1]-r[0],0)*10)/10,pauses,len:lv.length/10};
@@ -305,7 +307,7 @@ async function runDelivery(s){
 /* ---------- the scorecard ---------- */
 function formLink(R){
  const d=day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),of=10,sc=clamp(R.total,0,of);
- const det=`${R.title}; ${R.wpm} words a minute (aim ${R.lo} to ${R.hi}); read in ${fmt(R.span)}; ${R.pauses} pauses of 1 s or more, ${R.long} of 2 s or more; Pace ${R.pace}/6, Flow ${R.flow}/4; timed from the sound, words not checked`;
+ const det=`${R.title}; ${R.wpm} words a minute (aim ${R.lo} to ${R.hi}); read in ${fmt(R.span)}; ${R.pauses} pauses of 1 s or more, ${R.long} of 2 s or more; Pace ${R.pace}/6, Flow ${R.flow}/4; timed from the sound, words not checked; rules v2`;
  const v={test:`Story reading: ${LV[R.level].name}: ${R.title}`,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(of),wrong:det.slice(0,480),code:`STR|${d}|${nm}|${sc}/${of}|W:|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|",SALT)}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+FORM.e[k],v[k]);p.append("submit","Submit");return FORM.url+"?"+p.toString();
 }
@@ -337,7 +339,7 @@ function drawCard(){
  <div id="rdDel"></div>
  <div class="acts"><a class="btn" id="rdSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a><button type="button" class="btn alt" id="rdHear">Listen to the AI voice</button><button type="button" class="btn alt" id="rdAgain">Read it again</button></div>
  <p class="small" id="rdSent"></p>
- <p class="small hownote">How this is marked: the page times your reading from the sound of your recording. It can't hear which words you said, so it doesn't check pronunciation or missed words. Your teacher can listen to your recording to check those.</p>`;
+ <p class="small hownote">How this is marked: the page times your reading from the sound of your recording. It can't hear which words you said, so it doesn't check pronunciation or missed words. Your teacher can listen to your recording to check those. Pace is out of 6 (your speed against the level's range) and Flow out of 4 (stops of 2 seconds or more); the same recording always gets the same marks. <a href="marking.html#story" target="_blank" rel="noopener">How your marks are worked out</a></p>`;
  box.hidden=false;
 }
 $("#rdCard").addEventListener("click",e=>{

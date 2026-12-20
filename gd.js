@@ -10,7 +10,8 @@ const RUB=[
  {k:"team",name:"Teamwork/Respect",short:"Teamwork",max:10,b:["Always respectful, values others’ opinions","Mostly respectful","Sometimes respectful","Disrespectful/disruptive"]},
  {k:"content",name:"Content Relevance",short:"Content",max:10,b:["Highly relevant, insightful points","Mostly relevant","Somewhat relevant","Off-topic/irrelevant"]}
 ];
-const TOTAL=RUB.reduce((a,x)=>a+x.max,0);
+const TOTAL=RUB.reduce((a,x)=>a+x.max,0),MARKING="https://terarameshreddy81-stack.github.io/Practice/marking.html",RULES=2;
+const marked=R=>RUB.filter(x=>R.cat[x.k]&&R.cat[x.k].score!=null),outOf=R=>marked(R).reduce((a,x)=>a+x.max,0); // parts that couldn't be marked are left out, never given a mark
 const bandIx=s=>s>=9?0:s>=7?1:s>=5?2:3;
 const KINDS=[["new","Gave a new point"],["start","Started the GD"],["build","Agreed and added to a point"],["disagree","Disagreed politely"],["invite","Brought someone else in"],["summary","Summarised the discussion"]];
 const SELF=[["L","I looked at each speaker and nodded while others spoke"],["L","I didn't play with my phone, pen or hair while others spoke"],["T","I let others finish before I started speaking"],["T","I named or credited others' points, like \"As Priya said…\""],["T","When I disagreed, I did it politely, without raising my voice"]];
@@ -135,14 +136,14 @@ function instant(){
  const sents=String(M.T.map(t=>t.text).join(". ")).split(/[.!?]+/).map(s=>words(s).length).filter(x=>x>0),avgS=sents.length?sents.reduce((a,b)=>a+b,0)/sents.length:0;
  const big=M.all.filter(w=>w.length>3),vary=big.length?new Set(big).size/big.length:0;
  f=((tw?Math.max(0,6-Math.max(0,fill/tw*100-2)):0)+Math.min(6,links*1.2)+(avgS>=8&&avgS<=25?4:avgS<8?avgS/2:2)+(vary>=0.6?4:vary/0.6*4))/20;
- c.clarity={score:sc(enough?f:f*tw/20),note:enough?`From the words you entered: ${fill} filler ${fill===1?"word":"words"} (like "um" or "basically"), ${links} different linking phrases, about ${Math.round(avgS)} words a sentence. Your voice can't be heard here.`:few};
+ c.clarity=enough?{score:Math.min(8,sc(f)),note:`From the words you entered: ${fill} filler ${fill===1?"word":"words"} (like "um" or "basically"), ${links} different linking phrases, about ${Math.round(avgS)} words a sentence. Your voice can't be heard here, so a count stops at 8.`}:{score:null,note:"Not marked: "+few};
  // Listening Skills: responding to others, staying in the discussion, own check
  f=M.n?0.55*Math.min(1,resp/M.n/0.5)+Math.min(0.1,inv*0.05)+M.thirds/3*0.1+0.25*selfL/2:0;
- c.listen={score:sc(f),note:M.n?`${resp} of your ${M.n} ${M.n===1?"turn":"turns"} answered or built on someone else's point. You spoke in ${M.thirds} of the 3 parts of the GD. Your own check: ${selfL} of 2 listening habits.`:"No turns were marked."};
+ c.listen={score:Math.min(8,sc(f)),note:M.n?`${resp} of your ${M.n} ${M.n===1?"turn":"turns"} answered or built on someone else's point. You spoke in ${M.thirds} of the 3 parts of the GD. Your own check: ${selfL} of 2 listening habits. This comes from your own record, so it stops at 8.`:"No turns were marked."};
  // Teamwork / Respect: fair share, short turns, polite language, own check
  const pol=count(M.txt,POLITE),rude=RUDE.filter(w=>count(M.txt,[w])>0);
  f=M.n?(r<=1.8?0.2:Math.max(0,0.2-(r-1.8)*0.1))+(M.longest<=150?0.1:M.longest<=240?0.05:0)+Math.min(0.15,resp*0.05)+Math.min(0.1,inv*0.05)+Math.min(0.1,pol*0.04)+0.35*selfT/3-0.15*rude.length:0;
- c.team={score:sc(f),note:M.n?`${r>1.8?"You spoke much more than a fair share.":"You kept to a fair share of the time."}${pol?` You used ${pol} polite or linking ${pol===1?"phrase":"phrases"} like "I agree" or "building on".`:""} Your own check: ${selfT} of 3 respect habits.${rude.length?` Some words may sound rude: "${rude[0]}".`:""}`:"No turns were marked."};
+ c.team={score:Math.min(8,sc(f)),note:M.n?`${r>1.8?"You spoke much more than a fair share.":"You kept to a fair share of the time."}${pol?` You used ${pol} polite or linking ${pol===1?"phrase":"phrases"} like "I agree" or "building on".`:""} Your own check: ${selfT} of 3 respect habits (your own record, so it stops at 8).${rude.length?` Some words may sound rude: "${rude[0]}".`:""}`:"No turns were marked."};
  // Content Relevance: on-topic, developed points with examples
  const pts=M.W.filter(w=>w.length>=12).length;
  const ex=M.T.filter(t=>/\b(for example|for instance|such as|e\.g|according to|survey|report|study|data|percent|statistics|crore|lakh)\b|\d/i.test(t.text||"")).length;
@@ -150,7 +151,7 @@ function instant(){
  const hits=kw.filter(w=>M.all.some(x=>x.startsWith(w.slice(0,Math.max(4,w.length-2))))).length;
  const avgPt=pts?M.W.filter(w=>w.length>=12).reduce((s,w)=>s+w.length,0)/pts:0;
  f=Math.min(0.3,pts*0.1)+Math.min(0.2,ex*0.1)+(kw.length?0.35*Math.min(1,hits/Math.min(3,kw.length)):0.15)+0.15*Math.min(1,avgPt/25);
- c.content={score:sc(enough?f:f*tw/20),note:enough?`${pts} developed ${pts===1?"point":"points"}, ${ex} with an example or fact${kw.length?`, ${hits} of the topic's key words used`:""}.`:few};
+ c.content=enough?{score:Math.min(8,sc(f)),note:`${pts} developed ${pts===1?"point":"points"}, ${ex} with an example or fact${kw.length?`, ${hits} of the topic's key words used`:""}. A word count stops at 8.`}:{score:null,note:"Not marked: "+few};
  const good=[],imp=[];
  if(M.opened)good.push("You took the initiative early in the discussion.");
  if(r>=0.7&&r<=1.8)good.push("You took a fair share of the speaking time.");
@@ -170,36 +171,36 @@ function instant(){
  if(kw.length&&enough&&hits<Math.min(2,kw.length))imp.push("Keep coming back to the topic's key words so every point stays relevant.");
  if(enough&&fill/tw>0.03)imp.push("Cut filler words like \"basically\" and \"um\": pause instead.");
  if(!enough&&M.n)imp.push("Enter what you said in each turn so clarity and content can be marked fairly.");
- return{cat:c,total:RUB.reduce((s,x)=>s+c[x.k].score,0),good:good.slice(0,5),imp:imp.slice(0,5),plan:[],M:{n:M.n,talk:M.talk,share:M.share,fair:M.fair,first:M.first,longest:M.longest,dur:M.dur}};
+ return{v:RULES,cat:c,total:RUB.reduce((s,x)=>s+(c[x.k].score||0),0),good:good.slice(0,5),imp:imp.slice(0,5),plan:[],M:{n:M.n,talk:M.talk,share:M.share,fair:M.fair,first:M.first,longest:M.longest,dur:M.dur,tw}};
 }
 
 /* ---------- scorecard ---------- */
-function band(p){const a=p/RUB.length;return a>=9?["Excellent","ok"]:a>=7?["Good","ok"]:a>=5?["Satisfactory","mid"]:["Needs Improvement","low"]}
+function band(p,n){const a=p/(n||RUB.length);return a>=9?["Excellent","ok"]:a>=7?["Good","ok"]:a>=5?["Satisfactory","mid"]:["Needs Improvement","low"]}
 function day(){const m=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.max(1,Math.round((m(new Date())-m(GD_START))/864e5)+1)}
 function ck(s,salt){let h=7;for(const ch of s+salt)h=(h*31+ch.charCodeAt(0))%1679616;return h.toString(36).toUpperCase().padStart(4,"0")}
 function formLink(R){
- const d=day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(Math.round(R.total),0,TOTAL);
+ const d=day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),OF=outOf(R),sc=clamp(Math.round(R.total),0,OF);
  const topic=String(st.topic||"Group discussion").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=RUB.map(x=>x.short+" "+R.cat[x.k].score+"/"+x.max).join("; ")+"; "+(st.ai?"AI scored":"Instant score")+"; spoke "+dur2(R.M.talk)+" in "+R.M.n+(R.M.n===1?" turn":" turns")+" of a "+dur2(R.M.dur)+" GD; group of "+(st.n||"?");
- const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(TOTAL),wrong:det,code:`GDS|${d}|${nm}|${sc}/${TOTAL}|W:|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
+ const det=marked(R).map(x=>x.short+" "+R.cat[x.k].score+"/"+x.max).join("; ")+(marked(R).length<RUB.length?"; "+RUB.filter(x=>!marked(R).includes(x)).map(x=>x.short).join(" and ")+" not marked: no words":"")+"; "+(st.ai?"AI scored, kept close to the measured marks":"Instant score")+"; rules v2"+"; spoke "+dur2(R.M.talk)+" in "+R.M.n+(R.M.n===1?" turn":" turns")+" of a "+dur2(R.M.dur)+" GD; group of "+(st.n||"?");
+ const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(OF),wrong:det,code:`GDS|${d}|${nm}|${sc}/${OF}|W:|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+FORM.e[k],v[k]);p.append("submit","Submit");return FORM.url+"?"+p.toString();
 }
 function drawCard(){
  const R=st.ai||st.res,box=$("#gdCard");if(!R){box.hidden=true;return}
- const p=R.total,[bl,bc]=band(p),M=R.M,d=M.dur||1;
- const off=326.7*(1-p/TOTAL);
- box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/></svg><div><b>${p}</b><span>out of ${TOTAL}</span></div></div>
+ const p=R.total,OF=outOf(R)||TOTAL,[bl,bc]=band(p,marked(R).length),M=R.M,d=M.dur||1;
+ const off=326.7*(1-p/OF);
+ box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/></svg><div><b>${p}</b><span>out of ${OF}</span></div></div>
  <div><h3>GD scorecard</h3><p class="who">${esc(st.name)}${st.roll?" · "+esc(st.roll):""}</p><p class="small">${esc(st.topic||"Group discussion")} · group of ${esc(st.n)} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p>
  <p><span class="pill ${bc}">${bl}</span> <span class="pill">${st.ai?"Scored by AI":"Instant score"}</span></p></div></div>
  <div class="facts4"><div><span>Spoke for</span><b>${dur2(M.talk)}</b></div><div><span>Share of GD</span><b>${Math.round(M.share*100)}%</b><small>fair share ${Math.round(M.fair*100)}%</small></div><div><span>Turns</span><b>${M.n}</b></div><div><span>First spoke at</span><b>${M.first==null?"–":fmt(M.first)}</b></div></div>
  <div class="tl" aria-label="Your turns across the GD">${(st.turns||[]).map(t=>`<i style="left:${t.s/d*100}%;width:${Math.max(.5,(t.e-t.s)/d*100)}%"></i>`).join("")}</div><div class="tlx small"><span>0:00</span><span>Your turns in gold</span><span>${fmt(d)}</span></div>
- <h4>Marks on the rubric</h4><div class="crit">${RUB.map(x=>{const c=R.cat[x.k],bi=bandIx(c.score);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${c.score}<small> / ${x.max} · ${BANDS[bi].n}</small></span></div><div class="crb"><i style="width:${c.score/x.max*100}%"></i></div>${bandsHTML(x,bi)}<p class="small">${esc(c.note)}</p></div>`}).join("")}</div>
+ <h4>Marks on the rubric</h4><div class="crit">${RUB.map(x=>{const c=R.cat[x.k]||{score:null,note:"Not marked."};if(c.score==null)return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>–<small> not marked</small></span></div><p class="small">${esc(c.note)}</p></div>`;const bi=bandIx(c.score);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${c.score}<small> / ${x.max} · ${BANDS[bi].n}</small></span></div><div class="crb"><i style="width:${c.score/x.max*100}%"></i></div>${bandsHTML(x,bi)}<p class="small">${esc(c.note)}</p></div>`}).join("")}</div>
  <div class="two"><div><h4>What went well</h4><ul>${(R.good.length?R.good:["You completed a GD and reviewed it. That is the first step."]).map(g=>`<li>${esc(g)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${(R.imp.length?R.imp:["Keep practising: aim for 4 to 6 short, well-linked turns."]).map(g=>`<li>${esc(g)}</li>`).join("")}</ul></div></div>
  ${R.plan&&R.plan.length?`<h4>Practise before your next GD</h4><ol>${R.plan.map(g=>`<li>${esc(g)}</li>`).join("")}</ol>`:""}
  <div class="acts"><a class="btn" id="gdSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a>${sample&&!st.ai?`<button type="button" class="btn alt" id="gdAI">Get AI feedback</button>`:""}<button type="button" class="btn alt" id="gdEdit">Change my turns</button></div>
  <p class="small" id="gdAImsg" role="status"></p>
  <p class="small" id="gdSent">${st.sent?"✓ Score sent. If you changed anything after sending, send again.":"Sending opens a Google page for a moment to record your score."}</p>
- <p class="small hownote">${st.ai?"Claude marked this on your teacher's rubric from your words, your turn times, your own check"+(st.ai.pics?" and still pictures of you from the video.":"."):"Instant score on your teacher's rubric: participation is measured from the turns you marked; clarity and content come from the words you entered; listening and teamwork use your turns and your own check. The page can't hear the video, so enter your words as closely as you can."}</p>`;
+ <p class="small hownote">${st.ai?"Claude marked this on your teacher's rubric from your words, your turn times, your own check"+(st.ai.pics?" and still pictures of you from the video.":"."):"Instant score on your teacher's rubric: participation is measured from the turns you marked; clarity and content come from the words you entered; listening and teamwork use your turns and your own check. The page can't hear the video, so enter your words as closely as you can."} ${marked(R).length<RUB.length?"Clarity and Content need what you said in each turn, so they are not marked and your total is out of "+outOf(R)+", not 50.":""} Listening and Teamwork come from your own record of your turns, so they stop at 8. ${st.ai?"Claude's marks are kept within 2 marks of the page's own (3 for Clarity and Content), so the two never tell different stories.":""} <a href="${MARKING}#gd" target="_blank" rel="noopener">How your marks are worked out</a></p>`;
  box.hidden=false;
 }
 $("#gdCard").addEventListener("click",e=>{
@@ -245,7 +246,8 @@ async function runAI(){
   const pic=F.blobs.length?`\nYou also get ${F.blobs.length} still pictures from the GD video, in time order. The student is the person inside the gold ring. ${F.times.map((x,i)=>`Picture ${i+1}: at ${fmt(x.t)}, while the student was ${x.speaking?"speaking":"listening"}.`).join(" ")} Use them for Listening Skills and Teamwork/Respect: does the student look at and follow the speaker, stay attentive, and behave respectfully? If the ringed person is not clearly visible, ignore the pictures.`:`\nNo pictures are available.`;
   const self=SELF.map(([,t],i)=>`- ${t}: ${st.self[i]?"yes":"not ticked"}`).join("\n");
   const rub=RUB.map(x=>`- ${x.k} (${x.name}): ${BANDS.map((B,i)=>`${B.n} ${B.lo}-${B.hi}: ${x.b[i]}`).join("; ")}`).join("\n");
-  const prompt=`You are an experienced communication-skills trainer marking an engineering student's group discussion (GD) in an Indian college, for practice, on the teacher's rubric. Be fair, specific and encouraging, in simple English.
+  const mk=marked(R),inst=mk.map(x=>`${x.k} ${R.cat[x.k].score}`).join(", "),noW=RUB.filter(x=>!mk.includes(x)).map(x=>x.k);
+  const prompt=`You are a strict, fair examiner marking an engineering student's group discussion (GD) in an Indian college, for practice, on the teacher's rubric. Marks must follow evidence; your written feedback can be encouraging, in simple English.
 GD topic: ${st.topic||"not given"}. Group size: ${st.n} people. GD length: ${dur2(R.M.dur)}.
 Measured from the turns the student marked: spoke ${dur2(R.M.talk)} in ${R.M.n} turns (${Math.round(R.M.share*100)}% of the GD; fair share ${Math.round(R.M.fair*100)}%), first spoke at ${R.M.first==null?"never":fmt(R.M.first)}, longest turn ${dur2(R.M.longest)}.
 The student's own record of what they said in each turn (typed or voice-typed by them afterwards, so it may be shortened; do not mark spelling or typing slips):
@@ -256,17 +258,21 @@ ${pic}
 Teacher's rubric. Give each criterion a whole number from 1 to 10 using these bands:
 ${rub}
 For clarity you cannot hear the audio: judge from the words entered, and say so briefly in the note.
+Rules for fair marks: base each mark only on evidence above (the measured turns, the words entered, the pictures) and name that evidence in the note. Give 9 or 10 only when everything in the Excellent description is clearly shown; when unsure between two bands, choose the lower one. Do not reward length or politeness on their own. The student's own check and the kind of each turn are the student's own claims: they can support a mark but cannot by themselves earn more than 8. ${noW.length?`The student entered too few words, so do NOT mark ${noW.join(" or ")}: give score 0 for ${noW.length>1?"them":"it"}.`:""}
+The page's instant marks from the same evidence are: ${inst}. Your mark for each part is kept within 2 of these (3 for clarity and content), so explain any difference in the note.
 Reply with only JSON:
 {"scores":{"part":{"score":0,"note":""},"clarity":{"score":0,"note":""},"listen":{"score":0,"note":""},"team":{"score":0,"note":""},"content":{"score":0,"note":""}},"strengths":[""],"improve":[""],"plan":[""]}
 Each note is one sentence that refers to something the student actually said or did. strengths and improve: 2 to 4 items each; improve items say exactly what to do or say next time. plan: 3 short practice steps for the next GD.`;
   const opts={modelTier:"default"};if(F.blobs.length)opts.images=F.blobs;
   const d=await sample.json(prompt,opts);
   const s=d&&d.scores||{},cat={};
-  RUB.forEach(x=>{const v=s[x.k];
-   if(!v||typeof v.score!=="number"||!isFinite(v.score))cat[x.k]=Object.assign({},R.cat[x.k]);
-   else cat[x.k]={score:clamp(Math.round(v.score),1,x.max),note:String(v.note||"").slice(0,300)}});
+  RUB.forEach(x=>{const v=s[x.k],base=R.cat[x.k];
+   if(!base||base.score==null){cat[x.k]={score:null,note:base?base.note:"Not marked."};return} // not marked by the page: Claude doesn't mark it either
+   const w=x.k==="clarity"||x.k==="content"?3:2,top=x.k==="listen"||x.k==="team"?8:x.max;
+   if(!v||typeof v.score!=="number"||!isFinite(v.score))cat[x.k]=Object.assign({},base);
+   else cat[x.k]={score:clamp(Math.floor(v.score),Math.max(1,base.score-w),Math.min(top,base.score+w)),note:String(v.note||"").slice(0,300)}});
   const arr=a=>(Array.isArray(a)?a:[]).map(x=>String(x).slice(0,260)).filter(Boolean).slice(0,4);
-  st.ai={cat,total:RUB.reduce((t,x)=>t+cat[x.k].score,0),good:arr(d.strengths),imp:arr(d.improve),plan:arr(d.plan).slice(0,3),M:R.M,pics:F.blobs.length};
+  st.ai={v:RULES,cat,total:RUB.reduce((t,x)=>t+(cat[x.k].score||0),0),good:arr(d.strengths),imp:arr(d.improve),plan:arr(d.plan).slice(0,3),M:R.M,pics:F.blobs.length};
   if(!st.ai.good.length)st.ai.good=R.good;if(!st.ai.imp.length)st.ai.imp=R.imp;
   st.sent=false;save();drawCard();
   $("#gdAImsg").textContent=(F.blobs.length?"AI feedback added, using your words and "+F.blobs.length+" pictures of you.":can?"AI feedback added from your words.":"AI feedback added from your words. To include pictures of how you listen, open your video and tap yourself in step 4, then check again.")+" Send your new score to your teacher.";
@@ -279,11 +285,12 @@ Each note is one sentence that refers to something the student actually said or 
 /* ---------- boot ---------- */
 function bandsHTML(x,on){return`<div class="bands">${BANDS.map((B,i)=>`<div${i===on?' class="on"':""}><b>${i===on?"✓ ":""}${B.n} (${B.lo}–${B.hi})</b>${esc(x.b[i])}</div>`).join("")}</div>`}
 function drawRub(){$("#gdRub").innerHTML=RUB.map(x=>`<li><b>${esc(x.name)}</b><span>${x.max}</span>${bandsHTML(x,-1)}</li>`).join("")+`<li class="rubtot"><b>Total</b><span>${TOTAL}</span></li>`}
+if(st.res&&st.res.v!==RULES&&st.turns&&st.turns.length){try{st.res=instant()}catch(e){st.res=null}}if(st.ai&&st.ai.v!==RULES)st.ai=null; // marked with the old rules: mark again
 drawRub();fillForm();drawTurns();drawBar();drawTalk();drawCard();
 if(st.turns.length&&!vid.getAttribute("src"))vmsg("Your marked turns are saved on this phone. Open the same video again to replay them or add more.");
 (async()=>{const C=window.claude;if(!C||!C.use)return;try{sample=await C.use("sample")}catch(e){sample=null}
  $("#gdAInote").textContent=sample?"Signed in to Claude? After your instant score you can also get AI feedback, which also looks at pictures of you speaking and listening.":"";drawCard()})();
-window.GDAPI=Object.freeze({get st(){return st},save,RUB,BANDS,TOTAL,bandIx,fmt,dur2,esc,clamp,words,day,ck,FORM,
+window.GDAPI=Object.freeze({get st(){return st},save,RUB,BANDS,TOTAL,MARKING,instant,marked,outOf,bandIx,fmt,dur2,esc,clamp,words,day,ck,FORM,
  apply(fn){fn(st);st.res=null;st.ai=null;save();fillForm();drawTurns();drawBar();drawCard();if(base)drawStill()},
  video:()=>vid});
 window.addEventListener("claude:export",e=>{try{e.detail.setRows("#gdTurns",st.turns.map((t,i)=>({Turn:i+1,Start:fmt(t.s),End:fmt(t.e),"Mainly":(KINDS.find(k=>k[0]===t.kind)||["",""])[1],"What I said":t.text||""})))}catch(x){}});

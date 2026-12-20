@@ -347,7 +347,7 @@ function score(M,PS){
  // intonation
  const R=M.pitch.range,nS=PS.sentences.filter(x=>x.tone==="fall").length; // the longest pauses are most likely the full stops
  const ends=M.ends.slice().sort((a,b)=>b.gap-a.gap).slice(0,Math.max(1,nS)),fa=ends.filter(e=>e.kind==="fall").length;
- if(R==null){out.into=5;notes.into="Your voice pitch couldn't be measured clearly, so this part is set to 5."}
+ if(R==null){out.into=null;notes.into="Not marked: your voice pitch couldn't be measured clearly in this recording, so this part is left out of your total."}
  else{
   const rp=R>=9?6:R>=7?5:R>=5.5?4:R>=4?3:R>=3?2:1,sh=ends.length?fa/ends.length:null,fp=sh==null?null:sh>=0.65?4:sh>=0.45?3:sh>=0.25?2:1;
   out.into=clamp(fp==null?Math.round(rp*10/6):rp+fp,1,10);
@@ -355,7 +355,7 @@ function score(M,PS){
  }
  // rhythm and stress
  const C=M.contrast;
- if(C==null){out.rhy=5;notes.rhy="The reading was too short to measure rhythm, so this part is set to 5."}
+ if(C==null){out.rhy=null;notes.rhy="Not marked: the reading was too short to measure rhythm, so this part is left out of your total."}
  else{out.rhy=C>=6?9:C>=5?8:C>=4.2?7:C>=3.4?6:C>=2.7?5:4;notes.rhy=`Strong syllables were about ${C.toFixed(1)} dB louder than the weak ones near them (a rough estimate). ${C<4?"Make stressed syllables longer and louder, and keep small words like 'a', 'of' and 'the' short.":"Good contrast between strong and weak syllables."}`}
  // clarity
  const snr=M.level-M.noise;let c=10;
@@ -364,14 +364,17 @@ function score(M,PS){
  if(M.steady!=null&&M.steady>5)c--;if(M.steady!=null&&M.steady>7)c--;
  out.clar=clamp(c,1,10);
  notes.clar=`Voice ${Math.round(snr)} dB above the background${M.clip>0.002?", with some distortion from being too close or too loud":""}${M.level<-38?", and quite quiet":""}.${snr<15?" Record in a quieter room, with the phone 20 to 30 cm from your mouth.":""}`;
- const total=PARTS.reduce((s,p)=>s+out[p.k],0);
  // checks on what was read
  const warn=[],ratio=M.beats.length/Math.max(1,PS.syll);
+ if(ratio<0.5||ratio>1.7){ // pace and pausing are worked out from the passage's words and punctuation: if the recording doesn't fit the passage, they can't be marked
+  out.pace=null;notes.pace="Not marked: the recording doesn't match the length of the passage you chose, so your speed can't be worked out.";
+  out.flu=null;notes.flu="Not marked: the recording doesn't match the passage you chose, so its pauses can't be checked against the punctuation."}
+ const marked=PARTS.filter(p=>out[p.k]!=null),total=marked.reduce((s,p)=>s+out[p.k],0);
  if(ratio<0.35)warn.push("The recording seems much shorter than the passage. Check that you chose the passage you read, and that you read all of it.");
  if(ratio>1.9)warn.push("The recording seems much longer than the passage. Check that you chose the passage you read.");
  if(M.start>8)warn.push(`Your reading starts ${Math.round(M.start)} s into the file.`);
  const rhythm=M.npvi==null?null:M.npvi>=52?"stress":M.npvi<=42?"syllable":"mixed";
- return{parts:out,notes,total,of:50,wpm:Math.round(wpm),speak:sp,pauses:P,breaks:B,long,warn,rhythm,npvi:M.npvi,falls:fa,ends:ends.length};
+ return{parts:out,notes,total,of:marked.length*10,wpm:Math.round(wpm),speak:sp,pauses:P,breaks:B,long,warn,rhythm,npvi:M.npvi,falls:fa,ends:ends.length};
 }
 function wordTimes(PS,M){ // rough time of each word: syllables spread over the time the voice is on
  const seg=M.seg,tot=seg.reduce((s,r)=>s+r[1]-r[0],0),N=Math.max(1,PS.syll);

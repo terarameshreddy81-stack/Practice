@@ -191,6 +191,7 @@ details.cand[open]>summary{background:var(--tint)}
         <div>
           <h2 id="resTitle">Score card</h2>
           <p style="margin:6px 0 4px"><span class="pill" id="ready"></span> <span class="small" id="scoredBy"></span></p>
+          <p class="small" style="margin:4px 0">Marked from your typed or voice-typed answers and your timing: key points covered, structure, filler words, confident wording and time. The page can't hear your voice, so Communication and Confidence stop at 8. The same answers always get the same marks. <a href="marking.html#interview" target="_blank" rel="noopener">How your marks are worked out</a></p>
           <p class="small" id="resWho" style="margin:0 0 14px"></p>
           <div class="cats" id="cats"></div>
         </div>
@@ -738,6 +739,8 @@ $("#skip").addEventListener("click",e=>{if(lastQ())return endNow(e,$("#skip"),tr
 $("#quit").addEventListener("click",e=>{const b=$("#quit");if(b.dataset.sure!=="1"){e.preventDefault();b.dataset.sure="1";b.textContent="End now? Tap again";setTimeout(()=>{b.dataset.sure="";b.textContent="End interview"},3000);return}b.dataset.sure="";b.textContent="End interview";endNow(e,b,false,true)});
 
 /* ---------- instant scoring ---------- */
+/* the same sum for the page's marks and Claude's: five parts out of 10, times 2, scaled down when questions were left unanswered */
+function overallOf(cat){const n=S.qs.length||1,a=S.qs.filter(q=>q.ans).length;return Math.round(CATS.reduce((s,[k])=>s+(+cat[k].score||0),0)*2*(0.4+0.6*a/n))}
 function words(t){return (t.trim().match(/\S+/g)||[]).length}
 const FILL=/\b(um+|uh+|umm|hmm|like|basically|actually|you know|i mean|sort of|kind of|literally|so so)\b/gi;
 const HEDGE=/\b(i think|maybe|perhaps|i guess|not sure|i don'?t know|sorry|probably|hopefully|i feel like)\b/gi;
@@ -756,8 +759,8 @@ function scoreQ(q,k){
   else z.structure=4+Math.min(3,sent>=3?3:sent-1+1)+Math.min(3,conn);
   if(w<r.min*.5)z.structure=Math.min(z.structure,5);
   z.fill=(t.match(FILL)||[]).length;z.hedge=(t.match(HEDGE)||[]).length;
-  let c=10-Math.min(5,z.fill/w*100*.8);if(w<r.min)c-=2;if(w/sent>38)c-=1;z.communication=c;
-  z.confidence=7-z.hedge*1.2+Math.min(3,(t.match(POS)||[]).length);if(w<r.min*.5)z.confidence=Math.min(z.confidence,5);
+  let c=8-Math.min(5,z.fill/w*100*.8);if(w<r.min)c-=2;if(w/sent>38)c-=1;z.communication=c; /* typed or voice-typed words can't show how the answer sounds, so these two stop at 8 */
+  z.confidence=Math.min(8,6-z.hedge*1.2+Math.min(2,(t.match(POS)||[]).length));if(w<r.min*.5)z.confidence=Math.min(z.confidence,5);
   const used=q.secs,L=r.t;z.time=used>L?10-Math.min(6,(used-L)/L*10):(used<L*.15&&w<r.min)?5:10;
   ["content","structure","communication","confidence","time"].forEach(x=>z[x]=Math.max(0,Math.min(10,Math.round(z[x]*10)/10)));
   return z;
@@ -769,7 +772,7 @@ function instant(){
   const fill=ans.reduce((s,q)=>s+q.sc.fill,0),hedge=ans.reduce((s,q)=>s+q.sc.hedge,0),short=ans.filter(q=>q.sc.w<R[S.round].min).length,over=S.qs.filter(q=>q.secs>R[S.round].t).length,skip=S.qs.filter(q=>!q.ans).length;
   cat.content.note=skip?`${skip} question${skip>1?"s were":" was"} not answered.`:"Compared with the points interviewers usually listen for.";
   cat.structure.note=S.round==="beh"?"Checks for Situation, Task, Action and Result in each story.":"Checks for clear steps, examples and linking words.";
-  cat.communication.note=fill?`${fill} filler word${fill>1?"s":""} (like, basically, um).`:"No filler words found.";
+  cat.communication.note=(fill?`${fill} filler word${fill>1?"s":""} (like, basically, um).`:"No filler words found.")+" From your words only, so 8 is the highest mark here.";
   cat.confidence.note=hedge?`${hedge} unsure phrase${hedge>1?"s":""} (I think, maybe, sorry).`:"Confident language.";
   cat.time.note=over?`${over} answer${over>1?"s":""} went over time.`:"All answers within time.";
   const good=[],imp=[];
@@ -782,7 +785,7 @@ function instant(){
   if(!over&&ans.length)good.push("Good time management.");
   if(skip)imp.push("Try every question, even with a short answer. Silence scores zero.");
   if(!good.length)good.push("You completed a practice round. Every attempt builds confidence.");
-  return{cat,overall:Math.round(CATS.reduce((s,[k])=>s+cat[k].score,0)*2*(0.4+0.6*ans.length/S.qs.length)),good,imp,plan:[],per:{}};
+  return{v:2,cat,overall:overallOf(cat),good,imp,plan:[],per:{}};
 }
 function finish(){
   clearInterval(tick);S.res=instant();S.ai=null;
@@ -843,7 +846,9 @@ function aiPrompt(){
 Student: ${prof.year}, ${prof.branch}${prof.role?", preparing for: "+prof.role:""}.
 Answers may have been spoken with phone voice typing, so ignore spelling and punctuation errors and judge the content and how it would sound when spoken.
 Round focus: ${r.desc}. Ideal answer length about ${r.min}-${r.max} words.${S.round==="beh"?" Judge each story against STAR.":""}${S.round==="stress"?" Judge composure: calm, positive, not defensive.":""}${S.round==="tech"?" Judge technical accuracy carefully and point out any wrong statements.":""}
-Be honest but encouraging. Write in simple English a student can follow. An unanswered question scores 0.
+Mark as a strict, fair examiner; your written advice can be encouraging. Write in simple English a student can follow. An unanswered question scores 0.
+Rules for fair marks: base every score on what the answer actually says and name that evidence in the note. 9 or 10 only when the answer is complete, accurate, well organised and specific, as a strong placement candidate's would be; when unsure between two levels, choose the lower one. Do not reward length or polite phrases on their own. Communication and confidence are judged from written words only, so give them at most 8. Time comes from the measured seconds.
+The page's own marks for the same answers are: ${CATS.map(([k])=>k+" "+(S.res&&S.res.cat[k]?S.res.cat[k].score:"?")).join(", ")}. Yours are kept within 3 marks of these for content and structure, and within 2 for communication and confidence; time stays as measured.
 
 ${qa}
 
@@ -862,10 +867,11 @@ $("#aiBtn").addEventListener("click",async()=>{
   b.disabled=true;m.textContent="Reading your answers… this can take up to a minute.";
   try{
     const d=await sample.json(aiPrompt(),{modelTier:"default"});
-    const cat={};CATS.forEach(([k])=>{const c=d&&d.categories&&d.categories[k]||{};cat[k]={score:Math.max(0,Math.min(10,Math.round((+c.score||0)*10)/10)),note:String(c.note||"")}});
+    const cat={};CATS.forEach(([k])=>{const c=d&&d.categories&&d.categories[k]||{},b=S.res.cat[k]?+S.res.cat[k].score:0,w=k==="content"||k==="structure"?3:2,top=k==="communication"||k==="confidence"?8:10;
+      cat[k]=k==="time"?Object.assign({},S.res.cat.time):{score:Math.max(Math.max(0,b-w),Math.min(top,b+w,Math.round((+c.score||0)*10)/10)),note:String(c.note||"")}}); /* Claude reads the same answers: kept close to the page's marks, so the two never tell different stories */
     const per={};(Array.isArray(d.questions)?d.questions:[]).forEach(q=>{const n=(+q.n||0)-1;if(n>=0&&n<S.qs.length)per[n]={score:Math.max(0,Math.min(10,Math.round((+q.score||0)*10)/10)),good:String(q.good||""),improve:String(q.improve||""),better:String(q.better||"")}});
     const arr=x=>(Array.isArray(x)?x:[]).map(String).filter(Boolean).slice(0,6);
-    S.ai={overall:Math.max(0,Math.min(100,Math.round(+d.overall||0))),cat,per,good:arr(d.strengths),imp:arr(d.improve),plan:arr(d.plan)};
+    S.ai={v:2,overall:overallOf(cat),cat,per,good:arr(d.strengths),imp:arr(d.improve),plan:arr(d.plan)};
     if(!S.ai.good.length)S.ai.good=S.res.good;if(!S.ai.imp.length)S.ai.imp=S.res.imp;
     const h=ls.get("wwi-hist",[]);if(h[S.histIdx]){h[S.histIdx].score=S.ai.overall;h[S.histIdx].ai=true;ls.set("wwi-hist",h)}
     m.textContent="AI feedback added below and in your score card.";b.textContent="Feedback ready";drawRes();autoSave();

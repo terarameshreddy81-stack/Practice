@@ -213,7 +213,7 @@ const tooLong=(x,s)=>x.length/P.SR>s;
 /* ---------- tabs ---------- */
 function partScore(k){
  const T=st.today;
- if(k==="snd"){const v=Object.values(T.snd).filter(x=>x&&x.score!=null);return v.length?{v:Math.round(mean(v.map(x=>x.score))),n:v.length}:null}
+ if(k==="snd"){const v=Object.values(T.snd).filter(x=>x&&x.score!=null&&!x.self); /* self-rated sounds are shown, but only measured ones count in the marks */return v.length?{v:Math.round(mean(v.map(x=>x.score))),n:v.length}:null}
  if(k==="tr")return T.tr.done?{v:Math.floor(Object.values(T.tr.a).reduce((s,x)=>s+(x.pts||0),0)+1e-9),half:Object.values(T.tr.a).filter(x=>x.pts===0.5).length}:null;
  if(k==="st")return T.st.done?{v:Object.values(T.st.a).filter(x=>x.ok).length}:null;
  if(k==="in")return T.in.done?{v:Object.values(T.in.a).filter(x=>x.ok).length}:null;
@@ -420,7 +420,7 @@ function totals(){const p=PARTS.map(x=>({...x,s:partScore(x.k)})),done=p.filter(
 function formLink(){
  const d=st.today.day,nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),Tt=totals(),sc=clamp(Math.round(Tt.score),0,50),of=Tt.of;
  const sn=Object.entries(st.today.snd).filter(([,v])=>v&&v.score!=null).map(([k,v])=>k+" "+v.score+(v.self?"s":""));
- const det=Tt.p.map(x=>x.name+" "+(x.s?x.s.v+"/10":"not done")+(x.k==="snd"&&sn.length?" ("+sn.join(", ")+")":"")+(x.how==="Estimate"&&x.s?" est.":"")).join("; ")+"; s = self-rated; est. = measured from the sound";
+ const det=Tt.p.map(x=>x.name+" "+(x.s?x.s.v+"/10":"not done")+(x.k==="snd"&&sn.length?" ("+sn.join(", ")+")":"")+(x.how==="Estimate"&&x.s?" est.":"")).join("; ")+"; s = self-rated, not counted; est. = measured from the sound; rules v2";
  const v={test:"Phonetics: Day "+d,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(of),wrong:det.slice(0,480),code:`PHN|${d}|${nm}|${sc}/${of}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|phonetics")}`};
  const q=new URLSearchParams();for(const k in v)q.append("entry."+G.FORM.e[k],v[k]);q.append("submit","Submit");return G.FORM.url+"?"+q.toString();
 }
@@ -433,7 +433,7 @@ function paneCard(){
  ${good.length?`<h4 class="phgrp">Sounds you said well</h4><p>${good.map(esc).join(" ")}</p>`:""}${weak.length?`<h4 class="phgrp">Sounds to practise</h4><p>${weak.map(esc).join(" ")}. Open each one in Sounds, listen to the model words, and record again.</p>`:""}
  <div class="acts">${Tt.done.length?`<a class="btn" id="phSend" href="${esc(formLink())}" target="_blank" rel="noopener">Send my score to teacher</a>`:""}<button type="button" class="btn alt" data-tab="snd" id="phMore">Keep practising</button></div>
  <p class="err" id="phSendErr" role="alert"></p><p class="small" id="phSent">${st.today.sent?"✓ Sent to your teacher's results sheet. Send again after more practice to update it.":""}</p>
- <p class="small hownote">Your total counts only the parts you finished today, so it can be out of 10, 20, 30, 40 or 50. Transcription, stress marking and intonation are marked exactly. Sounds and speaking are estimates measured from the sound of your recordings, and some sounds are self-rated. A new set comes every day; your answers stay on this phone.</p></div>`;
+ <p class="small hownote">Your total counts only the parts you finished today, so it can be out of 10, 20, 30, 40 or 50. Transcription, stress marking and intonation are marked exactly. Sounds and speaking are estimates measured from the sound of your recordings, and sounds you rate yourself are shown but not counted in your marks. A new set comes every day; your answers stay on this phone. <a href="marking.html#phonetics" target="_blank" rel="noopener">How your marks are worked out</a></p></div>`;
 }
 $("#phPane").addEventListener("click",e=>{
  if(e.target.id==="phSend"){if(!String(st.name).trim()||!String(st.roll).trim()){e.preventDefault();$("#phSendErr").textContent="Write your name and roll number at the top first.";$(String(st.name).trim()?"#ph_roll":"#ph_name").focus();return}
