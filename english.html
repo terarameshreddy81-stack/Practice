@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.lvpick a.lk{border-style:dashed;opacity:.8}
+.lvpick a.lk small::after{content:" · locked"}
+.lvlock{margin:14px 0 4px;padding:16px 18px;border:1.5px dashed var(--gold);border-radius:8px;background:var(--tint)}
+.lvlock p{margin:0 0 8px}
+body.lvlocked #qs,body.lvlocked .namerow,body.lvlocked #scoreBox,body.lvlocked #sideCard,body.lvlocked #bar{display:none!important}
+</style></head><body>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -181,7 +186,7 @@ textarea{width:100%;min-height:150px;padding:12px;border:1.5px solid var(--line)
       <form class="sheet" id="sheet" novalidate>
         <div class="lvbox">
           <h2>Choose your test</h2>
-          <p class="small" style="margin:0">Take today's daily test, or check your level with a Basic, Moderate or Advanced test.</p>
+          <p class="small" style="margin:0" id="lvIntro">Take today's daily test, or check your level with a Basic, Moderate or Advanced test.</p>
           <nav class="lvpick" aria-label="Choose your test">
             <a href="#exam" data-lv="">Daily test<small>Today's paper</small></a>
             <a href="#basic" data-lv="basic"><span class="lvd">●○○</span>Basic<small>Level 1</small></a>
@@ -191,6 +196,7 @@ textarea{width:100%;min-height:150px;padding:12px;border:1.5px solid var(--line)
           <p class="small" id="lvNote" style="margin:10px 0 0"></p>
         </div>
         <div id="scoreBox"></div>
+        <div id="lvLock" hidden></div>
         <div class="namerow"><label for="sname">Name</label><input id="sname" autocomplete="name" maxlength="40" placeholder="Write your full name"></div>
         <div class="namerow"><label for="sroll">Roll number</label><input id="sroll" autocomplete="off" maxlength="20" placeholder="Your roll number"></div>
         <div id="qs"></div>
@@ -1374,9 +1380,30 @@ function lvLoad(){SK=LP+"-lv-"+LV+"-cur";let c=ls.get(SK,null);
   if(!(resume||keep)){seenAdd(LV,Q);ls.set(SK,c)}
   shown[LV]=c.id}
 function newSetHtml(){return `<div class="row"><button type="button" class="btn" id="newSet">Take a new ${LEVELS[LV].name} test</button></div><p class="small" style="margin-top:8px">Each time you take it, you get a different set of questions.</p>`}
+/* Level unlocking: Moderate opens once the student scores PASS_MARK per cent or more in a Basic test, and Advanced once
+   they score it in a Moderate test. To change the pass mark, change this one number (for example 50 for 50%). */
+const PASS_MARK=60;
+const LVORD=["basic","moderate","advanced"],LVPASS=()=>Math.ceil(PASS_MARK*25/100-1e-9);let LOCKV="";
+function lvBest(lv){const v=Object.values((ls.get("det-lv-hist",{})[lv])||{}).map(Number).filter(x=>x>=0);return v.length?Math.max(...v):null}
+function lvOpen(lv){const i=LVORD.indexOf(lv);if(i<=0)return true;try{if(isOwner)return true}catch(e){}
+  for(let j=i-1;j<LVORD.length;j++){const b=lvBest(LVORD[j]);if(b!=null&&b>=LVPASS())return true}return false}
+function lvMarks(){$$(".lvpick a").forEach(a=>{const l=a.dataset.lv;a.classList.toggle("lk",!!l&&!lvOpen(l));a.title=l&&!lvOpen(l)?`Score ${LVPASS()} or more out of 25 in the ${LEVELS[LVORD[LVORD.indexOf(l)-1]].name} test to unlock it`:""});
+  const t=$("#lvIntro");if(t)t.textContent=`Take today's daily test, or check your level with a Basic, Moderate or Advanced test. Moderate opens when you score ${PASS_MARK}% (${LVPASS()} out of 25) in Basic, and Advanced when you score ${PASS_MARK}% in Moderate.`}
+function lvNoteTxt(){const up={basic:"moderate",moderate:"advanced"}[LV];return up?` Score ${LVPASS()} or more out of 25 (${PASS_MARK}%) to unlock the ${LEVELS[up].name} test.`:` Score ${LVPASS()} or more out of 25 (${PASS_MARK}%) to pass this level.`}
+function showLock(lv){const p=LVORD[LVORD.indexOf(lv)-1],b=lvBest(p),need=LVPASS();LOCKV=lv;
+  document.body.classList.add("lvlocked");lvMarks();
+  $$(".lvpick a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.lv===lv)));
+  $("#lvNote").textContent="";$("#streak").textContent="";
+  $("#sMeta").textContent="Day "+D+" · "+fmt(D)+" · "+LEVELS[lv].name+" level · locked";
+  $("#aboutH").textContent=LEVELS[lv].name+" level test";
+  $("#aboutTest").textContent=`Opens when you score ${need} or more out of 25 (${PASS_MARK}%) in a ${LEVELS[p].name} test.`;
+  const el=$("#lvLock");el.hidden=false;
+  el.innerHTML=`<div class="lvlock"><p><b>&#128274; The ${LEVELS[lv].name} test is locked for now.</b></p><p>Score ${need} or more out of 25 (${PASS_MARK}%) in a ${LEVELS[p].name} test to unlock it.</p><p>${b==null?`You haven't taken a ${LEVELS[p].name} test on this device yet.`:`Your best ${LEVELS[p].name} score so far: <b>${b}/25</b>.${b<need?` You need ${need-b} more mark${need-b===1?"":"s"}.`:""}`}</p><div class="row"><a class="btn" href="#${p}">Take a ${LEVELS[p].name} test</a></div></div>`}
+function hideLock(){LOCKV="";document.body.classList.remove("lvlocked");const el=$("#lvLock");if(el){el.hidden=true;el.innerHTML=""}}
 const lvHash=()=>{const h=location.hash.slice(1);return LEVELS[h]?h:""};
 const paperName=()=>LV?LEVELS[LV].name+" Level Test":(isG(D)?"Grammar Test":"Daily Test");
 function load(){
+  {const w=lvHash();if(w&&!lvOpen(w)){showLock(w);return}hideLock()}
   LV=lvHash();done=null;if(LV)lvLoad();else{Q=exam(D);N=Q.length;ans=Array(N).fill(-1);SET=0;
   SK=(isG(D)?"det-g-day-":"det-day-")+D;
   }let saved=LV?done:ls.get(SK,null);
@@ -1390,7 +1417,7 @@ function load(){
   else $("#aboutTest").textContent="10 vocabulary, 8 grammar and 7 speaking questions, 1 mark each (25 marks). About 15 minutes. A new test appears every day.";
   $("#sMeta").textContent="Day "+D+" · "+fmt(D)+(LV?" · "+LEVELS[LV].name+" level · Set "+SET:"");
   $$(".lvpick a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.lv===LV)));
-  $("#lvNote").textContent=LV?LEVELS[LV].note+" Score 20 or more out of 25 to move up a level.":"The daily test is the same for the whole class and changes every day.";
+  $("#lvNote").textContent=LV?LEVELS[LV].note+lvNoteTxt():"The daily test is the same for the whole class and changes every day.";
   $("#sname").value=(saved&&saved.name)||ls.get("det-name","");
   $("#sroll").value=(saved&&saved.roll)||ls.get("det-roll","");
   $$(".sMsg").forEach(m=>m.textContent="");
@@ -1427,10 +1454,10 @@ function feedbackBox(){
   const tip=!bad.length?"Keep the habit: take tomorrow's test, or try a harder level.":tl&&tl[1].length>=2&&tl[1].length*2>nw?`Most of your wrong answers were in ${esc(tl[0])} (${tl[1].length} of ${nw}). Revise ${esc(tl[0])} first: read the explanations for ${qn(tl[1].slice(0,6))} below.`:top[1].w.length>1?`${esc(top[0])} cost you the most marks today. Read the explanations for ${qn(top[1].w)} below, then write one sentence of your own that uses each rule.`:"Read the explanation for each wrong answer below, then cover it and say the rule in your own words.";
   return `<div class="lvres"><b>Feedback</b><p style="margin:6px 0 0"><b>Went well:</b> ${went}</p><p style="margin:4px 0 0"><b>To revise:</b> ${fix}</p><p style="margin:4px 0 0"><b>Tip:</b> ${tip}</p></div>`;
 }
-function verdict(sc){if(!LV)return "";const pc=sc/N,nm=LEVELS[LV].name,up={basic:"moderate",moderate:"advanced"}[LV],down={moderate:"basic",advanced:"moderate"}[LV];
-  if(pc>=.8)return up?`<p class="lvres"><b>You are strong at ${nm} level.</b> Try the ${LEVELS[up].name} test next.</p><div class="row"><a class="btn alt" href="#${up}">Try the ${LEVELS[up].name} test</a></div>`:`<p class="lvres"><b>Excellent: you are working at Advanced level.</b> Take a new set to keep practising.</p>`;
-  if(pc>=.5)return `<p class="lvres"><b>You are close at ${nm} level.</b> Read the explanations below, then take a new set. Score 20 or more out of 25 to move up.</p>`;
-  return down?`<p class="lvres"><b>${nm} level is a stretch for now.</b> Build up with the ${LEVELS[down].name} test first.</p><div class="row"><a class="btn alt" href="#${down}">Try the ${LEVELS[down].name} test</a></div>`:`<p class="lvres"><b>Basic level needs more practice.</b> Read the explanations below, then take a new set.</p>`}
+function verdict(sc){if(!LV)return "";const pc=sc/N,nm=LEVELS[LV].name,up={basic:"moderate",moderate:"advanced"}[LV],down={moderate:"basic",advanced:"moderate"}[LV],need=LVPASS();lvMarks();
+  if(sc>=need)return up?`<p class="lvres"><b>${pc>=.8?`You are strong at ${nm} level.`:`You passed ${nm} level.`}</b> You scored ${PASS_MARK}% or more, so the ${LEVELS[up].name} test is now open for you.</p><div class="row"><a class="btn alt" href="#${up}">Try the ${LEVELS[up].name} test</a></div>`:`<p class="lvres"><b>${pc>=.8?"Excellent: you are working at Advanced level.":"You passed Advanced level."}</b> Take a new set to keep practising.</p>`;
+  if(pc>=.5)return `<p class="lvres"><b>You are close at ${nm} level.</b> Read the explanations below, then take a new set.${up?` Score ${need} or more out of 25 (${PASS_MARK}%) to unlock the ${LEVELS[up].name} test.`:` Score ${need} or more out of 25 to pass this level.`}</p>`;
+  return down?`<p class="lvres"><b>${nm} level is a stretch for now.</b> Build up with the ${LEVELS[down].name} test first.</p><div class="row"><a class="btn alt" href="#${down}">Try the ${LEVELS[down].name} test</a></div>`:`<p class="lvres"><b>Basic level needs more practice.</b> Read the explanations below, then take a new set. Score ${need} or more out of 25 (${PASS_MARK}%) to unlock the Moderate test.</p>`}
 function drawScore(){
   if(!done){$("#scoreBox").innerHTML="";return}
   const r=result(),pc=r.sc/N;const rem=pc>=.9?"Excellent work!":pc>=.7?"Very good!":pc>=.5?"Good effort. Keep going!":"Keep practising. You'll get there!";
@@ -1445,7 +1472,7 @@ function drawScore(){
 function formLink(r){if(!FORM.url||!FORM.e.name)return "";const p=new URLSearchParams();const v={test:LV?"English: "+LEVELS[LV].name:TEST_NAME,day:String(D),name:r.name,roll:(done&&done.roll)||"",score:String(r.sc),of:String(N),wrong:r.wrong.join(","),code:r.code};
   for(const k in v)if(FORM.e[k])p.append("entry."+FORM.e[k],v[k]);p.append("submit","Submit");
   return FORM.url.replace(/\/(viewform|formResponse).*$/,"/formResponse")+"?"+p.toString()}
-function streak(){
+function streak(){lvMarks();
   if(LV){const h=(ls.get("det-lv-hist",{})[LV])||{},v=Object.values(h);$("#streak").textContent=v.length?`Your best ${LEVELS[LV].name} score so far: ${Math.max(...v)}/25 (${v.length} test${v.length===1?"":"s"} taken).`:"";return}
   const h=ls.get("det-hist",{});let s=0,n=D;while(h[n]!=null){s++;n--}
   $("#streak").textContent=s>1?`You have done ${s} tests in a row. Keep it up!`:s===1?"Test done today. See you tomorrow!":"";}
@@ -1480,7 +1507,7 @@ const rk=r=>r.day+"|"+(r.level||"")+"|"+(r.set&&r.set!==r.day?r.set:"")+"|"+r.na
 const all=()=>{const m=new Map();auto.forEach(r=>m.set(rk(r),r));rows.forEach(r=>{const k=rk(r);if(!m.has(k))m.set(k,r)});return[...m.values()]};
 const LVN=r=>r.level&&LEVELS[r.level]?LEVELS[r.level].name:"";
 function show(v){$("#student").classList.toggle("hide",v==="teacher");$("#teacher").classList.toggle("hide",v!=="teacher");if(v==="teacher")drawT()}
-function route(){const h=location.hash.slice(1);if(h==="teacher"&&isOwner)show("teacher");else if(h==="exam"||LEVELS[h]||!isOwner){show("student");if(lvHash()!==LV)load()}else show("teacher")}
+function route(){const h=location.hash.slice(1);if(h==="teacher"&&isOwner)show("teacher");else if(h==="exam"||LEVELS[h]||!isOwner){show("student");if(lvHash()!==LV||LOCKV)load()}else show("teacher")}
 $("#toTeacher").addEventListener("click",()=>{location.hash="teacher"});
 $("#toStudent").addEventListener("click",()=>{location.hash="exam"});
 window.addEventListener("hashchange",route);
