@@ -321,6 +321,7 @@ function linkFor(A,R,x){
 function draw(){
  const box=$("#gdAres"),A=G.st.auto;
  if(!A||!A.res){box.hidden=true;return}
+ if(A.local&&A.seen&&A.people&&A.res.some(R=>!R.fb)){try{A.res=score(A.people,A.seen,A.dur||1,A.how);G.save()}catch(e){}} // results saved before feedback existed
  const other=file&&A.file!==G.st.file;
  const d=A.dur||1;
  box.innerHTML=`<h4>Group scorecard: ${A.people.length} people, from left to right</h4>
