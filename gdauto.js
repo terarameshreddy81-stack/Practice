@@ -189,6 +189,29 @@ Reply with only JSON: {"pics":[{"i":1,"speaker":0,"sure":true,"alsoTalking":[],"
 }
 
 /* ---------- 4. marks for everyone ---------- */
+// written feedback for each person, from what was measured: talking time, turns, when they spoke, talking over others, looking at speakers
+function feedback(m){
+ const pct=v=>Math.round(v*100)+"%",good=[],fix=[];
+ if(m.opened)good.push("Opened the discussion, which shows initiative.");
+ if(m.n&&m.r>=0.7&&m.r<=1.8)good.push(`Took a fair share of the talking (${pct(m.share)}; fair for ${m.N} people is about ${pct(m.fair)}).`);
+ if(m.n>=3)good.push(`Came in ${m.n} times, so stayed involved through the GD.`);
+ if(m.thirds===3)good.push("Spoke in the beginning, the middle and the end.");
+ else if(m.late&&m.n)good.push("Spoke near the end, where a summary or conclusion earns marks.");
+ if(m.others>=3&&m.att>=0.9)good.push("Kept looking at the speakers while others talked.");
+ if(m.n&&!m.over)good.push("Let others finish before speaking.");
+ if(!m.n)fix.push("Wasn't seen speaking. Aim for at least 3 or 4 short turns of 20 to 40 seconds.");
+ else if(m.r<0.7)fix.push(`Spoke less than a fair share (${pct(m.share)} of the talking). Come in more often with short points.`);
+ if(m.r>1.8)fix.push(`Took much more than a fair share (${pct(m.share)}). Keep turns short and leave room for others.`);
+ if(m.n===1)fix.push("Spoke only once. Come in again with a reply to someone or a new point.");
+ if(m.over)fix.push(`Seemed to talk over others ${m.over===1?"once":m.over+" times"}. Wait for the speaker to finish.`);
+ if(m.others&&m.att<0.8)fix.push(`Looked down or away in ${m.away} of ${m.others} moments while others spoke. Keep eye contact and nod.`);
+ if(m.n&&!m.late)fix.push("Didn't speak near the end. Offer a short summary to close the GD.");
+ if(m.n>=2&&m.thirds<2)fix.push("All turns came in one part of the GD. Spread them across the discussion.");
+ if(!good.length)good.push(m.others&&m.att>=0.8?"Stayed with the group and watched the speakers.":"Took part in the GD from start to end.");
+ if(!fix.length)fix.push("Add an example, a figure or a real case to each point to make it stronger.");
+ return{good:good.slice(0,2),fix:fix.slice(0,2)};
+}
+
 function score(P,seen,dur,how){
  const N=P.length,talk=seen.filter(m=>m.sp),total=talk.reduce((a,m)=>a+m.e-m.s,0)||1,fair=1/N,sc=f=>clamp(Math.round(1+9*clamp(f,0,1)),1,10);
  const firstSp=talk.length?talk[0].sp:0;
@@ -209,7 +232,8 @@ function score(P,seen,dur,how){
    team:{score:sc(ft),note:`${r>1.8?"Took much more than a fair share of the talking. ":""}${over?`Seemed to talk over others ${over===1?"once":over+" times"}. `:"Not seen talking over others. "}Whether they valued others' opinions needs the words.`}
   };
   const tip=!n?"Speak at least 4 times: open with a clear point, then build on others.":r<0.7?"Speak a little more, in short turns of under a minute.":r>1.8?"Keep turns short and bring a quieter member in.":over?"Let the speaker finish before you start.":att<0.8?"Keep your eyes on whoever is speaking, and nod.":!late?"Speak again near the end, ideally to summarise.":"Add an example or a figure to your next point.";
-  return{p:x.p,cat,total:AUTO_RUB.reduce((a,k)=>a+cat[k.k].score,0),turns:turns.map(t=>({s:Math.round(t.s*10)/10,e:Math.round(t.e*10)/10})),sec,share,n,first,unsure,tip};
+  const R={p:x.p,cat,total:AUTO_RUB.reduce((a,k)=>a+cat[k.k].score,0),turns:turns.map(t=>({s:Math.round(t.s*10)/10,e:Math.round(t.e*10)/10})),sec,share,n,first,unsure,tip};
+  R.fb=feedback({n,r,share,fair,N,opened:firstSp===x.p,late,thirds,att,others:others.length,away,over,sec});return R;
  });
 }
 
@@ -290,7 +314,7 @@ Reply with only JSON: {"people":[{"p":1,"clarity":{"score":0,"note":""},"content
 function linkFor(A,R,x){
  const K=cats(A,R),st=G.st,d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(K.total,0,K.max);
  const topic=String(st.topic||"Group discussion").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left; ${K.full?(A.wsrc==="heard"?"Clarity and Content from the words heard in the video":"Clarity and Content from a pasted transcript"):"Clarity and Content not marked (need the words)"}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}`;
+ const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left; ${K.full?(A.wsrc==="heard"?"Clarity and Content from the words heard in the video":"Clarity and Content from a pasted transcript"):"Clarity and Content not marked (need the words)"}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
  const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(K.max),wrong:det,code:`GDS|${d}|${nm}|${sc}/${K.max}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
@@ -305,6 +329,7 @@ function draw(){
   <div class="ph"><span class="thumb" data-t="${R.p}"></span><div><b>Person ${R.p}</b>${R.p===1?" <span class=\"small\">(far left)</span>":R.p===A.people.length?" <span class=\"small\">(far right)</span>":""}<div class="small">${esc(x.looks)}</div></div><span class="ptot">${K.total}<small>/${K.max}</small></span></div>
   <div class="tl">${R.turns.map(t=>`<i style="left:${t.s/d*100}%;width:${Math.max(.6,(t.e-t.s)/d*100)}%"></i>`).join("")}</div>
   ${K.list.map(k=>{const c=K.c[k.k],b=bandIx(c.score);return`<div class="pm"><span>${esc(k.name)}</span><b>${c.score}<small>/10 · ${BANDS[b].n}</small></b></div><p class="small">${esc(c.note)}</p>`}).join("")}
+  ${R.fb?`<div class="fb"><b>Feedback</b><p class="small"><b>Went well:</b> ${R.fb.good.map(esc).join(" ")}</p><p class="small"><b>To improve:</b> ${R.fb.fix.map(esc).join(" ")}</p></div>`:""}
   <p class="small"><b>Tip:</b> ${esc(R.tip)}</p>
   ${me?`<div class="acts"><a class="btn" href="${esc(linkFor(A,R,x))}" target="_blank" rel="noopener" data-a="send">Send these marks (out of ${K.max})</a><button type="button" class="btn alt" data-a="words">${K.full?"Check my words and turns":"Add my words for all 5 marks"}</button></div><p class="small" data-m="${R.p}"></p>`:`<button type="button" class="mini" data-a="me">This is me</button>`}
  </div>`}).join("")}</div>
