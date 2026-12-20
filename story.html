@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Story Reading: Wisdom &amp; Words</title>
-<meta name="claude:search" content="Story Reading for students: choose a Basic, Moderate or Advanced story, listen to it read aloud in a phone voice, or read it aloud and record yourself live with the microphone to get your reading speed and pauses marked out of 10, then send the score to the teacher. Maroon and gold.">
+<meta name="claude:search" content="Story Reading for students: choose one of 18 Basic, Moderate or Advanced stories, listen to it read aloud in a phone voice, or read it aloud and record yourself live with the microphone to get your reading speed and pauses marked out of 10, then answer 9 comprehension questions on it, marked at once with explanations and feedback, and send the scores to the teacher. Maroon and gold.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&family=Noto+Sans+Telugu:wght@600&display=swap" rel="stylesheet">
@@ -213,6 +213,22 @@ audio{display:block;width:100%;margin-top:12px}
 .rdh li{display:flex;flex-wrap:wrap;gap:4px 14px;background:var(--tint);border-radius:8px;padding:8px 12px;font-size:15px}
 @media(max-width:600px){.rdlv,.rdlist{grid-template-columns:minmax(0,1fr)}.rdtext{font-size:18px}.rdmodes .btn,.rdmodes label.btn{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){#gdTalk.live{animation:none}}
+.cmq{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:10px 14px 12px;margin:0 0 12px}
+.cmq legend{padding:0 4px;font-weight:400;font-size:17px}
+.cmq.ok{border-left-color:var(--good)}.cmq.no{border-left-color:#c0392b}.cmq.half{border-left-color:var(--gold)}
+.cmt{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:99px;background:var(--tint);border:1px solid var(--line);color:var(--soft);margin-left:4px}
+.cmo{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin-top:6px;border-radius:8px;background:var(--tint);cursor:pointer;min-height:44px}
+.cmo input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--accent)}
+.cmo.right{background:light-dark(#dff3e6,#173b26);outline:2px solid var(--good)}
+.cmo.wrongc{background:light-dark(#fbe1dd,#4a1a16);outline:2px solid #c0392b}
+.cmwhy{margin:10px 0 0;font-size:16px}
+#cmOwn{margin-top:6px}
+#cmCard{margin-top:18px;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:14px;padding:clamp(16px,3vw,30px)}
+#cmCard h3{font-size:clamp(24px,3vw,32px);color:var(--accent)}
+#cmCard h4{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--accent);margin:18px 0 6px}
+#cmCard ul{margin:0;padding-left:20px}#cmCard li{margin:4px 0}
+#cmCard .fgrid{margin-top:16px}
+.rdtext.reading{outline:3px solid #c0392b;outline-offset:8px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -224,14 +240,22 @@ audio{display:block;width:100%;margin-top:12px}
 <section class="wrap gd" id="readv"  aria-labelledby="rdH">
  <a class="back" href="index.html">&larr; All sections</a>
  <h2 id="rdH">Story Reading</h2>
- <p class="sub">Choose a story at your level, then listen to it in an AI voice or read it aloud. When you read, record yourself on your phone and open the recording here: the page times your reading and gives you marks for pace and flow, out of 10. Your recording stays on your device: nothing is uploaded.</p>
+ <p class="sub">Choose a story at your level, then listen to it in an AI voice or read it aloud. When you read, tap Record here: the page times your reading and gives you marks for pace and flow, out of 10. Then check your understanding: answer 9 questions on the story and get your marks, the right answers explained and feedback, out of 10. Your recording stays on your device: nothing is uploaded.</p>
  <div id="rdApp"></div>
 </section>
 <footer><div class="wrap">Your recording stays on your device: nothing is uploaded. <a href="index.html">All practice sections</a></div></footer>
-<script src="stories.js"></script>
+<script src="stories.js?v=2"></script>
 <script src="reading.js"></script>
-<script src="reclive.js"></script>
-<script>{const f=document.getElementById("rdFmsg");window.WWRecLive&&WWRecLive({before:document.getElementById("rdRecWrap"),input:document.getElementById("rdFile"),label:"Record here",maxS:600,msg:(t,bad)=>{f.textContent=t;f.classList.toggle("bad",!!bad)}})}</script>
-<script src="student.js"></script>
+<script src="reclive.js?v=2"></script>
+<script>{const f=document.getElementById("rdFmsg"),tx=document.getElementById("rdText");let b=null,end=null;
+/* when the student taps Record here, the story appears right under the button to read from, with a Stop button after its last line */
+const on=()=>{if(!end){end=document.createElement("div");end.className="talkrow";end.innerHTML='<button type="button" class="btn" id="rdRecStop">&#9632; Stop recording</button><span class="small">Tap when you have read the last word.</span>';tx.after(end);end.firstChild.addEventListener("click",()=>b&&b.click())}
+ end.hidden=false;tx.classList.add("reading");const say=document.getElementById("rdRecSay");if(say)say.hidden=false;const t=document.getElementById("rdTitle");(b||t).scrollIntoView({behavior:"smooth",block:"start"})};
+const off=()=>{if(end)end.hidden=true;tx.classList.remove("reading");const say=document.getElementById("rdRecSay");if(say)say.hidden=true};
+if(window.WWRecLive){b=WWRecLive({before:document.getElementById("rdRecWrap"),input:document.getElementById("rdFile"),label:"Record here",maxS:600,onStart:on,onStop:off,msg:(t,bad)=>{f.textContent=t;f.classList.toggle("bad",!!bad)}});
+ if(b){const p=document.createElement("p");p.id="rdRecSay";p.className="msg";p.hidden=true;p.textContent="Read the story below aloud, from the title to the last word. It is the same story you chose above.";document.getElementById("rdPlayer").before(p)}}}</script>
+<script src="comp-data.js"></script>
+<script src="comp.js"></script>
+<script src="student.js?v=2"></script>
 </body>
 </html>

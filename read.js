@@ -53,7 +53,11 @@ css.textContent=`
 .rdscale{position:relative;height:12px;border-radius:6px;margin:10px 0 4px;background:linear-gradient(90deg,var(--gold),var(--accent))}
 .rdscale b{position:absolute;top:-5px;width:6px;height:22px;border-radius:3px;background:var(--ink);transform:translateX(-3px)}
 .rdscx{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
-.rdmini .crit{gap:12px}`;
+.rdmini .crit{gap:12px}
+#rdv .rdrecread{margin-top:14px;background:var(--paper);border:2px solid var(--gold);border-radius:12px;padding:12px 16px}
+#rdv .rdrecread h4{font-family:Cinzel,Georgia,serif;font-size:19px;color:var(--accent);margin:4px 0 6px}
+#rdv .rdrectext{font-size:21px;line-height:1.75;white-space:pre-wrap}
+#rdv .rdrecread.on{border-color:#c0392b}`;
 document.head.appendChild(css);
 
 /* ---------- the page ---------- */
@@ -83,7 +87,8 @@ root.innerHTML=`<a class="back" href="#">&larr; All sections</a>
   <p id="rdRecHow"></p>
   <div class="acts" style="margin-top:10px"><label class="btn filebtn" id="rdRecL">🎙 Record my reading<input type="file" id="rdRec" accept="audio/*" capture></label>
   <label class="btn alt filebtn" id="rdFileL">Choose a recording<input type="file" id="rdFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.webm,.mp4,.3gp,.amr"></label></div>
-  <details class="trd"><summary>Want to read from this screen while you record?</summary><p>Open your phone's voice recorder app (Recorder on Android, Voice Memos on iPhone) and start recording. Come back to this page and read the passage from the screen: the app keeps recording. Then stop it, and tap <b>Choose a recording</b> to open the file. MP3, M4A, WAV, OGG, OPUS, AAC and MP4 work, up to 5 minutes.</p></details>
+  <div id="rdRecRead" class="rdrecread" hidden><p class="small" id="rdRecSay"></p><h4 id="rdRecTitle"></h4><div class="rdrectext" id="rdRecText" lang="en"></div><div class="talkrow" id="rdRecEnd" hidden><button type="button" class="btn" id="rdRecStop">■ Stop recording</button><span class="small">Tap when you have read the last word.</span></div></div>
+  <details class="trd" id="rdRecTip"><summary>Want to read from this screen while you record?</summary><p>Open your phone's voice recorder app (Recorder on Android, Voice Memos on iPhone) and start recording. Come back to this page and read the passage from the screen: the app keeps recording. Then stop it, and tap <b>Choose a recording</b> to open the file. MP3, M4A, WAV, OGG, OPUS, AAC and MP4 work, up to 5 minutes.</p></details>
   <p class="msg" id="rdFmsg" role="status"></p>
   <audio id="rdAud" controls preload="metadata" hidden></audio>
  </li>
@@ -220,6 +225,16 @@ else{
  if(IOS){const r=$("#rdRec");r.setAttribute("accept","video/*");r.setAttribute("capture","user")} // iPhones record sound only through the camera here
  $("#rdRecHow").textContent=`Tap Record my reading: your phone's ${IOS?"camera":"recorder"} opens. Hold the phone 20 to 30 cm from your mouth in a quiet room, read the whole passage, then stop and tap ${IOS?"Use Video":"the tick or Done"}. Your recording comes straight back here and is checked. The ${IOS?"camera":"recorder"} covers this page while you record, so read from paper or a book, or use the tip below to read from the screen.`;
 }
+/* ---------- the passage appears under the record buttons, so the student reads it from there ---------- */
+function showRecPassage(live){
+ const P=cur(),box=$("#rdRecRead");
+ if(wc(P.text)<MINW){fmsg(st.pick==="own"?`Paste your passage in step 2 first (at least ${MINW} words). It will appear here to read.`:"Choose a passage in step 2 first.",true);return false}
+ $("#rdRecTitle").textContent=P.title;$("#rdRecText").textContent=P.text;
+ $("#rdRecSay").textContent=live?"Recording. Read this passage aloud, from the first word to the last:":"Read this passage aloud while your recorder app records:";
+ $("#rdRecEnd").hidden=!live;box.classList.toggle("on",!!live);box.hidden=false;return true;
+}
+function hideRecPassage(){$("#rdRecRead").hidden=true;$("#rdRecRead").classList.remove("on")}
+$("#rdRecTip").addEventListener("toggle",e=>{if(LREC)return;if(e.target.open)showRecPassage(false);else hideRecPassage()});
 /* ---------- live recording: on an ordinary website (not inside claude.ai) the page may use the microphone ---------- */
 const LIVE=!!(window.self===window.top&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let LREC=null;
@@ -231,28 +246,31 @@ if(LIVE){
  const lb=document.createElement("button");lb.type="button";lb.className="btn";lb.id="rdLive";lb.textContent="🎙 Record here";
  $("#rdRecL").before(lb);$("#rdRecL").hidden=false;$("#rdRecL").classList.add("alt");
  if(!MOBILE)$("#rdRecL").hidden=true;
- $("#rdRecHow").textContent="Tap Record here and allow the microphone the first time. Read the whole passage from this screen, 20 to 30 cm from the microphone in a quiet room, then tap Stop. Your reading is checked straight away. You can still use the phone's recorder or open a recording instead.";
+ $("#rdRecHow").textContent="Tap Record here and allow the microphone the first time. Your passage then appears just below the button: read it aloud from there, 20 to 30 cm from the microphone in a quiet room, then tap Stop. Your reading is checked straight away. You can still use the phone's recorder or open a recording instead.";
  const st0=document.createElement("style");st0.textContent="#rdLive.live{background:#c0392b;color:#fff;animation:pulse 1.4s infinite}";document.head.appendChild(st0);
  lb.addEventListener("click",async()=>{
   if(LREC){LREC.stop();return}
   if(busy){fmsg("Wait until the check has finished, or tap Stop.",true);return}
+  if(wc(cur().text)<MINW){showRecPassage(true);return}
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
   catch(e){fmsg(e&&(e.name==="NotAllowedError"||e.name==="SecurityError")?"The microphone isn't allowed. Allow it in the browser's address bar or site settings, or open a recording instead.":"No microphone was found. Open a recording instead.",true);return}
   const types=IOS?["audio/mp4","audio/webm;codecs=opus","audio/webm"]:["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"],type=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
   let mr;try{mr=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());fmsg("This browser can't record here. Open a recording instead.",true);return}
   const parts=[],t0=Date.now();let tick=null,cap=null;const L=level(stream);
-  const end=()=>{clearInterval(tick);clearTimeout(cap);L.close();stream.getTracks().forEach(t=>t.stop());lb.textContent="🎙 Record here";lb.classList.remove("live");LREC=null};
+  const end=()=>{clearInterval(tick);clearTimeout(cap);L.close();stream.getTracks().forEach(t=>t.stop());lb.textContent="🎙 Record here";lb.classList.remove("live");LREC=null;if($("#rdRecTip").open)showRecPassage(false);else hideRecPassage()};
   mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   mr.onstop=()=>{const heard=L.ok?L.max:1;end();if(heard<0.01)fmsg("The microphone heard almost nothing. Check that no other app is using it and that the browser may use the microphone, then record again.",true);const tp=mr.mimeType||type||"audio/webm",ext=/mp4/.test(tp)?"m4a":/ogg/.test(tp)?"ogg":"webm";
    const f=new File(parts,"my-reading-"+new Date().toISOString().slice(0,19).replace(/\D/g,"")+"."+ext,{type:tp});
    if(!f.size){fmsg("Nothing was recorded. Try again.",true);return}onFile(f,true)};
   mr.start(1000);LREC={stop:()=>{if(mr.state!=="inactive")mr.stop()}};lb.classList.add("live");
+  showRecPassage(true);try{lb.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
   const show=()=>{lb.textContent="■ Stop ("+dur2(Math.floor((Date.now()-t0)/1000))+")";fmsg(!L.ok?"🔴 Recording… tap Stop when you finish.":L.now>0.02?"🔴 Recording, and the microphone hears you. Tap Stop when you finish.":"🔴 Recording… the microphone isn't hearing much yet. Speak up, or move closer.")};show();tick=setInterval(show,500);
   cap=setTimeout(()=>LREC&&LREC.stop(),300000);
 
  });
 }
+$("#rdRecStop").addEventListener("click",()=>{if(LREC)LREC.stop()});
 /* ---------- open the recording ---------- */
 const fmsg=(t,bad)=>{const e=$("#rdFmsg");e.textContent=t;e.classList.toggle("bad",!!bad)};
 function metaDur(u){return new Promise(res=>{const a=document.createElement("audio");let done=false;const fin=v=>{if(done)return;done=true;a.removeAttribute("src");try{a.load()}catch(e){}res(v)};

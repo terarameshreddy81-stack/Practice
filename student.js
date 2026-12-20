@@ -2,7 +2,7 @@
    name and roll number boxes are filled in from it, and a change in any of them updates all the others.
    Kept only in this browser, on this device. */
 {
-const KEY="ww-student",NAME=["sname","gd_name","jam_name","ph_name","rd_name","fName","ww_name"],ROLL=["sroll","gd_roll","jam_roll","ph_roll","rd_roll","fRoll","ww_roll"];
+const KEY="ww-student",NAME=["sname","gd_name","jam_name","ph_name","rd_name","cm_name","fName","ww_name"],ROLL=["sroll","gd_roll","jam_roll","ph_roll","rd_roll","cm_roll","fRoll","ww_roll"];
 const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){return{}}};
 const put=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
 let busy=false;
