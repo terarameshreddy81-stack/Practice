@@ -1,4 +1,4 @@
-/* Wisdom & Words: Story Reading. Students choose a Basic (150 words), Moderate (300) or Advanced (450)
+/* Wisdom & Words: Reading Comprehension (stories read aloud). Students choose a Basic (150 words), Moderate (300) or Advanced (450)
    story, then listen to it in an AI voice or read it aloud. The artifact frame refuses the microphone,
    so students record with their phone's voice recorder or camera and open the file here. The page then
    measures reading time, speed and pauses from the sound. It can't hear which words were read.
@@ -85,9 +85,9 @@ root.innerHTML=`
 /* ---------- level and story ---------- */
 function drawLevels(){
  $("#rdLv").innerHTML=Object.entries(LV).map(([k,L])=>`<button type="button" role="radio" aria-checked="${k===st.level}" data-lv="${k}"><b>${L.name}</b><span>${L.words} words</span><small>${esc(L.about)}</small></button>`).join("");
- const list=STORIES.filter(s=>s.level===st.level);
+ const list=STORIES.filter(s=>s.level===st.level&&(!s.extra||s.id===st.story));
  if(!list.some(s=>s.id===st.story)){st.story=list[0]?list[0].id:"";}
- $("#rdList").innerHTML=list.map((s,i)=>`<button type="button" aria-pressed="${s.id===st.story}" data-st="${esc(s.id)}"><b>${i+1}. ${esc(s.title)}</b><small>${esc(s.text.split(/(?<=[.!?])\s/)[0].slice(0,90))}</small></button>`).join("");
+ $("#rdList").innerHTML=list.map((s,i)=>`<button type="button" aria-pressed="${s.id===st.story}" data-st="${esc(s.id)}"><b>${s.extra?"New passage: ":(i+1)+". "}${esc(s.title)}</b><small>${esc(s.text.split(/(?<=[.!?])\s/)[0].slice(0,90))}</small></button>`).join("");
 }
 $("#rdLv").addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(!b)return;stopVoice();st.level=b.dataset.lv;st.story="";st.res=null;save();drawLevels();drawStory();drawCard()});
 $("#rdList").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(!b)return;stopVoice();st.story=b.dataset.st;st.res=null;save();drawLevels();drawStory();drawCard();$("#rdStoryStep").scrollIntoView({behavior:"smooth",block:"start"})});
@@ -355,5 +355,7 @@ function drawHist(){
 
 drawLevels();drawStory();if(st.mode)setMode(st.mode);drawCard();drawHist();
 window.addEventListener("claude:export",e=>{try{const s=story();if(s)e.detail.setRows("#rdText",[{Story:s.title,Level:LV[s.level].name,Words:count(s.text),Text:s.text}])}catch(x){}});
-window.WWReading=Object.freeze({analyse,mark,split,count,LV,get st(){return st},formLink,ck});
+/* opens any story or passage, including the extra passages used for new comprehension tests */
+function select(id){const s=STORIES.find(x=>x.id===id);if(!s)return false;stopVoice();st.level=s.level;st.story=s.id;st.res=null;save();drawLevels();drawStory();drawCard();return true}
+window.WWReading=Object.freeze({analyse,mark,split,count,LV,get st(){return st},formLink,ck,select});
 }

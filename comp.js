@@ -1,8 +1,9 @@
-/* Wisdom & Words: Story Reading comprehension. After a story, students answer 9 questions on it:
+/* Wisdom & Words: Reading Comprehension questions. After a story, students answer 9 questions on it:
    main idea, three details, two inferences, two word meanings in context (one mark each, chosen from
    four answers) and one answer in their own words (two marks, marked by the key ideas it contains).
    Marked at once on the phone, with every right answer explained and short feedback. No sign-in needed.
-   The score can be sent to the teacher's results form, like the other sections. */
+   The score can be sent to the teacher's results form, like the other sections. Each new test gives a passage
+   this phone hasn't had a test on yet, from all the stories and the extra passages at that level. */
 {
 const STORIES=window.WWStories||[],DATA=window.WWComp||{},RD=window.WWReading;
 const $=s=>document.querySelector(s);
@@ -19,9 +20,10 @@ function ck(s,salt){let h=7;for(const ch of s+salt)h=(h*31+ch.charCodeAt(0))%167
 function day(){const m=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.max(1,Math.round((m(new Date())-m(START))/864e5)+1)}
 const words=t=>String(t||"").trim().split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).length;
 
-let C={name:"",roll:"",a:{},hist:[]};
+let C={name:"",roll:"",a:{},hist:[],seen:{},cnt:{}};
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v==="object")C=Object.assign(C,v)}catch(e){}
-if(!C.a||typeof C.a!=="object")C.a={};if(!Array.isArray(C.hist))C.hist=[];
+if(!C.a||typeof C.a!=="object")C.a={};if(!Array.isArray(C.hist))C.hist=[];if(!C.seen||typeof C.seen!=="object")C.seen={};if(!C.cnt||typeof C.cnt!=="object")C.cnt={};
+for(const [id,r] of Object.entries(C.a))if(r&&r.res&&!C.seen[id])C.seen[id]=r.res.at||1; // tests done before this change
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const cur=()=>{const st=RD&&RD.st;return st?STORIES.find(s=>s.id===st.story&&s.level===st.level)||null:null};
 const rec=id=>C.a[id]||(C.a[id]={c:[],t:"",res:null});
@@ -38,7 +40,7 @@ function grade(s,r){
  const own=markOwn(r.t,Q.sa[2]);per.push(own.marks);
  const total=per.reduce((a,b)=>a+b,0),wrong=[];per.forEach((m,i)=>{if(m<(i===8?2:1))wrong.push(i+1)});
  const skills=SK.map(([k,n,qs])=>({k,n,got:qs.reduce((a,q)=>a+per[q-1],0),of:qs.reduce((a,q)=>a+(q===9?2:1),0),miss:qs.filter(q=>wrong.includes(q))}));
- return{story:s.id,level:s.level,title:s.title,per,total,wrong,skills,own,at:Date.now(),n:(r.res&&r.res.n||0)+1};
+ return{story:s.id,level:s.level,title:s.title,per,total,wrong,skills,own,at:Date.now(),n:(C.cnt[s.level]||0)+1};
 }
 
 /* feedback from the marks (no sign-in needed) */
@@ -100,7 +102,7 @@ function draw(){
  const s=cur(),form=$("#cmForm");
  if(!s||!DATA[s.id]){li.hidden=true;return}
  li.hidden=false;const r=rec(s.id),R=r.res&&r.res.story===s.id?r.res:null;
- $("#cmIntro").textContent=R?`You scored ${R.total} out of ${OF} on "${s.title}". The right answers are explained under each question.`:`Read "${s.title}" above, or listen to it, then answer these 9 questions. You can look back at the story while you answer. 10 marks.`;
+ $("#cmIntro").textContent=R?`You scored ${R.total} out of ${OF} on "${s.title}". The right answers are explained under each question. To take the test again, tap Take a new test: you get a new passage.`:(note?note+" ":"")+`Read "${s.title}" above, or listen to it, then answer these 9 questions. You can look back at the passage while you answer. 10 marks.`;note="";
  form.innerHTML=qHTML(s,r,R);drawCard();drawHist();
 }
 function drawCard(){
@@ -108,11 +110,11 @@ function drawCard(){
  if(!R||!s||R.story!==s.id){box.hidden=true;box.innerHTML="";return}
  const b=bandIx(R.total),C2=2*Math.PI*54,F=feedback(R),tone=b<=1?"ok":b===2?"mid":"low";
  box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C2*R.total/OF} ${C2}" transform="rotate(-90 66 66)"/></svg><div><b>${R.total}</b><span>out of ${OF}</span></div></div>
- <div><h3>${esc(BANDS[b])}</h3><p class="who">${esc(C.name||"Your name")}${C.roll?" · "+esc(C.roll):""}</p><p>${esc(s.title)} · ${LVN[s.level]} comprehension</p><p><span class="pill ${tone}">${R.n>1?"Attempt "+R.n:"First attempt"}</span></p></div></div>
+ <div><h3>${esc(BANDS[b])}</h3><p class="who">${esc(C.name||"Your name")}${C.roll?" · "+esc(C.roll):""}</p><p>${esc(s.title)} · ${LVN[s.level]} comprehension</p><p><span class="pill ${tone}">${R.n>1?LVN[s.level]+" test "+R.n:"First "+LVN[s.level]+" test"}</span></p></div></div>
  <h4>Marks by skill</h4><div class="crit">${R.skills.map(x=>`<div class="cr"><div class="crh"><b>${esc(x.n)}</b><span>${x.got}<small>/${x.of}</small></span></div><div class="crb"><i style="width:${x.got/x.of*100}%"></i></div></div>`).join("")}</div>
  <div class="rdfb" style="margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px"><h4>Feedback</h4><div class="two" style="margin-top:0"><div><h4>What went well</h4><ul>${F.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${F.fix.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p><b>Tip for next time:</b> ${esc(F.tip)}</p><p class="small">Written by the page from your answers.</p></div>
  <div class="fgrid"><div class="fld"><label for="cm_name">Full name</label><input id="cm_name" autocomplete="name" maxlength="50" value="${esc(C.name)}"></div><div class="fld"><label for="cm_roll">Roll number</label><input id="cm_roll" autocomplete="off" maxlength="20" value="${esc(C.roll)}"></div></div>
- <div class="acts"><a class="btn" id="cmSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a><button type="button" class="btn alt" id="cmAgain">Try these questions again</button><button type="button" class="btn alt" id="cmNext">Choose another story</button></div>
+ <div class="acts"><a class="btn" id="cmSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a><button type="button" class="btn alt" id="cmNew">Take a new test (new passage)</button><button type="button" class="btn alt" id="cmNext">Choose another story</button></div>
  <p class="err" id="cmSendErr" role="alert"></p><p class="small" id="cmSent"></p>`;
  box.hidden=false;
 }
@@ -131,20 +133,29 @@ $("#cmForm").addEventListener("submit",e=>{e.preventDefault();const s=cur();if(!
  const miss=DATA[s.id].q.map((q,i)=>r.c[i]==null?i+1:0).filter(Boolean);
  if(miss.length){err.textContent=`Answer ${miss.length===1?"question "+miss[0]:"questions "+miss.join(", ")} first.`;const f=li.querySelector(`fieldset[data-q="${miss[0]-1}"]`);f&&f.scrollIntoView({block:"center",behavior:"smooth"});return}
  if(words(r.t)<3){err.textContent="Write your answer to question 9 in a sentence or two first.";$("#cmOwn").focus();return}
- r.res=grade(s,r);
+ r.res=grade(s,r);C.cnt[s.level]=r.res.n;C.seen[s.id]=r.res.at;
  C.hist=[{d:new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}),t:s.title,l:LVN[s.level],m:r.res.total}].concat(C.hist).slice(0,8);
  save();draw();$("#cmCard").scrollIntoView({behavior:"smooth",block:"start"});
 });
 li.addEventListener("click",e=>{const s=cur();if(!s)return;
  if(e.target.closest("#cmSend")){if(!String(C.name).trim()||!String(C.roll).trim()){e.preventDefault();$("#cmSendErr").textContent="Write your full name and roll number first.";const n=$("#cmCard #"+(String(C.name).trim()?"cm_roll":"cm_name"));n&&n.focus();return}
   $("#cmSendErr").textContent="";$("#cmSent").textContent="Your score opened in a new tab. If you see a Google Form, it has been sent. Your teacher needs it only once.";return}
- if(e.target.closest("#cmAgain")){const r=rec(s.id);const n=r.res?r.res.n:0;C.a[s.id]={c:[],t:"",res:null,n};save();draw();li.scrollIntoView({behavior:"smooth",block:"start"});return}
+ if(e.target.closest("#cmNew")){const P=pickNew(s.level,s.id);if(!P)return;C.a[P.s.id]={c:[],t:"",res:null};save();
+  note=P.repeat?`You have done a test on every ${LVN[s.level]} passage on this phone, so this is the one you did longest ago. You could also try the next level.`:`A new ${LVN[s.level]} passage for your new test. Read it first, then answer the questions below it.`;
+  RD.select(P.s.id);draw();const t=$("#rdStoryStep");t&&t.scrollIntoView({behavior:"smooth",block:"start"});return}
  if(e.target.closest("#cmNext")){const l=$("#rdList");l&&l.scrollIntoView({behavior:"smooth",block:"center"})}
 });
-// keep the attempt number when the questions are tried again
-const _grade=grade;grade=function(s,r){const R=_grade(s,r);if(!r.res&&r.n)R.n=r.n+1;return R};
+/* a new test: a passage at the same level that this phone hasn't had a test on, chosen at random;
+   when every one has been done, the one done longest ago */
+function pickNew(level,not){
+ const all=STORIES.filter(s=>s.level===level&&DATA[s.id]&&s.id!==not);if(!all.length)return null;
+ const fresh=all.filter(s=>!C.seen[s.id]);
+ if(fresh.length)return{s:fresh[Math.floor(Math.random()*fresh.length)],repeat:false};
+ return{s:all.slice().sort((a,b)=>C.seen[a.id]-C.seen[b.id])[0],repeat:true};
+}
+let note="";
 // the story changes when a level or story is chosen above
 for(const id of ["#rdLv","#rdList"]){const el=$(id);el&&el.addEventListener("click",()=>setTimeout(draw,0))}
 draw();
-window.WWComp2=Object.freeze({markOwn,grade:(s,r)=>grade(s,r),feedback,formLink,ck,day,get C(){return C},draw});
+window.WWComp2=Object.freeze({markOwn,grade:(s,r)=>grade(s,r),feedback,formLink,ck,day,get C(){return C},draw,pickNew});
 }

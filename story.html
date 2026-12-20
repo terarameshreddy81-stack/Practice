@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Story Reading: Wisdom &amp; Words</title>
-<meta name="claude:search" content="Story Reading for students: choose one of 18 Basic, Moderate or Advanced stories, listen to it read aloud in a phone voice, or read it aloud and record yourself live with the microphone to get your reading speed and pauses marked out of 10, then answer 9 comprehension questions on it, marked at once with explanations and feedback, and send the scores to the teacher. Maroon and gold.">
+<title>Reading Comprehension: Wisdom &amp; Words</title>
+<meta name="claude:search" content="Reading Comprehension for students: choose one of 18 Basic, Moderate or Advanced stories, listen to it read aloud in a phone voice, or read it aloud and record yourself live with the microphone to get your reading speed and pauses marked out of 10, then answer 9 comprehension questions on it, marked at once with explanations and feedback, and send the scores to the teacher. Each new comprehension test gives the student a passage they have not seen, from a bank of 42. Maroon and gold.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&family=Noto+Sans+Telugu:wght@600&display=swap" rel="stylesheet">
@@ -238,15 +238,15 @@ audio{display:block;width:100%;margin-top:12px}
   <div class="brand"><img src="logo.jpg" alt="Wisdom &amp; Words logo"><div><div class="eyebrow">Wisdom &amp; Words · by RR</div><h1>Student Practice Hub</h1><div class="tagline">Learn. Speak. Grow.</div></div></div>
  </div>
 </header>
-<section class="wrap gd" id="readv"  aria-labelledby="rdH">
+<section class="wrap gd" id="readv" aria-labelledby="rdH">
  <a class="back" href="index.html">&larr; All sections</a>
- <h2 id="rdH">Story Reading</h2>
- <p class="sub">Choose a story at your level, then listen to it in an AI voice or read it aloud. When you read, tap Record here: the page times your reading and gives you marks for pace and flow, out of 10. Then check your understanding: answer 9 questions on the story and get your marks, the right answers explained and feedback, out of 10. Your recording stays on your device: nothing is uploaded.</p>
+ <h2 id="rdH">Reading Comprehension</h2>
+ <p class="sub">Choose a story at your level, then listen to it in an AI voice or read it aloud. When you read, tap Record here: the page times your reading and gives you marks for pace and flow, out of 10. Then check your understanding: answer 9 questions on the story and get your marks, the right answers explained and feedback, out of 10. Each time you take the test again, you get a new passage you haven't seen. Your recording stays on your device: nothing is uploaded.</p>
  <div id="rdApp"></div>
 </section>
 <footer><div class="wrap">Your recording stays on your device: nothing is uploaded. <a href="index.html">All practice sections</a></div></footer>
-<script src="stories.js?v=2"></script>
-<script src="reading.js"></script>
+<script src="stories.js?v=3"></script>
+<script src="reading.js?v=2"></script>
 <script src="reclive.js?v=2"></script>
 <script>{const f=document.getElementById("rdFmsg"),tx=document.getElementById("rdText");let b=null,end=null;
 /* when the student taps Record here, the story appears right under the button to read from, with a Stop button after its last line */
@@ -255,8 +255,8 @@ const on=()=>{if(!end){end=document.createElement("div");end.className="talkrow"
 const off=()=>{if(end)end.hidden=true;tx.classList.remove("reading");const say=document.getElementById("rdRecSay");if(say)say.hidden=true};
 if(window.WWRecLive){b=WWRecLive({before:document.getElementById("rdRecWrap"),input:document.getElementById("rdFile"),label:"Record here",maxS:600,onStart:on,onStop:off,msg:(t,bad)=>{f.textContent=t;f.classList.toggle("bad",!!bad)}});
  if(b){const p=document.createElement("p");p.id="rdRecSay";p.className="msg";p.hidden=true;p.textContent="Read the story below aloud, from the title to the last word. It is the same story you chose above.";document.getElementById("rdPlayer").before(p)}}}</script>
-<script src="comp-data.js"></script>
-<script src="comp.js?v=2"></script>
+<script src="comp-data.js?v=2"></script>
+<script src="comp.js?v=3"></script>
 <script src="student.js?v=2"></script>
 </body>
 </html>
