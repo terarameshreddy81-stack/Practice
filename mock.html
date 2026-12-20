@@ -813,7 +813,7 @@ function drawRes(){
   const text=cardText();
   $("#waBtn").href="https://wa.me/"+TEACHER_WA+"?text="+encodeURIComponent(text);
   $("#formBtn").href=formLink();$("#formBtn").textContent=S.sent?"Send again":"Send my score to teacher";$("#formBtn").className=S.sent?"btn alt":"btn";
-  if(S.sent)$("#autoNote").textContent="✓ Your score was sent to your teacher when you finished. If no Google page opened, tap Send again.";
+  if(S.sent)$("#autoNote").textContent="✓ Your score was sent to your teacher when you finished. Your teacher needs it only once.";
 }
 function clean(s){return String(s||"").replace(/[|;\n\r]/g," ").trim()}
 function qScore(j){const q=S.qs[j],ai=S.ai&&S.ai.per[j];if(ai&&ai.score!=null)return ai.score;return q.ans?Math.round(CATS.reduce((s,[k])=>s+q.sc[k],0)/5*10)/10:0}
