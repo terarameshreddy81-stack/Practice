@@ -106,8 +106,9 @@ async function run(){
  const lp=p=>{prog(p*0.3);msg("Listening for when people talk… "+Math.round(p*100)+"%. The video plays silently at triple speed, so keep this page open.")};
  // sound first: small files are read directly; long or big videos (always on phones for a full GD) are played back quickly instead
  const dec=canDecode(file,dur);if(!dec)back=freeVideo(G.video());
- const live=dec?null:soundLive(dur,lp);
+ const live=dec?null:soundLive(dur,lp);if(live)live.catch(()=>{});
  try{
+  if(local){prog(0.01);msg("Getting the face finder ready… The first time, this downloads about 19 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:e&&e.code==="no_webgl"?"no_webgl":"eye_load"}}if(cancel)throw{code:"stopped"}}
   msg("Listening for when people talk…");prog(0.02);
   try{pairs=live?await live:await soundDecode(file,dur)}catch(e){if(!live&&!cancel){back=freeVideo(G.video());try{pairs=await soundLive(dur,lp)}catch(e2){pairs=null}}else pairs=null}
   back();back=()=>{};if(cancel)throw{code:"stopped"};
@@ -117,7 +118,6 @@ async function run(){
    const L=lim&&lim.images;if(!L){throw{code:"no_images"}}
    per=Math.max(1,Math.min(10,L.maxCount||10));maxB=(L.maxInputBytes||2e7)*0.85;}
   const M=moments(seg,dur,local?(dur>600?48:36):(dur>600?40:30));
-  if(local){prog(0.31);msg("Getting the face finder ready… The first time, this downloads about 19 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:e&&e.code==="no_webgl"?"no_webgl":"eye_load"}}if(cancel)throw{code:"stopped"}}
   prog(0.32);msg("Taking pictures of the whole group…");
   const v=await frameVideo();
   const over=[];for(const f of[0.1,0.5,0.9]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,1280))}
@@ -177,6 +177,7 @@ Reply with only JSON: {"pics":[{"i":1,"speaker":0,"sure":true,"alsoTalking":[],"
   G.st.auto={file:G.st.file,at:Date.now(),dur,how,people:P,seen,res:A,me:null,words:null,wres:null,problem:String(r.problem||"").slice(0,200)};G.save();
   prog(null);msg(`Done. Claude checked ${seen.length} moments across the GD.${LS.ok(G.video())?" Next, tap Play the video with words on screen, below the scorecard, to mark Clarity and Content too.":""}`);draw();$("#gdAres").scrollIntoView({behavior:"smooth"});
  }catch(e){
+  if(ctl)try{ctl.stop()}catch(x){}
   back();prog(null);const c=e&&e.code;try{window.dispatchEvent(new CustomEvent("gd-error",{detail:c||String(e&&(e.stack||e.message)||e)}))}catch(x){}
   if(c==="stopped"){msg("Stopped. You can start the check again, or mark your turns yourself, under Mark it yourself instead.");return}
   if(c==="no_webgl"){msg("This browser can't run the face finder, because its graphics support (WebGL) is switched off. Open this page in Chrome or Safari, or mark your turns yourself, under Mark it yourself instead.",true);return}
