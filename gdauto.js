@@ -117,7 +117,7 @@ async function run(){
    const L=lim&&lim.images;if(!L){throw{code:"no_images"}}
    per=Math.max(1,Math.min(10,L.maxCount||10));maxB=(L.maxInputBytes||2e7)*0.85;}
   const M=moments(seg,dur,local?(dur>600?48:36):(dur>600?40:30));
-  if(local){prog(0.31);msg("Getting the face finder ready… The first time, this downloads about 19 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:"eye_load"}}if(cancel)throw{code:"stopped"}}
+  if(local){prog(0.31);msg("Getting the face finder ready… The first time, this downloads about 19 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:e&&e.code==="no_webgl"?"no_webgl":"eye_load"}}if(cancel)throw{code:"stopped"}}
   prog(0.32);msg("Taking pictures of the whole group…");
   const v=await frameVideo();
   const over=[];for(const f of[0.1,0.5,0.9]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,1280))}
@@ -179,6 +179,7 @@ Reply with only JSON: {"pics":[{"i":1,"speaker":0,"sure":true,"alsoTalking":[],"
  }catch(e){
   back();prog(null);const c=e&&e.code;try{window.dispatchEvent(new CustomEvent("gd-error",{detail:c||String(e&&(e.stack||e.message)||e)}))}catch(x){}
   if(c==="stopped"){msg("Stopped. You can start the check again, or mark your turns yourself, under Mark it yourself instead.");return}
+  if(c==="no_webgl"){msg("This browser can't run the face finder, because its graphics support (WebGL) is switched off. Open this page in Chrome or Safari, or mark your turns yourself, under Mark it yourself instead.",true);return}
   if(c==="eye_load"){msg("The face finder couldn't be downloaded. Check the internet connection and tap the button again, or mark your turns yourself, under Mark it yourself instead.",true);return}
   if(c==="no_speaker"){msg("The check couldn't see whose mouth was moving in this video. Try a video where the camera stays still and everyone's face can be seen, or mark your turns yourself, under Mark it yourself instead.",true);return}
   if(c==="seek"){msg("This phone couldn't move through the video to take pictures. Try the automatic check on a laptop, or mark your turns yourself, under Mark it yourself instead.",true);return}

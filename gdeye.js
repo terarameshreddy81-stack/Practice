@@ -8,8 +8,10 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let fl=null,loading=null;
 
+function webgl(){try{const c=document.createElement("canvas");return!!(c.getContext("webgl2")||c.getContext("webgl"))}catch(e){return false}}
 async function load(){
  if(fl)return fl;if(loading)return loading;
+ if(!webgl()){const e=new Error("This browser has no WebGL");e.code="no_webgl";throw e}
  loading=(async()=>{
   const V=await import(BASE+"vision_bundle.mjs");
   const files=await V.FilesetResolver.forVisionTasks(BASE+"wasm");
