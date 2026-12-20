@@ -235,7 +235,7 @@ textarea{width:100%;min-height:150px;padding:12px;border:1.5px solid var(--line)
         <div>
           <h2>Answer key</h2>
           <p class="small" style="margin:6px 0 4px">Only you can see this page. Students see the questions without answers.</p>
-          <label class="small" style="display:flex;gap:10px;align-items:center;margin:10px 0 4px">Show the key for <select id="keyLv" style="min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)"><option value="">Daily test</option><option value="basic">Basic level test</option><option value="moderate">Moderate level test</option><option value="advanced">Advanced level test</option></select></label>
+          <label class="small" style="display:flex;gap:10px;align-items:center;margin:10px 0 4px">Show the key for <select id="keyLv" style="min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)"><option value="">Daily test</option><option value="basic">Basic level test</option><option value="moderate">Moderate level test</option><option value="advanced">Advanced level test</option></select><input id="keySet" class="hide" inputmode="numeric" placeholder="Set number" aria-label="Set number" style="width:9em;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper)"></label>
           <ol class="key" id="key"></ol>
         </div>
         <div class="side" style="position:sticky">
@@ -296,7 +296,7 @@ textarea{width:100%;min-height:150px;padding:12px;border:1.5px solid var(--line)
         <li><div><b>Students take the test</b> and see their marks with explanations straight away. Scores reach <i>Scores</i> by themselves only for students you have added as Contributors on this page in Claude. Everyone else presses <i>Send my score on WhatsApp</i> and send it to your personal number or a class group (a WhatsApp channel doesn't allow replies).</div></li>
         <li><div><b>For scores that came on WhatsApp,</b> select the score messages in WhatsApp, copy them, and paste them in <i>Scores</i>. Press <i>Add results</i>. Each message has a short code; if a student changes their score by hand, the row is marked <i>Check</i>.</div></li>
         <li><div><b>Post the answers</b> with <i>Copy answer key post</i>, and use <i>Questions most students got wrong</i> to choose what to teach next.</div></li>
-        <li><div><b>Level tests.</b> At the top of the test, students can also choose a Basic, Moderate or Advanced test to check their level. Each has 25 questions, one from every area of grammar, at that level, with a new set every day. Their scores reach your results sheet marked with the level. In <i>Today's test</i>, choose a level under <i>Show the key for</i> to see that test's answers.</div></li>
+        <li><div><b>Level tests.</b> At the top of the test, students can also choose a Basic, Moderate or Advanced test to check their level. Each has 25 questions, one from every area of grammar, at that level. Each time a student takes one, they get a new set of questions, chosen to avoid the ones their phone showed them recently (the first set of the day is usually the class's set for that day). Their scores reach your results sheet marked with the level, and their result shows a set number. In <i>Today's test</i>, choose a level under <i>Show the key for</i> and type the set number to see that set's answers; leave it empty for the class's set.</div></li>
       </ol>
     </section>
   </main>
@@ -1351,22 +1351,44 @@ const link=()=>SHARE_URL||"(add your test link here)";
 
 /* ---------- student ---------- */
 const D=todayNum();
-let LV="", Q=[], N=0, ans=[], done=null, SK="";
+let LV="", Q=[], N=0, ans=[], done=null, SK="", SET=0, cur=null;
+// Level tests: every attempt gets its own set of questions. Set number = day number is the class's set for that day;
+// retakes use sets 10000 to 99999. The phone remembers the questions it showed recently and picks a set that avoids them.
+const LP="det",shown={};
+const fp=q=>ck(q.t+"|"+(q.c||"")+"|"+q.o.slice().sort().join("|"),"|fp");
+function seenAdd(lv,qs){const S=ls.get(LP+"-lv-seen",{}),f=qs.map(fp),a=(S[lv]||[]).filter(x=>!f.includes(x)).concat(f);S[lv]=a.slice(-200);ls.set(LP+"-lv-seen",S)}
+function pickSet(lv){const S=new Set((ls.get(LP+"-lv-seen",{})[lv])||[]);
+  if(ls.get(LP+"-lv-"+lv+"-day-"+D,null))lexam(D,lv).forEach(q=>S.add(fp(q)));
+  const ov=s=>lexam(s,lv).reduce((n,q)=>n+(S.has(fp(q))?1:0),0);
+  if(ov(D)===0)return D;
+  let best=10000+Math.floor(Math.random()*90000),bo=ov(best);
+  for(let i=0;i<150&&bo>0;i++){const s=10000+Math.floor(Math.random()*90000),o=ov(s);if(o<bo){bo=o;best=s}}
+  return best}
+function lvLoad(){SK=LP+"-lv-"+LV+"-cur";let c=ls.get(SK,null);
+  const ok=c&&c.set&&c.id&&Array.isArray(c.ans);
+  const resume=ok&&!c.sub&&c.day===D&&c.ans.some(a=>a>=0), keep=ok&&c.sub&&shown[LV]===c.id;
+  if(!(resume||keep))c={id:Date.now(),set:pickSet(LV),day:D,ans:null};
+  SET=c.set;Q=lexam(SET,LV);N=Q.length;
+  if(!c.ans||c.ans.length!==N)c.ans=Array(N).fill(-1);
+  ans=c.ans.slice();cur=c;done=c.sub?c:null;
+  if(!(resume||keep)){seenAdd(LV,Q);ls.set(SK,c)}
+  shown[LV]=c.id}
+function newSetHtml(){return `<div class="row"><button type="button" class="btn" id="newSet">Take a new ${LEVELS[LV].name} test</button></div><p class="small" style="margin-top:8px">Each time you take it, you get a different set of questions.</p>`}
 const lvHash=()=>{const h=location.hash.slice(1);return LEVELS[h]?h:""};
 const paperName=()=>LV?LEVELS[LV].name+" Level Test":(isG(D)?"Grammar Test":"Daily Test");
 function load(){
-  LV=lvHash();Q=LV?lexam(D,LV):exam(D);N=Q.length;ans=Array(N).fill(-1);done=null;
-  SK=LV?"det-lv-"+LV+"-day-"+D:(isG(D)?"det-g-day-":"det-day-")+D;
-  let saved=ls.get(SK,null);
+  LV=lvHash();done=null;if(LV)lvLoad();else{Q=exam(D);N=Q.length;ans=Array(N).fill(-1);SET=0;
+  SK=(isG(D)?"det-g-day-":"det-day-")+D;
+  }let saved=LV?done:ls.get(SK,null);
   if(saved&&(!saved.ans||saved.ans.length!==N))saved=null;
   if(saved){ans=saved.ans;done=saved}
   $$(".qTot").forEach(e=>e.textContent=N);
   $("#aboutH").textContent=LV?LEVELS[LV].name+" level test":"Today's test";
-  if(LV)$("#aboutTest").textContent=`25 questions at ${LEVELS[LV].name} level, one from every area of grammar, 1 mark each (25 marks). About 20 minutes. A new set appears every day, so you can try again tomorrow.`;
+  if(LV)$("#aboutTest").textContent=`25 questions at ${LEVELS[LV].name} level, one from every area of grammar, 1 mark each (25 marks). About 20 minutes. You get a new set of questions every time you take it.`;
   else if(isG(D))$("#aboutTest").textContent="25 grammar questions, 1 mark each (25 marks): one from every area of grammar, from tenses and articles to voice, narration and punctuation. About 20 minutes. A new paper appears every day.";
   else if(N!==25)$("#aboutTest").textContent="A short daily test of vocabulary, grammar and speaking. A new test appears every day.";
   else $("#aboutTest").textContent="10 vocabulary, 8 grammar and 7 speaking questions, 1 mark each (25 marks). About 15 minutes. A new test appears every day.";
-  $("#sMeta").textContent="Day "+D+" · "+fmt(D)+(LV?" · "+LEVELS[LV].name+" level":"");
+  $("#sMeta").textContent="Day "+D+" · "+fmt(D)+(LV?" · "+LEVELS[LV].name+" level · Set "+SET:"");
   $$(".lvpick a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.lv===LV)));
   $("#lvNote").textContent=LV?LEVELS[LV].note+" Score 20 or more out of 25 to move up a level.":"The daily test is the same for the whole class and changes every day.";
   $("#sname").value=(saved&&saved.name)||ls.get("det-name","");
@@ -1392,17 +1414,18 @@ function result(){const name=clean($("#sname").value);const sc=Q.filter((q,i)=>a
   return{name,sc,wrong,code:`${pre}|${D}|${name}|${sc}/${N}|W:${w}|${ck(D+"|"+name.toLowerCase()+"|"+sc+"|"+w,salt)}`}}
 // What a level score means, and where to go next (20 of 25 = 80% moves up).
 function verdict(sc){if(!LV)return "";const pc=sc/N,nm=LEVELS[LV].name,up={basic:"moderate",moderate:"advanced"}[LV],down={moderate:"basic",advanced:"moderate"}[LV];
-  if(pc>=.8)return up?`<p class="lvres"><b>You are strong at ${nm} level.</b> Try the ${LEVELS[up].name} test next.</p><div class="row"><a class="btn alt" href="#${up}">Try the ${LEVELS[up].name} test</a></div>`:`<p class="lvres"><b>Excellent: you are working at Advanced level.</b> Come back tomorrow for a new set.</p>`;
-  if(pc>=.5)return `<p class="lvres"><b>You are close at ${nm} level.</b> Read the explanations below and try again tomorrow. Score 20 or more out of 25 to move up.</p>`;
-  return down?`<p class="lvres"><b>${nm} level is a stretch for now.</b> Build up with the ${LEVELS[down].name} test first.</p><div class="row"><a class="btn alt" href="#${down}">Try the ${LEVELS[down].name} test</a></div>`:`<p class="lvres"><b>Basic level needs more practice.</b> Read the explanations below and try again tomorrow.</p>`}
+  if(pc>=.8)return up?`<p class="lvres"><b>You are strong at ${nm} level.</b> Try the ${LEVELS[up].name} test next.</p><div class="row"><a class="btn alt" href="#${up}">Try the ${LEVELS[up].name} test</a></div>`:`<p class="lvres"><b>Excellent: you are working at Advanced level.</b> Take a new set to keep practising.</p>`;
+  if(pc>=.5)return `<p class="lvres"><b>You are close at ${nm} level.</b> Read the explanations below, then take a new set. Score 20 or more out of 25 to move up.</p>`;
+  return down?`<p class="lvres"><b>${nm} level is a stretch for now.</b> Build up with the ${LEVELS[down].name} test first.</p><div class="row"><a class="btn alt" href="#${down}">Try the ${LEVELS[down].name} test</a></div>`:`<p class="lvres"><b>Basic level needs more practice.</b> Read the explanations below, then take a new set.</p>`}
 function drawScore(){
   if(!done){$("#scoreBox").innerHTML="";return}
   const r=result(),pc=r.sc/N;const rem=pc>=.9?"Excellent work!":pc>=.7?"Very good!":pc>=.5?"Good effort. Keep going!":"Keep practising. You'll get there!";
-  const text=`Wisdom & Words ${paperName()}, Day ${D} (${fmt(D,{day:"numeric",month:"short"})})\nName: ${r.name}\nScore: ${r.sc}/${N}\n\n${r.code}`;
+  const text=`Wisdom & Words ${paperName()}, Day ${D} (${fmt(D,{day:"numeric",month:"short"})})\nName: ${r.name}\nScore: ${r.sc}/${N}${LV?"\nSet: "+SET:""}\n\n${r.code}`;
   const fl=formLink(r);
   const wa=(TEACHER_WA?"https://wa.me/"+TEACHER_WA.replace(/\D/g,""):"https://wa.me/")+"?text="+encodeURIComponent(text);
-  $("#scoreBox").innerHTML=`<div class="score"><div class="circle"><svg viewBox="0 0 150 120" aria-hidden="true"><path d="M30 22 C70 2 140 18 138 62 C136 104 60 116 24 92 C-2 74 8 34 52 16" fill="none" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/></svg><span>${r.sc}/${N}</span></div><div><div class="remark">${rem}</div>${LV?`<p class="small" style="margin:4px 0 0;font-weight:700">${LEVELS[LV].name} level test</p>`:""}<p style="margin:6px 0 0">${esc(r.name)}, your marks and the right answers are below.${fl?(done.sent?"":" Press the button below so your score reaches your teacher."):(done.auto?"":" Send your score to your teacher:")}</p>${fl?(done.sent?`<p class="small" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Your score was sent to your teacher when you pressed Submit. If no Google page opened, tap Send again.</p>`:""):(done.auto?`<p class="small" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Your score has reached your teacher automatically. No need to send it on WhatsApp.</p>`:"")}<div class="row">${fl?`<a class="btn${done.sent?" alt":""}" id="toTeacherForm" href="${esc(fl)}" target="_blank" rel="noopener">${done.sent?"Send again":"Send my score to teacher"}</a>`:""}<a class="btn ${fl?"alt":"wa"}" href="${wa}" target="_blank" rel="noopener">${fl?"Also send on WhatsApp":"Send my score on WhatsApp"}</a><button class="btn alt" type="button" id="cpMine">Copy my score</button></div>${verdict(r.sc)}</div></div>`;
+  $("#scoreBox").innerHTML=`<div class="score"><div class="circle"><svg viewBox="0 0 150 120" aria-hidden="true"><path d="M30 22 C70 2 140 18 138 62 C136 104 60 116 24 92 C-2 74 8 34 52 16" fill="none" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/></svg><span>${r.sc}/${N}</span></div><div><div class="remark">${rem}</div>${LV?`<p class="small" style="margin:4px 0 0;font-weight:700">${LEVELS[LV].name} level test · Set ${SET}</p>`:""}<p style="margin:6px 0 0">${esc(r.name)}, your marks and the right answers are below.${fl?(done.sent?"":" Press the button below so your score reaches your teacher."):(done.auto?"":" Send your score to your teacher:")}</p>${fl?(done.sent?`<p class="small" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Your score was sent to your teacher when you pressed Submit. If no Google page opened, tap Send again.</p>`:""):(done.auto?`<p class="small" style="margin:8px 0 0;color:var(--ok);font-weight:700">✓ Your score has reached your teacher automatically. No need to send it on WhatsApp.</p>`:"")}<div class="row">${fl?`<a class="btn${done.sent?" alt":""}" id="toTeacherForm" href="${esc(fl)}" target="_blank" rel="noopener">${done.sent?"Send again":"Send my score to teacher"}</a>`:""}<a class="btn ${fl?"alt":"wa"}" href="${wa}" target="_blank" rel="noopener">${fl?"Also send on WhatsApp":"Send my score on WhatsApp"}</a><button class="btn alt" type="button" id="cpMine">Copy my score</button></div>${verdict(r.sc)}${LV?newSetHtml():""}</div></div>`;
   $("#cpMine").addEventListener("click",()=>copy(text));
+  const ns=$("#newSet");if(ns)ns.addEventListener("click",()=>{shown[LV]=null;load();window.scrollTo({top:0,behavior:"smooth"})});
   const tf=$("#toTeacherForm");if(tf)tf.addEventListener("click",()=>{if(done.sent)return;done.sent=true;ls.set(SK,done);setTimeout(drawScore,400)});
 }
 function formLink(r){if(!FORM.url||!FORM.e.name)return "";const p=new URLSearchParams();const v={test:LV?"English: "+LEVELS[LV].name:TEST_NAME,day:String(D),name:r.name,roll:(done&&done.roll)||"",score:String(r.sc),of:String(N),wrong:r.wrong.join(","),code:r.code};
@@ -1412,7 +1435,7 @@ function streak(){
   if(LV){const h=(ls.get("det-lv-hist",{})[LV])||{},v=Object.values(h);$("#streak").textContent=v.length?`Your best ${LEVELS[LV].name} score so far: ${Math.max(...v)}/25 (${v.length} test${v.length===1?"":"s"} taken).`:"";return}
   const h=ls.get("det-hist",{});let s=0,n=D;while(h[n]!=null){s++;n--}
   $("#streak").textContent=s>1?`You have done ${s} tests in a row. Keep it up!`:s===1?"Test done today. See you tomorrow!":"";}
-$("#qs").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||done)return;const o=+b.dataset.o;ans[+b.dataset.q]=o;b.parentNode.querySelectorAll(".opt").forEach(x=>{const on=+x.dataset.o===o;x.classList.toggle("sel",on);x.setAttribute("aria-checked",on)});$$(".sMsg").forEach(m=>{if(m.textContent)m.textContent=""});const n=ans.filter(a=>a>=0).length;$$(".ansN").forEach(x=>x.textContent=n);$(".ansBar").style.width=(n/N*100)+"%"});
+$("#qs").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||done)return;const o=+b.dataset.o;ans[+b.dataset.q]=o;if(LV&&cur&&!done){cur.ans=ans.slice();ls.set(SK,cur)}b.parentNode.querySelectorAll(".opt").forEach(x=>{const on=+x.dataset.o===o;x.classList.toggle("sel",on);x.setAttribute("aria-checked",on)});$$(".sMsg").forEach(m=>{if(m.textContent)m.textContent=""});const n=ans.filter(a=>a>=0).length;$$(".ansN").forEach(x=>x.textContent=n);$(".ansBar").style.width=(n/N*100)+"%"});
 $("#sname").addEventListener("change",()=>ls.set("det-name",clean($("#sname").value)));
 // Submit is a link: the same tap shows the marks and sends the score to the teacher's results form.
 $$(".subBtn").forEach(b=>b.addEventListener("click",e=>{
@@ -1422,16 +1445,16 @@ $$(".subBtn").forEach(b=>b.addEventListener("click",e=>{
   if(nm.length<2){e.preventDefault();say("Please write your name first.");$("#sname").focus();return}
   if(!rl){e.preventDefault();say("Please write your roll number first.");$("#sroll").focus();return}
   if(left){e.preventDefault();say(`Please answer all questions (${left} left).`);const f=ans.indexOf(-1);$("#q"+f).scrollIntoView({behavior:"smooth",block:"center"});return}
-  ls.set("det-name",nm);ls.set("det-roll",rl);const r={ans:ans.slice(),name:nm,roll:rl};done=r;
+  ls.set("det-name",nm);ls.set("det-roll",rl);const r={ans:ans.slice(),name:nm,roll:rl};if(LV)Object.assign(r,{id:cur.id,set:SET,day:D,sub:true});done=r;
   const fl=formLink(result());if(fl){b.href=fl;r.sent=true}else e.preventDefault();ls.set(SK,r);
-  if(LV){const H=ls.get("det-lv-hist",{});H[LV]=H[LV]||{};H[LV][D]=result().sc;ls.set("det-lv-hist",H)}
+  if(LV){const H=ls.get("det-lv-hist",{});H[LV]=H[LV]||{};H[LV][D+"-"+SET]=result().sc;ls.set("det-lv-hist",H)}
   else{const h=ls.get("det-hist",{});h[D]=result().sc;ls.set("det-hist",h)}
   drawQs();streak();window.scrollTo({top:0,behavior:"smooth"});
   autoSend();
 }));
 async function sendAuto(r){try{const C=window.claude;if(!C||!C.use)return false;const u=await C.use("user");if(!u)return false;const id=await u.id();const db=await C.use("db");if(!db||!id)return false;
   const ref=db.collection("subs").doc(id);let cur={};try{const s=await ref.get();cur=(s&&s.data?s.data():null)||{}}catch(e){}
-  const res=Object.assign({},cur.r||{});res[LV?D+"-"+LV:D]={name:r.name,score:r.sc,of:N,wrong:r.wrong,at:Date.now()};
+  const res=Object.assign({},cur.r||{});res[LV?D+"-"+LV+(SET!==D?"-"+SET:""):D]=Object.assign({name:r.name,score:r.sc,of:N,wrong:r.wrong,at:Date.now()},LV?{set:SET}:{});
   await ref.set({name:r.name,r:res,at:Date.now()});return true}catch(e){return false}}
 async function autoSend(){if(!done||done.auto)return;const my=done,lv=LV;const ok=await sendAuto(result());if(ok&&my===done&&lv===LV){done.auto=true;ls.set(SK,done);drawScore()}}
 load();
@@ -1439,7 +1462,7 @@ load();
 
 /* ---------- teacher ---------- */
 let isOwner=false, tlv="", sel=D, tab="results", rows=[], col=null, mode="local", auto=[], sdb=null;
-const rk=r=>r.day+"|"+(r.level||"")+"|"+r.name.toLowerCase();
+const rk=r=>r.day+"|"+(r.level||"")+"|"+(r.set&&r.set!==r.day?r.set:"")+"|"+r.name.toLowerCase();
 const all=()=>{const m=new Map();auto.forEach(r=>m.set(rk(r),r));rows.forEach(r=>{const k=rk(r);if(!m.has(k))m.set(k,r)});return[...m.values()]};
 const LVN=r=>r.level&&LEVELS[r.level]?LEVELS[r.level].name:"";
 function show(v){$("#student").classList.toggle("hide",v==="teacher");$("#teacher").classList.toggle("hide",v!=="teacher");if(v==="teacher")drawT()}
@@ -1452,11 +1475,13 @@ $("#prev").addEventListener("click",()=>{sel=Math.max(1,sel-1);drawT()});
 $("#next").addEventListener("click",()=>{sel++;drawT()});
 $("#todayBtn").addEventListener("click",()=>{sel=D;drawT()});
 $("#plan").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset.d;tab="today";drawT();window.scrollTo(0,0)}});
-const QT=()=>tlv?lexam(sel,tlv):exam(sel);
-$("#keyLv").addEventListener("change",e=>{tlv=e.target.value;drawT()});
+const tset=()=>{const v=parseInt($("#keySet").value,10);return v>0&&v<100000?v:sel};
+const QT=()=>tlv?lexam(tset(),tlv):exam(sel);
+$("#keyLv").addEventListener("change",e=>{tlv=e.target.value;$("#keySet").classList.toggle("hide",!tlv);drawT()});
+$("#keySet").addEventListener("input",()=>drawT());
 $("#cpPost").addEventListener("click",()=>copy(`Good morning, everyone!\n\nToday's Wisdom & Words test is ready: Day ${sel}, ${fmt(sel)}.\n${isG(sel)?"25 questions (25 marks) covering every area of grammar: tenses, articles, voice, narration, prepositions and more. It takes about 20 minutes.":exam(sel).length+" questions ("+exam(sel).length+" marks) on vocabulary, grammar and speaking. It takes about "+(exam(sel).length>10?15:5)+" minutes."}\nWant to check your level? On the same page, choose the Basic, Moderate or Advanced test.\n\nStart here: ${link()}\n\nWhen you finish, press "Send my score on WhatsApp". It will open a chat with me (+91 90002 01983). Just press send. Good luck!`));
 $("#cpQuiz").addEventListener("click",()=>copy(`Wisdom & Words ${tlv?LEVELS[tlv].name+" Level Test (25 marks)":isG(sel)?"Grammar Test (25 marks)":"Daily Test"}, Day ${sel}\n\n`+QT().map((q,i)=>`${i+1}. ${q.t}\n`+q.o.map((o,j)=>`   ${L[j]}) ${o}`).join("\n")).join("\n\n")+`\n\nTake it online and get your score: ${link()}`));
-$("#cpKey").addEventListener("click",()=>copy(`Answers${tlv?", "+LEVELS[tlv].name+" level test":""}, Day ${sel} (${fmt(sel,{day:"numeric",month:"short"})})\n\n`+QT().map((q,i)=>`${i+1}. ${L[q.a]}) ${q.o[q.a]}\n   ${q.e}`).join("\n")+`\n\nSee you tomorrow for a new test!`));
+$("#cpKey").addEventListener("click",()=>copy(`Answers${tlv?", "+LEVELS[tlv].name+" level test, set "+tset():""}, Day ${sel} (${fmt(sel,{day:"numeric",month:"short"})})\n\n`+QT().map((q,i)=>`${i+1}. ${L[q.a]}) ${q.o[q.a]}\n   ${q.e}`).join("\n")+`\n\nSee you tomorrow for a new test!`));
 
 function drawT(){
   $("#dLabel").textContent=`Day ${sel} · ${fmt(sel,{weekday:"short",day:"numeric",month:"short"})}`;
@@ -1475,7 +1500,7 @@ function drawRes(){
   const nl=dayAll.length-n;
   $("#tSum").textContent=(sel===D?"Today, Day "+sel:"Day "+sel)+": "+(n?`${n} student${n===1?"":"s"} attempted · average ${avg.toFixed(1)}/${N} · top score ${top.score}/${N}`:"no daily test scores yet")+(nl?` · ${nl} level test${nl===1?"":"s"}`:"");
   $("#figs").innerHTML=`<div class="fig1"><div class="count">Students who attempted</div><div class="big">${n}</div></div><div class="fig1"><div class="count">Class average</div><div class="big">${n?avg.toFixed(1):"–"}<span style="font-size:18px"> / ${N}</span></div></div><div class="fig1"><div class="count">Top score</div><div class="big">${top?top.score:"–"}<span style="font-size:18px"> / ${N}</span></div><div class="small">${top?esc(day.filter(r=>r.score===top.score).map(r=>r.name).join(", ")):"No results yet"}</div></div><div class="fig1"><div class="count">Hardest question</div><div class="big">${hard[0]?"Q"+(hard[0].i+1):"–"}</div><div class="small">${hard[0]?Math.round(hard[0].c/n*100)+"% got it wrong":"No results yet"}</div></div>`;
-  $("#dayTable").innerHTML=dayAll.length?`<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Score</th><th>Wrong</th><th></th></tr></thead><tbody>${dayAll.map(r=>`<tr><td>${esc(r.name)}${r.level?`<span class="lvtag">${LVN(r)} level</span>`:""}${r.auto?"":` <span class="small">(WhatsApp)</span>`}${r.ok?"":` <span class="flag" title="The code does not match the score">Check</span>`}</td><td class="num">${r.score}/${r.of||10}</td><td>${esc((r.wrong||[]).join(", ")||"none")}</td><td class="num"><button class="del" type="button" data-id="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">×</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No scores for Day ${sel} yet. Scores appear here by themselves as students submit. Scores sent on WhatsApp can be pasted on the right.</div>`;
+  $("#dayTable").innerHTML=dayAll.length?`<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Score</th><th>Wrong</th><th></th></tr></thead><tbody>${dayAll.map(r=>`<tr><td>${esc(r.name)}${r.level?`<span class="lvtag">${LVN(r)} level${r.set&&r.set!==r.day?" · set "+r.set:""}</span>`:""}${r.auto?"":` <span class="small">(WhatsApp)</span>`}${r.ok?"":` <span class="flag" title="The code does not match the score">Check</span>`}</td><td class="num">${r.score}/${r.of||10}</td><td>${esc((r.wrong||[]).join(", ")||"none")}</td><td class="num"><button class="del" type="button" data-id="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">×</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No scores for Day ${sel} yet. Scores appear here by themselves as students submit. Scores sent on WhatsApp can be pasted on the right.</div>`;
   $("#missed").innerHTML=hard.length?`<ol class="key">${hard.map(h=>`<li><span class="n">Q${h.i+1}</span><div><b>${esc(q[h.i].t)}</b><div class="a">Answer: ${L[q[h.i].a]}) ${esc(q[h.i].o[q[h.i].a])}</div></div><span class="e">${h.c} of ${n} students got this wrong. ${esc(q[h.i].e)}</span></li>`).join("")}</ol>`:`<div class="empty">This shows which questions to explain again, once scores are added.</div>`;
   const dist=Array(N+1).fill(0);day.forEach(r=>dist[Math.min(N,r.score)]++);const mx=Math.max(1,...dist);
   $("#dist").innerHTML=dist.map((c,s)=>({c,s})).reverse().map(x=>`<div class="drow"><span>${x.s}/${N}</span><span class="t"><i style="width:${x.c/mx*100}%"></i></span><span class="v">${x.c}</span></div>`).join("");
@@ -1490,7 +1515,7 @@ $("#addRes").addEventListener("click",async()=>{
   const PL={DEB:"basic",DEM:"moderate",DEA:"advanced"};
   while((m=re.exec(t))){const level=PL[m[1]]||"",day=+m[2],of=level?lexam(day,level).length:exam(day).length,name=clean(m[3]),score=Math.min(of,+m[4]),w=m[6],wrong=w?w.split(",").map(Number).filter(x=>x>=1&&x<=of):[];
     const ok=ck(day+"|"+name.toLowerCase()+"|"+score+"|"+w,level?"|eng-level":"")===m[7]&&wrong.length===of-score&&+m[5]===of;if(!ok)bad++;
-    const id=(level?"l"+level[0]:"d")+day+"-"+slug(name)+"-"+ck(name.toLowerCase());
+    const id=(level?"l"+level[0]:"d")+day+"-"+slug(name)+"-"+ck(name.toLowerCase())+(level?"-"+m[7]:"");
     if(rows.some(r=>r.id===id)||news.some(r=>r.id===id)){dup++;continue}
     const row={id,day,name,score,of,wrong,ok,at:Date.now()};if(level)row.level=level;news.push(row)}
   if(!news.length&&!dup){$("#addMsg").textContent="No results found. Make sure you copied the whole message, including the code line that starts with DET (or DEB, DEM, DEA for level tests).";return}
@@ -1517,7 +1542,7 @@ async function boot(){
   $("#toTeacher").classList.toggle("hide",!isOwner);
   rows=ls.get("det-results",[]);
   if(isOwner&&u){try{const db=await C.use("db"),id=await u.id();
-    if(db){sdb=db;db.collection("subs").onSnapshot(s=>{const a=[];s.docs.forEach(d=>{const x=d.data()||{};Object.entries(x.r||{}).forEach(([key,v])=>{if(!v)return;const dd=parseInt(key),lv=LEVELS[String(key).split("-")[1]]?String(key).split("-")[1]:"";if(!dd)return;const o={id:"a-"+d.id+"-"+key,uid:d.id,key,day:dd,name:clean(String(v.name||x.name||"Student")),score:+v.score||0,of:+v.of||(lv?25:exam(dd).length),wrong:Array.isArray(v.wrong)?v.wrong.map(Number):[],ok:true,auto:true,at:v.at};if(lv)o.level=lv;a.push(o)})});auto=a;drawRes()},()=>{})}
+    if(db){sdb=db;db.collection("subs").onSnapshot(s=>{const a=[];s.docs.forEach(d=>{const x=d.data()||{};Object.entries(x.r||{}).forEach(([key,v])=>{if(!v)return;const dd=parseInt(key),lv=LEVELS[String(key).split("-")[1]]?String(key).split("-")[1]:"";if(!dd)return;const o={id:"a-"+d.id+"-"+key,uid:d.id,key,day:dd,name:clean(String(v.name||x.name||"Student")),score:+v.score||0,of:+v.of||(lv?25:exam(dd).length),wrong:Array.isArray(v.wrong)?v.wrong.map(Number):[],ok:true,auto:true,at:v.at};if(lv){o.level=lv;if(v.set)o.set=+v.set}a.push(o)})});auto=a;drawRes()},()=>{})}
     if(db&&id){col=db.doc("data/users/"+id+"/teacher").collection("results");
       const tm=setTimeout(()=>{$("#storeNote").textContent="Saved results can't be reached right now. Check your internet connection."},10000);
       col.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(tm);mode="db";rows=s.docs.map(d=>({id:d.id,...d.data()}));drawRes()},()=>{clearTimeout(tm);mode="local";rows=ls.get("det-results",[]);drawRes()});}
