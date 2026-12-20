@@ -333,7 +333,7 @@ function formLink(S){
  const d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(Math.round(S.total),0,50);
  const title=String(cur().title).replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60),C=checks();
  const det=R.PARTS.map(p=>SHORT[p.k]+" "+S.parts[p.k]+"/10").join("; ")+`; ${S.wpm} words a minute; ${S.pauses} pauses for ${S.breaks} punctuation stops; rhythm ${S.rhythm?RH[S.rhythm][0].toLowerCase():"not measured"}; self-check ${C.y} of ${C.all} words right${C.n?", "+C.n+" to practise":""}; ${PS?PS.nWords:"?"} words read; measured from the sound`;
- const v={test:"Reading: "+title,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:"50",wrong:det.slice(0,480),code:`RDG|${d}|${nm}|${sc}/50|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|read-audio")}`};
+ const v={test:"Reading: "+title,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:"50",wrong:(det+(()=>{const F=feedback(S);return` | Went well: ${F.good.join(" ")} | To improve: ${F.fix.join(" ")} | Tip: ${F.tip}`})()).slice(0,1400),code:`RDG|${d}|${nm}|${sc}/50|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|read-audio")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
 function critHTML(S){return`<div class="crit">${R.PARTS.map(x=>{const v=S.parts[x.k],b=bandIx(v);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${v}<small>/10 · ${BANDS[b].n}</small></span></div><div class="crb"><i style="width:${v*10}%"></i></div><div class="bands">${BANDS.map((Bd,i)=>`<div class="${i===b?"on":""}"><b>${i===b?"✓ ":""}${Bd.n}</b>${esc(x.b[i])}</div>`).join("")}</div><p class="small">${esc(S.notes[x.k])}</p></div>`}).join("")}</div>`}
@@ -341,6 +341,34 @@ function accHTML(S){
  if(S.npvi==null)return"";const pos=clamp((S.npvi-30)/40,0,1)*100,r=RH[S.rhythm];
  return`<div class="rdacc"><b>Accent rhythm (a rough guide, not a mark): ${esc(r[0])}</b><div class="rdscale" aria-hidden="true"><b style="left:${pos.toFixed(0)}%"></b></div><div class="rdscx"><span>Syllable-timed (common in Indian English)</span><span>Stress-timed (British, American)</span></div><p class="small">${esc(r[1])} No accent is wrong: what matters is that every word is clear.</p></div>`;
 }
+/* ---------- feedback from what the page measured (no sign-in needed) ---------- */
+function feedback(S){
+ const P=S.parts,ppb=S.pauses/Math.max(1,S.breaks),C=checks();
+ const G={pace:`Read at a good news pace, ${S.wpm} words a minute.`,
+  flu:"Paused at the commas and full stops, not in the middle of phrases.",
+  into:"Your voice rose and fell, so the reading sounded lively and clear.",
+  rhy:"Stressed syllables stood out from the small words, which helps listeners.",
+  clar:"Your voice came through clearly above the background."};
+ const I={pace:S.wpm<140?`Read a little faster: ${S.wpm} words a minute now, and news readers use 140 to 170. Read in phrases of 3 or 4 words, not word by word.`:`Slow down a little: ${S.wpm} words a minute now. Aim for 140 to 170 so every word is clear.`,
+  flu:S.long?`You stopped for 2 seconds or more ${S.long===1?"once":S.long+" times"}. Read the passage once silently first, so no word surprises you.`:ppb>1.15?"You paused inside phrases as well as at punctuation. Look a few words ahead while you read.":"Pause briefly at every comma and full stop, so listeners can follow.",
+  into:"Let your voice fall at the end of each statement, and lift the most important word in each phrase.",
+  rhy:"Make stressed syllables longer and louder, and keep small words like a, of and the short.",
+  clar:"Record in a quieter room, holding the phone 20 to 30 cm from your mouth."};
+ const T={pace:"Time yourself reading the passage. Aim to finish 150 words in about one minute.",
+  flu:"Mark the passage with a / at every comma and // at every full stop, then read it again and pause only there.",
+  into:"Read one sentence like a newsreader: up on the key word, down at the full stop. Record it and listen back.",
+  rhy:"Clap once on each stressed syllable as you read a sentence aloud, then read it again without clapping.",
+  clar:"Before you record, read the first sentence aloud and play it back to check the sound."};
+ const ks=R.PARTS.map(x=>x.k),hi=ks.filter(k=>P[k]>=8).sort((a,b)=>P[b]-P[a]),lo=ks.filter(k=>P[k]<=7).sort((a,b)=>P[a]-P[b]);
+ const good=hi.slice(0,2).map(k=>G[k]),fix=lo.slice(0,2).map(k=>I[k]);
+ if(good.length<2)good.push(...ks.filter(k=>!hi.includes(k)).sort((a,b)=>P[b]-P[a]).slice(0,2-good.length).map(k=>`Your best part today was ${R.PARTS.find(x=>x.k===k).name}, at ${P[k]} out of 10.`));
+ if(fix.length<2&&C.todo.length)fix.push(`Practise the words you marked: ${C.todo.slice(0,4).join(", ")}.`);
+ if(fix.length<2)fix.push(...ks.filter(k=>!lo.includes(k)&&P[k]<10).sort((a,b)=>P[a]-P[b]).slice(0,2-fix.length).map(k=>I[k]));
+ if(fix.length<2)fix.push("Read a new passage aloud every day to keep this level.");
+ const tip=lo.length?T[lo[0]]:"You did well on every part. Try a new passage from today's news to keep improving.";
+ return{good:good.slice(0,2),fix:fix.slice(0,2),tip};
+}
+function fbHTML(S){const F=feedback(S);return`<div class="rdfb" style="margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px"><h4>Feedback</h4><div class="two" style="margin-top:0"><div><h4>What went well</h4><ul>${F.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${F.fix.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p><b>Tip for next time:</b> ${esc(F.tip)}</p><p class="small">Written by the page from what it measured in your recording.</p></div>`}
 function drawCard(keep){
  const box=$("#rdCard");if(!st.res||!st.res.S){box.hidden=true;box.innerHTML="";return}
  const S=st.res.S,M=st.res.M,B=BANDS[bandIx(Math.round(S.total/5))],pc=S.total/50,C2=2*Math.PI*54,A=st.ai,CK=checks(),P=cur();
@@ -351,6 +379,7 @@ function drawCard(keep){
  ${S.warn.length?`<p class="err">${S.warn.map(esc).join(" ")}</p>`:""}
  <h4>Marks on the rubric</h4>${critHTML(S)}
  ${accHTML(S)}
+ ${fbHTML(S)}
  ${CK.todo.length?`<h4>Words you marked to practise</h4><p>${CK.todo.map(esc).join(", ")}. Use the speaker buttons in step 3, then read the sentence again.</p>`:""}
  ${A?`${A.summary?`<h4>Claude's advice</h4><p>${esc(A.summary)}</p>`:""}${A.well&&A.well.length||A.work&&A.work.length?`<div class="two"><div><h4>What went well</h4><ul>${(A.well||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div><div><h4>To practise</h4><ul>${(A.work||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div></div>`:""}${A.drills&&A.drills.length?`<h4>Short drills</h4><ul>${A.drills.map(d=>`<li><b>${esc(d.word)}</b>: ${esc(d.how)}</li>`).join("")}</ul>`:""}`:""}
  <div class="acts"><a class="btn" id="rdSend" href="${esc(formLink(S))}" target="_blank" rel="noopener">Send my score to teacher</a>${canMine()?`<button type="button" class="btn alt" id="rdCmp">Compare words with my recording</button>`:""}${sample&&!A?`<button type="button" class="btn alt" id="rdAI">Get tips from Claude</button>`:""}<button type="button" class="btn alt" id="rdAgain">Read again</button></div>
