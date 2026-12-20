@@ -28,9 +28,15 @@ const onClick=e=>{const a=e.target&&e.target.closest&&e.target.closest("a");if(a
 window.addEventListener("click",onClick,true);window.addEventListener("click",onClick,false);
 
 /* The form that asks for the details, and the line that shows them. */
+const WWLOGO=(()=>{try{return new URL("logo.jpg",document.currentScript.src).href}catch(e){return "logo.jpg"}})();
 const CSS=`#wwGate{position:fixed;inset:0;z-index:2147483000;background:rgba(30,12,14,.62);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px;font-family:inherit}
 #wwGate[hidden]{display:none}
-#wwGate .wwg{background:#fffdf8;color:#2b1d1f;max-width:440px;width:100%;border-radius:12px;padding:22px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);border-top:6px solid #7a1f2b;margin:auto 0}
+#wwGate .wwg{background:#fffdf8;color:#2b1d1f;max-width:440px;width:100%;border-radius:14px;padding:0 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);margin:auto 0;overflow:hidden}
+#wwGate .wwhead{display:flex;gap:14px;align-items:center;margin:0 -20px 16px;padding:18px 20px;background:radial-gradient(120% 140% at 0% 0%,#a01b33 0%,#6e0c1c 55%,#4a0812 100%);border-bottom:4px solid #f0cf7a;color:#fff8ea}
+#wwGate .wwhead img{flex:none;width:68px;height:68px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #f0cf7a,0 0 0 5px #4a0812,0 6px 16px rgba(0,0,0,.35)}
+#wwGate .wwhead .wweb{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:12.5px;letter-spacing:.02em;color:#f0cf7a}
+#wwGate .wwhead .wwtt{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:21px;line-height:1.15;color:#fff}
+#wwGate .wwhead .wwtag{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:16px;color:#f0cf7a}
 #wwGate h2{margin:0 0 6px;font-size:22px;line-height:1.25;color:#7a1f2b}
 #wwGate p{margin:0 0 12px;font-size:15px;line-height:1.45}
 #wwGate label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
@@ -51,7 +57,7 @@ html.wwlock,html.wwlock body{overflow:hidden}`;
 let gate=null,prevFocus=null;
 function build(){if(gate)return;const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
  gate=document.createElement("div");gate.id="wwGate";gate.hidden=true;gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","wwGateH");
- gate.innerHTML=`<form class="wwg" novalidate><h2 id="wwGateH">Your details</h2><p>Please fill these in before you start. You enter them once on this device.</p>
+ gate.innerHTML=`<form class="wwg" novalidate><div class="wwhead"><img src="${WWLOGO}" alt="Wisdom &amp; Words logo" width="68" height="68"><div><div class="wweb">Wisdom &amp; Words · by RR</div><div class="wwtt">Student Practice Hub</div><div class="wwtag">Learn. Speak. Grow.</div></div></div><h2 id="wwGateH">Your details</h2><p>Please fill these in before you start. You enter them once on this device.</p>
 <label for="wwgName">Full name</label><input id="wwgName" autocomplete="name" maxlength="50" required><p class="wwerr" id="wwgNameE"></p>
 <label for="wwgMail">Email ID</label><input id="wwgMail" type="email" inputmode="email" autocomplete="email" maxlength="80" required placeholder="name@example.com"><p class="wwerr" id="wwgMailE"></p>
 <label for="wwgCol">College</label><input id="wwgCol" autocomplete="organization" maxlength="80" required placeholder="Your college's name"><p class="wwerr" id="wwgColE"></p>
