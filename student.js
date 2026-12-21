@@ -1,7 +1,8 @@
 /* Wisdom & Words: student details. Before any section opens, the student gives their full name, email ID and
    college (and roll number, if they have one). They are kept on this device, so a student enters them once,
    fill every section's name and roll number boxes, and go with every score sent to the teacher's results sheet
-   (packed into the sheet's Roll number column as "roll | email | college"). */
+   (packed into the sheet's Roll number column as "roll | email | college | branch | year"). Branch and year were added on 21 Dec 2026;
+   a student whose saved details have no branch or year is asked for just those once. */
 (()=>{if(window.WWProfile)return;
 const KEY="ww-student",ROLL_ENTRY="entry.1110208532",FR=/docs\.google\.com\/forms\/.*formResponse/;
 const NAME=["sname","gd_name","jam_name","ph_name","rd_name","cm_name","fName","ww_name"],ROLL=["sroll","gd_roll","jam_roll","ph_roll","rd_roll","cm_roll","fRoll","ww_roll"],MAIL=["fMail"];
@@ -9,7 +10,9 @@ const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(
 const put=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
 const tidy=(s,n)=>String(s||"").replace(/[|\n\r\t]+/g," ").replace(/\s+/g," ").trim().slice(0,n);
 const okMail=s=>/^[^\s@|]+@[^\s@|]+\.[a-z]{2,}$/i.test(String(s||"").trim());
-const complete=v=>tidy(v.name,50).length>=2&&okMail(v.email)&&tidy(v.college,80).length>=3;
+const YEARS=["I","II","III","IV"],BRANCHES=["CSE","CSE (AI & ML)","CSE (Data Science)","CSE (Cyber Security)","AI & DS","IT","ECE","EEE","Mechanical","Civil","Chemical"];
+const hasBY=v=>tidy(v.branch,40).length>=2&&YEARS.includes(v.year);
+const complete=v=>tidy(v.name,50).length>=2&&okMail(v.email)&&tidy(v.college,80).length>=3&&hasBY(v);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let busy=false;
 function setField(e,val,force){if(!e||e.readOnly||e.disabled)return;if(e.value&&!force)return;if(e.value===val)return;e.value=val;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))}
@@ -21,7 +24,8 @@ document.addEventListener("input",e=>{if(busy)return;const id=e.target&&e.target
 
 /* Every score link to the Google Form carries the email and college in the Roll number answer. */
 function pack(href){try{if(!FR.test(href))return href;const v=get();if(!v.email&&!v.college)return href;const u=new URL(href);
- const cur=u.searchParams.get(ROLL_ENTRY)||"",roll=tidy(cur.split(" | ")[0],20)||tidy(v.roll,20),want=[roll,v.email||"",tidy(v.college,80)].join(" | ");
+ const cur=u.searchParams.get(ROLL_ENTRY)||"",roll=tidy(cur.split(" | ")[0],20)||tidy(v.roll,20),parts=[roll,v.email||"",tidy(v.college,80)];
+ if(v.branch||v.year)parts.push(tidy(v.branch,40),YEARS.includes(v.year)?v.year:"");const want=parts.join(" | ");
  if(cur===want)return href;u.searchParams.set(ROLL_ENTRY,want);return u.toString()}catch(e){return href}}
 function packAll(){document.querySelectorAll('a[href*="formResponse"]').forEach(a=>{const h=pack(a.href);if(h!==a.href)a.setAttribute("href",h)})}
 const onClick=e=>{const a=e.target&&e.target.closest&&e.target.closest("a");if(a&&a.href&&FR.test(a.href)){const h=pack(a.href);if(h!==a.href)a.setAttribute("href",h)}};
@@ -41,9 +45,11 @@ const CSS=`#wwGate{position:fixed;inset:0;z-index:2147483000;background:rgba(30,
 #wwGate p{margin:0 0 12px;font-size:15px;line-height:1.45}
 #wwGate label{display:block;font-weight:700;font-size:15px;margin:12px 0 4px}
 #wwGate label small{font-weight:400;color:#6b5b5d}
-#wwGate input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid #c9b8b0;border-radius:8px;background:#fff;color:#2b1d1f}
-#wwGate input:focus{outline:3px solid #e2b04a;border-color:#7a1f2b}
-#wwGate input[aria-invalid=true]{border-color:#b3261e}
+#wwGate input,#wwGate select{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid #c9b8b0;border-radius:8px;background:#fff;color:#2b1d1f}
+#wwGate input[hidden]{display:none}
+#wwGate select{appearance:auto}
+#wwGate input:focus,#wwGate select:focus{outline:3px solid #e2b04a;border-color:#7a1f2b}
+#wwGate input[aria-invalid=true],#wwGate select[aria-invalid=true]{border-color:#b3261e}
 #wwGate .wwerr{color:#b3261e;font-size:14px;margin:4px 0 0;min-height:0}
 #wwGate .wwnote{font-size:13.5px;color:#5c4a4c;background:#f6efe4;border-radius:8px;padding:9px 11px;margin:14px 0 0}
 #wwGate .wwrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -61,32 +67,40 @@ function build(){if(gate)return;const st=document.createElement("style");st.text
 <label for="wwgName">Full name</label><input id="wwgName" autocomplete="name" maxlength="50" required><p class="wwerr" id="wwgNameE"></p>
 <label for="wwgMail">Email ID</label><input id="wwgMail" type="email" inputmode="email" autocomplete="email" maxlength="80" required placeholder="name@example.com"><p class="wwerr" id="wwgMailE"></p>
 <label for="wwgCol">College</label><input id="wwgCol" autocomplete="organization" maxlength="80" required placeholder="Your college's name"><p class="wwerr" id="wwgColE"></p>
+<label for="wwgBr">Branch</label><select id="wwgBr" required><option value="">Choose your branch</option>${BRANCHES.map(b=>`<option>${esc(b)}</option>`).join("")}<option value="__other">Other (write it below)</option></select><input id="wwgBrO" maxlength="40" placeholder="Write your branch, for example MBA" aria-label="Your branch" hidden><p class="wwerr" id="wwgBrE"></p>
+<label for="wwgYr">Year</label><select id="wwgYr" required><option value="">Choose your year</option>${YEARS.map(y=>`<option value="${y}">Year ${y}</option>`).join("")}</select><p class="wwerr" id="wwgYrE"></p>
 <label for="wwgRoll">Roll number <small>(if you have one)</small></label><input id="wwgRoll" autocomplete="off" maxlength="20">
-<p class="wwnote">Your name, email ID and college go to your teacher's results sheet with your scores.</p>
+<p class="wwnote">Your name, email ID, college, branch and year go to your teacher's results sheet with your scores.</p>
 <div class="wwrow"><button type="submit" class="go">Save and start</button><button type="button" class="no" id="wwgCancel" hidden>Cancel</button></div></form>`;
  document.body.appendChild(gate);
  const f=gate.querySelector("form"),$=id=>gate.querySelector("#"+id);
  f.addEventListener("submit",e=>{e.preventDefault();
   const n=tidy($("wwgName").value,50),m=String($("wwgMail").value).trim().toLowerCase(),c=tidy($("wwgCol").value,80),r=tidy($("wwgRoll").value,20);
-  const errs=[["wwgName",n.length<2?"Please write your full name.":""],["wwgMail",!m?"Please write your email ID.":!okMail(m)?"This email ID doesn't look right. It should be like name@gmail.com.":""],["wwgCol",c.length<3?"Please write your college's name.":""]];
-  let first=null;errs.forEach(([id,t])=>{$(id).setAttribute("aria-invalid",String(!!t));$(id+"E").textContent=t;if(t&&!first)first=$(id)});
+  const bs=$("wwgBr").value,b=bs==="__other"?tidy($("wwgBrO").value,40):bs,y=$("wwgYr").value;
+  const errs=[["wwgName",n.length<2?"Please write your full name.":""],["wwgMail",!m?"Please write your email ID.":!okMail(m)?"This email ID doesn't look right. It should be like name@gmail.com.":""],["wwgCol",c.length<3?"Please write your college's name.":""],[bs==="__other"?"wwgBrO":"wwgBr",!bs?"Please choose your branch.":b.length<2?"Please write your branch.":""],["wwgYr",YEARS.includes(y)?"":"Please choose your year."]];
+  let first=null;$("wwgBrO").removeAttribute("aria-invalid");errs.forEach(([id,t])=>{$(id).setAttribute("aria-invalid",String(!!t));$((id==="wwgBrO"?"wwgBr":id)+"E").textContent=t;if(t&&!first)first=$(id)});
   if(first){first.focus();return}
-  const old=get(),v=Object.assign({},old,{name:n,email:m,college:c,roll:r});put(v);close();fill(old);packAll();bar()});
+  const old=get(),v=Object.assign({},old,{name:n,email:m,college:c,roll:r,branch:b,year:y});put(v);close();fill(old);packAll();bar()});
+ $("wwgBr").addEventListener("change",()=>{const o=$("wwgBr").value==="__other";$("wwgBrO").hidden=!o;if(o)$("wwgBrO").focus()});
  $("wwgCancel").addEventListener("click",()=>{if(complete(get()))close()});
- gate.addEventListener("keydown",e=>{if(e.key==="Escape"&&complete(get()))close();if(e.key==="Tab"){const q=[...gate.querySelectorAll("input,button:not([hidden])")],i=q.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();q[q.length-1].focus()}else if(!e.shiftKey&&i===q.length-1){e.preventDefault();q[0].focus()}}})}
+ gate.addEventListener("keydown",e=>{if(e.key==="Escape"&&complete(get()))close();if(e.key==="Tab"){const q=[...gate.querySelectorAll("input:not([hidden]),select,button:not([hidden])")],i=q.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();q[q.length-1].focus()}else if(!e.shiftKey&&i===q.length-1){e.preventDefault();q[0].focus()}}})}
 function open(edit){build();if(!gate.hidden)return;const v=get(),$=id=>gate.querySelector("#"+id);
  $("wwgName").value=v.name||"";$("wwgMail").value=v.email||"";$("wwgCol").value=v.college||"";$("wwgRoll").value=v.roll||"";
+ const vb=tidy(v.branch,40),known=BRANCHES.includes(vb);$("wwgBr").value=!vb?"":known?vb:"__other";$("wwgBrO").value=known?"":vb;$("wwgBrO").hidden=!vb||known;$("wwgYr").value=YEARS.includes(v.year)?v.year:"";
+ gate.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
+ const onlyBY=!edit&&!hasBY(v)&&complete(Object.assign({},v,{branch:"xx",year:"I"}));
  gate.querySelectorAll(".wwerr").forEach(e=>e.textContent="");$("wwgCancel").hidden=!(edit&&complete(v));
- gate.querySelector("h2").textContent=edit?"Change your details":"Your details";
+ gate.querySelector("h2").textContent=edit?"Change your details":onlyBY?"Add your branch and year":"Your details";
+ gate.querySelector("h2").nextElementSibling.textContent=onlyBY?"Please choose your branch and year. Your other details are already filled in.":"Please fill these in before you start. You enter them once on this device.";
  gate.querySelector(".go").textContent=edit?"Save":"Save and start";
  prevFocus=document.activeElement;gate.hidden=false;document.documentElement.classList.add("wwlock");
- setTimeout(()=>{const first=[$("wwgName"),$("wwgMail"),$("wwgCol")].find(e=>!e.value)||$("wwgName");try{first.focus({preventScroll:true})}catch(e){}},60)}
+ setTimeout(()=>{const first=[$("wwgName"),$("wwgMail"),$("wwgCol"),$("wwgBr"),$("wwgYr")].find(e=>!e.value)||$("wwgName");try{first.focus({preventScroll:true})}catch(e){}},60)}
 function close(){if(!gate)return;gate.hidden=true;document.documentElement.classList.remove("wwlock");try{prevFocus&&prevFocus.focus&&prevFocus.focus({preventScroll:true})}catch(e){}}
 /* The teacher's own view of a test (claude.ai pages) needs no student details. */
 const teacherView=()=>{const t=document.getElementById("teacher");return !!(t&&!t.classList.contains("hide")&&!t.hidden&&t.offsetParent!==null)};
 function bar(){const v=get();let b=document.getElementById("wwBar");if(!complete(v)||teacherView()){if(b&&!b.hidden)b.hidden=true;return}
  if(!b){b=document.createElement("div");b.id="wwBar";document.body.insertBefore(b,document.body.firstChild)}
- const h=`<span>You: <b>${esc(v.name)}</b> · ${esc(v.college)} · ${esc(v.email)}</span><button type="button" id="wwBarEd">Change details</button>`;
+ const h=`<span>You: <b>${esc(v.name)}</b> · ${esc(v.college)} · ${esc(tidy(v.branch,40))}, Year ${esc(v.year)} · ${esc(v.email)}</span><button type="button" id="wwBarEd">Change details</button>`;
  if(b.hidden)b.hidden=false;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;b.querySelector("#wwBarEd").addEventListener("click",()=>open(true))}}
 function check(){if(!document.body)return;const v=get();
  if(teacherView()){if(gate&&!gate.hidden&&!complete(v))close();bar();return}
