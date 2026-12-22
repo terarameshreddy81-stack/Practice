@@ -125,7 +125,11 @@ async function run(){
   if(local){
    msg("Finding everyone in the group…");
    for(const f of[0.3,0.7]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,GW))}
-   const P=await EYE.roster(over,N,q=>{prog(0.32+0.06*q);msg(`Finding everyone in the group… picture ${Math.min(over.length,Math.floor(q*over.length)+1)} of ${over.length}`)});if(cancel)throw{code:"stopped"};if(P.length<2)throw{code:"no_people",problem:""};
+   const fp=q=>{prog(0.32+0.06*q);msg(`Finding everyone in the group… picture ${Math.min(over.length,Math.floor(q*over.length)+1)} of ${over.length}`)};
+   let P=await EYE.roster(over,N,fp);if(cancel)throw{code:"stopped"};
+   if(P.length<N){ // someone may be turned away or hidden in these pictures: look at four more moments before giving up on them
+    for(const f of[0.2,0.4,0.6,0.8]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){break}over.push(grab(v,GW))}
+    const P2=await EYE.roster(over,N,fp);if(cancel)throw{code:"stopped"};if(P2.length>P.length)P=P2}if(P.length<2)throw{code:"no_people",problem:""};
    thumbs={};const c0=over[0];P.forEach(x=>{const s=clamp(Math.round(x.w*c0.width*2.4),40,Math.min(c0.width,c0.height)),t=document.createElement("canvas");t.width=t.height=96;t.getContext("2d").drawImage(c0,clamp(x.x*c0.width-s/2,0,c0.width-s),clamp(x.y*c0.height-s/2,0,c0.height-s),s,s,0,0,96,96);thumbs[x.p]=t});
    const raw=[];
    for(let i=0;i<M.length;i++){if(cancel)throw{code:"stopped"};

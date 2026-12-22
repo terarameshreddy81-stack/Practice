@@ -60,10 +60,11 @@ function dedupe(out,W,H){out.sort((a,b)=>b.w-a.w);const keep=[];
  return keep.map(f=>({x:f.x/W,y:f.y/H,w:f.w/W}));
 }
 
+const FOUND=new WeakMap(); // faces already found in a picture, so a second look with more pictures only reads the new ones
 /* the group: faces found in several pictures across the video, numbered from left to right */
 async function roster(canvases,N,onp){
  await load();const per=[];
- for(let i=0;i<canvases.length;i++){if(onp)onp(i/canvases.length);per.push(await facesIn(canvases[i],N||0))}
+ for(let i=0;i<canvases.length;i++){if(onp)onp(i/canvases.length);const c=canvases[i];if(!FOUND.has(c))FOUND.set(c,await facesIn(c,N||0));per.push(FOUND.get(c))}
  const ar=canvases[0].height/canvases[0].width,cl=[];
  per.forEach((fs,i)=>fs.forEach(f=>{
   let best=null,bd=1e9;for(const k of cl){if(k.seen.has(i))continue;const d=Math.hypot(k.x-f.x,(k.y-f.y)*ar);if(d<Math.max(k.w,f.w)*1.2&&d<bd){bd=d;best=k}}
