@@ -46,6 +46,21 @@ const css=document.createElement("style");css.textContent=`
 .spk{min-height:40px;padding:4px 12px;border-radius:99px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:700;font-size:14px}
 .spk[aria-pressed=true]{background:var(--accent);color:var(--onaccent)}
 .say{margin-top:12px;font-size:19px}
+.hear{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 4px}
+.bigplay{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:10px 20px;border-radius:99px;border:0;background:var(--accent);color:var(--onaccent);font-size:19px;font-weight:700}
+.bigplay .ipa{font-size:1.25em}
+.hear .spk[aria-pressed=true]{background:var(--accent);color:var(--onaccent)}
+.inwords{margin-top:14px}
+.inwords h4{margin:0 0 4px;font-size:18px;color:var(--accent)}
+.exw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+.exc{display:grid;gap:4px;justify-items:start;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--tint);color:var(--ink);min-height:96px}
+.exc .pos{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.exc .ew{font-size:24px;line-height:1.15}
+.exc .ew b{color:var(--accent);text-decoration:underline;text-decoration-thickness:3px}
+.exc .ipa{font-size:18px;color:var(--soft)}
+.exc .ipa b{color:var(--accent);background:var(--paper);border-radius:4px;padding:0 2px}
+.exc.playing,.bigplay.playing{outline:3px solid var(--gold);outline-offset:2px}
+.amsg{min-height:1em}
 .say b{color:var(--accent)}
 .res{margin-top:14px;border-top:2px solid var(--line);padding-top:12px}
 .res ul{margin:6px 0 0;padding-left:20px}
@@ -152,7 +167,33 @@ function say(text){
  if(!v&&!told[acc]){told[acc]=1;vmsg(`This device has no ${A.n} English voice, so it uses another English voice.`)}else vmsg("");
 }
 const voiceRow=()=>`<div class="vrow"><span class="small">Voice:</span>${Object.keys(ACC).map(k=>`<button type="button" class="spk" data-acc="${k}" aria-pressed="${acc===k}">${ACC[k].n}</button>`).join("")}<button type="button" class="spk" data-slow="1" aria-pressed="${slow}">Slow</button></div>`;
+/* ---------- recorded sounds: one audio element, unlocked by the first tap (iPhone too) ---------- */
+const AU=window.WWPhonAudio,AEL=typeof Audio!=="undefined"?new Audio():null;let aq=[],aon=null;
+if(AEL){AEL.preload="auto";AEL.setAttribute("playsinline","");AEL.addEventListener("ended",()=>{const it=aon;if(it)amark(null);setTimeout(()=>{if(aon===it)anext()},aq.length?380:0)});AEL.addEventListener("error",()=>{if(aon)afail(aon)})}
+const aUrl=(kind,name)=>AU?`${AU.base}${kind}/${encodeURIComponent(name)}.mp3?v=${AU.V}`:"";
+const sndInfo=sym=>AU&&AU.S[sym];
+function amsg(t){const m=$("#phAmsg");if(m)m.textContent=t||""}
+function amark(el,on){root.querySelectorAll(".playing").forEach(b=>b.classList.remove("playing"));if(el&&on)el.classList.add("playing")}
+function afail(item){ // the recording didn't load: say the word with the device's voice instead
+ amark(null);const q=aq;aq=[];aon=null;
+ if(item.say){say(item.say);amsg(item.kind==="s"?`The recording of the sound didn't load, so you're hearing the word ${item.say} instead. Check the internet connection and tap again.`:"")}
+ else amsg("The recording didn't load. Check the internet connection and tap again.");
+}
+function anext(){
+ amark(null);const item=aq.shift();aon=item||null;if(!item)return;
+ amark(item.el,true);
+ if(!AEL||!item.url){afail(item);return}
+ try{AEL.pause();AEL.src=item.url;AEL.playbackRate=slow?0.7:1;if("preservesPitch" in AEL)AEL.preservesPitch=true;const p=AEL.play();if(p&&p.catch)p.catch(err=>{if(aon===item&&!(err&&err.name==="AbortError"))afail(item)})}catch(err){afail(item)}
+}
+// items: [{url, say (fallback words), el (button to light up), kind}]; gaps between items come from short pauses
+function aplay(items){amsg("");if(SS)try{SS.cancel()}catch(e){};aq=items.slice();if(AEL)AEL.pause();anext()}
+function soundItems(sym,el){const I=sndInfo(sym);return I?[{url:aUrl("s",I.id),say:strip(I.ex[0].w),el,kind:"s"}]:[]}
+function wordItem(w,el){return{url:AU?aUrl("w",w.toLowerCase()):"",say:w,el,kind:"w"}}
 root.addEventListener("click",e=>{
+ const pl=e.target.closest("[data-play]");if(pl){aplay(soundItems(pl.dataset.play,pl));return}
+ const sq=e.target.closest("[data-seq]");if(sq){const I=sndInfo(sq.dataset.seq);if(!I)return;const big=root.querySelector(".bigplay");
+  aplay([...soundItems(sq.dataset.seq,big),...I.ex.flatMap((x,i)=>[...soundItems(sq.dataset.seq,big),wordItem(x.f,root.querySelector(`.exc[data-i="${i}"]`))])]);return}
+ const au=e.target.closest("[data-au]");if(au){aplay([wordItem(au.dataset.au,au)]);return}
  const a=e.target.closest("[data-acc]");if(a){acc=a.dataset.acc;root.querySelectorAll("[data-acc]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.acc===acc)));return}
  const s=e.target.closest("[data-slow]");if(s){slow=!slow;root.querySelectorAll("[data-slow]").forEach(b=>b.setAttribute("aria-pressed",String(slow)));return}
  const w=e.target.closest("[data-say]");if(w){say(w.dataset.say);return}
@@ -230,18 +271,24 @@ function drawPane(){if(REC)REC.stop();fresh();({snd:paneSounds,tr:paneTrans,st:p
 const GRP={v:"Vowels: short and long",d:"Diphthongs: gliding vowels",c:"Consonants"};
 function paneSounds(){
  const T=st.today.snd,by=g=>D.SOUNDS.filter(s=>s.g===g);
- $("#phPane").innerHTML=`<div class="gs"><h3>The 44 sounds</h3><p>Tap a symbol to hear its example words, learn how to make it, and record yourself. A tick shows the sounds you have done today. ${partScore("snd")?`Today's sounds score: <b>${partScore("snd").v}/10</b> from ${partScore("snd").n} sound${partScore("snd").n>1?"s":""}.`:""}</p>
+ $("#phPane").innerHTML=`<div class="gs"><h3>The 44 sounds</h3><p>Tap a symbol to hear the sound. Then see it in words: where it comes in each word, the letters that spell it, and its place in the phonetic spelling. Learn how to make it, and record yourself. A tick shows the sounds you have done today. ${partScore("snd")?`Today's sounds score: <b>${partScore("snd").v}/10</b> from ${partScore("snd").n} sound${partScore("snd").n>1?"s":""}.`:""}</p>
  ${["v","d","c"].map(g=>`<p class="phgrp">${GRP[g]}</p><div class="tiles">${by(g).map(s=>`<button type="button" class="tile${cur===s.s?" on":""}${T[s.s]?" done":""}" data-snd="${esc(s.s)}" aria-label="Sound ${esc(s.s)}, ${esc(s.n)}"><b>${esc(s.s)}</b><span>${esc(strip(s.w[0]))}</span>${T[s.s]?`<i>✓ ${T[s.s].score}</i>`:SET.sod.includes(s.s)?`<i style="color:var(--gold)">today</i>`:""}</button>`).join("")}</div>`).join("")}
  <div id="phDet"></div></div>`;
  if(cur)drawDetail(false);
 }
-$("#phPane").addEventListener("click",e=>{const t=e.target.closest("[data-snd]");if(!t)return;cur=t.dataset.snd;root.querySelectorAll(".tile").forEach(b=>b.classList.toggle("on",b.dataset.snd===cur));drawDetail(true)});
+$("#phPane").addEventListener("click",e=>{const t=e.target.closest("[data-snd]");if(!t)return;cur=t.dataset.snd;aplay(soundItems(cur,null));root.querySelectorAll(".tile").forEach(b=>b.classList.toggle("on",b.dataset.snd===cur));drawDetail(true)});
 function drawDetail(scroll){
  const s=D.SOUNDS.find(x=>x.s===cur);if(!s)return;const box=$("#phDet");if(!box)return;
  const self=s.k==="self",four=!self&&P.needWords(s)===4,words=s.w.map(strip),list=four?[...words,strip(s.c)]:words;
+ const I=sndInfo(s.s),hlI=x=>{const p=x.split("|");return`/${esc(p[0])}<b>${esc(p[1])}</b>${esc(p[2])}/`},POS={start:"At the start",middle:"In the middle",end:"At the end"};
  box.innerHTML=`<div class="sdet"><h3><span class="ipa">/${esc(s.s)}/</span> ${esc(s.n)}</h3>
- ${voiceRow()}
- <div class="words">${s.w.map(w=>`<button type="button" class="wbtn" data-say="${esc(strip(w))}">🔊 ${hl(w)}</button>`).join("")}${s.c?`<button type="button" class="wbtn cw" data-say="${esc(strip(s.c))}">🔊 ${hl(s.c)} <span class="small">/${esc(s.cs||"")}/ to compare</span></button>`:""}</div>
+ ${I?`<div class="hear"><button type="button" class="bigplay" data-play="${esc(s.s)}">▶ Hear <span class="ipa">/${esc(s.s)}/</span></button><button type="button" class="spk" data-seq="${esc(s.s)}">Sound, then words</button><button type="button" class="spk" data-slow="1" aria-pressed="${slow}">Slow</button></div>
+ <p class="small amsg" id="phAmsg" aria-live="polite"></p>
+ <div class="inwords"><h4>The sound in words</h4><p class="small">Tap a word to hear it. The coloured letters spell the sound /${esc(s.s)}/, and the same sound is marked in the phonetic spelling under the word.</p>
+ <div class="exw">${I.ex.map((x,i)=>`<button type="button" class="exc" data-i="${i}" data-au="${esc(x.f)}" aria-label="${esc(strip(x.w))}, ${POS[x.pos].toLowerCase()}"><span class="pos">${POS[x.pos]}</span><span class="ew">${hl(x.w)}</span><span class="ipa">${hlI(x.ipa)}</span></button>`).join("")}</div>
+ ${new Set(I.ex.map(x=>(x.w.split("|")[1]||"").toLowerCase())).size>1?`<p class="small">Notice the different spellings: ${[...new Set(I.ex.map(x=>(x.w.split("|")[1]||"").toLowerCase()))].map(x=>`<b>${esc(x)}</b>`).join(", ")} all make /${esc(s.s)}/.</p>`:""}</div>`:voiceRow()}
+ <p><b>Practise these words:</b></p>
+ <div class="words">${s.w.map(w=>`<button type="button" class="wbtn" ${I?`data-au="${esc(strip(w))}"`:""} data-say="${esc(strip(w))}">🔊 ${hl(w)}</button>`).join("")}${s.c?`<button type="button" class="wbtn cw" ${I?`data-au="${esc(strip(s.c))}"`:""} data-say="${esc(strip(s.c))}">🔊 ${hl(s.c)} <span class="small">/${esc(s.cs||"")}/ to compare</span></button>`:""}</div>
  <p><b>How to make it:</b> ${esc(s.how)}</p>${s.in?`<p><b>Tip for Indian speakers:</b> ${esc(s.in)}</p>`:""}
  <p class="say">Record yourself saying: <b>${list.map(esc).join(" · ")}</b></p>
  ${four?`<p class="small">Say the last word, ${esc(strip(s.c))}, too: the page compares it with the others to see whether your /${esc(s.s)}/ and /${esc(s.cs)}/ are different.</p>`:""}
