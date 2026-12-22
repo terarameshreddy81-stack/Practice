@@ -163,6 +163,7 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
 .gsl .gsf b{flex:1 0 100%}
 .gsl input{flex:1 1 140px;min-width:0;font:inherit;background:var(--paper);color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .gsl .btn{min-height:44px}
+.ptot .conv{display:block;font-size:13px;font-weight:700;color:var(--soft)}
 #gdAres h4{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--accent);margin:0 0 4px}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:12px}
 .person{background:var(--tint);border:2px solid transparent;border-radius:10px;padding:12px;display:grid;gap:4px;align-content:start}
@@ -233,6 +234,7 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
     <div class="fld"><label for="gd_name">Full name</label><input id="gd_name" autocomplete="name" maxlength="50"></div>
     <div class="fld"><label for="gd_roll">Roll number</label><input id="gd_roll" autocomplete="off" maxlength="20"></div>
     <div class="fld"><label for="gd_topic">GD topic</label><input id="gd_topic" maxlength="120" placeholder="For example: Should AI replace teachers?"></div>
+    <div class="fld"><label for="gd_mo">Marks out of <span class="small">(as your teacher asks)</span></label><select id="gd_mo"><option value="0">As marked (rubric)</option><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>45</option><option>50</option><option value="own">Other (5 to 50)</option></select><input id="gd_moTxt" type="number" min="5" max="50" inputmode="numeric" placeholder="5 to 50" hidden aria-label="Marks out of, 5 to 50" style="margin-top:6px"></div>
     <div class="fld"><label for="gd_n">People in the group, including you</label><select id="gd_n"><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
    </div>
    <div class="fld" style="margin-top:12px"><label for="gd_seat">Where you sit in the video <span class="small">(optional)</span></label><input id="gd_seat" maxlength="80" placeholder="For example: blue shirt, second from left"></div>
@@ -246,7 +248,7 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
   </li>
   <li class="gs" id="gdA"><h3>Let the page check the whole group</h3>
    <p>Tap the button and the page checks the whole group by itself: it listens to the video's sound for when someone is talking, looks at everyone's face at those moments to see whose mouth is moving, numbers everyone 1, 2, 3 and so on from left to right, and marks each person on Participation, Listening Skills and Teamwork/Respect. Then tap <b>This is me</b> on your own card to send your marks, or add your words for all 5 marks, out of 50.</p>
-   <p class="small">No sign-in is needed, and your video isn't uploaded: the check runs on this phone. Works best when the camera stays still and shows every face. The first time, the page downloads about 19 MB, so Wi-Fi helps. A 15 minute video takes a few minutes, so keep this page open. <span id="gdAneed"></span></p>
+   <p class="small">No sign-in is needed, and your video isn't uploaded: the check runs on this phone. Works best when the camera stays still and shows every face. The first time, the page downloads about 24 MB, so Wi-Fi helps. A 15 minute video takes a few minutes, so keep this page open. <span id="gdAneed"></span></p>
    <button type="button" class="btn" id="gdAuto">Check the whole group automatically</button>
    <div class="prog" id="gdAbar" hidden><i id="gdAprog"></i></div>
    <p class="msg" id="gdAmsg" role="status"></p>
@@ -376,8 +378,8 @@ addEventListener("hashchange",route);if(VIEWS[location.hash])route();
 </script>
 <script src="speech.js"></script>
 <script src="gd.js?v=2"></script>
-<script src="gdeye.js?v=3"></script>
-<script src="gdauto.js?v=6"></script>
+<script src="gdeye.js?v=4"></script>
+<script src="gdauto.js?v=7"></script>
 <script src="jam.js?v=3"></script>
 <script>
 /* On this website Claude isn't available, so the automatic GD check runs on the student's own phone or computer

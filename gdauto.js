@@ -108,7 +108,7 @@ async function run(){
  const dec=canDecode(file,dur);if(!dec)back=freeVideo(G.video());
  const live=dec?null:soundLive(dur,lp);if(live)live.catch(()=>{});
  try{
-  if(local){prog(0.01);msg("Getting the face finder ready… The first time, this downloads about 19 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:e&&e.code==="no_webgl"?"no_webgl":"eye_load"}}if(cancel)throw{code:"stopped"}}
+  if(local){prog(0.01);msg("Getting the face finder ready… The first time, this downloads about 24 MB, so it may take a minute.");try{await EYE.load()}catch(e){throw{code:e&&e.code==="no_webgl"?"no_webgl":"eye_load"}}if(cancel)throw{code:"stopped"}}
   msg("Listening for when people talk…");prog(0.02);
   try{pairs=live?await live:await soundDecode(file,dur)}catch(e){if(!live&&!cancel){back=freeVideo(G.video());try{pairs=await soundLive(dur,lp)}catch(e2){pairs=null}}else pairs=null}
   back();back=()=>{};if(cancel)throw{code:"stopped"};
@@ -140,7 +140,7 @@ async function run(){
    const seen=EYE.decide(raw,M,P,how);
    if(seen.filter(m=>m.sp).length<3)throw{code:"no_speaker"};
    prog(0.97);
-   const people=P.map(x=>({p:x.p,x:x.x,y:x.y,looks:""}));
+   const people=P.map(x=>({p:x.p,x:x.x,y:x.y,looks:x.side?"Seen from the side or back":"",side:!!x.side}));
    const A=score(people,seen,dur,how);
    G.st.auto={file:G.st.file,at:Date.now(),dur,how,local:true,people,seen,res:A,me:null,words:null,wres:null,problem:""};G.save();
    const placed=seen.filter(m=>m.sp).length;
@@ -226,7 +226,8 @@ function score(P,seen,dur,how){
   const mine=seen.filter(m=>m.sp===x.p),sec=mine.reduce((a,m)=>a+m.e-m.s,0),share=sec/total,r=share/fair;
   const turns=[];mine.forEach(m=>{const t=turns[turns.length-1],idx=seen.indexOf(m);if(t&&t.last===idx-1&&m.s-t.e<3){t.e=m.e;t.last=idx}else turns.push({s:m.s,e:m.e,last:idx})});
   const n=turns.length,first=n?turns[0].s:null,thirds=new Set(turns.map(t=>Math.min(2,Math.floor((t.s+t.e)/2/dur*3)))).size,late=turns.some(t=>t.e>=dur*0.85);
-  const others=seen.filter(m=>m.sp&&m.sp!==x.p),away=others.filter(m=>m.away.includes(x.p)).length,att=others.length?1-away/others.length:1;
+  // listening is judged only at moments when this person's face could be seen
+  const others=seen.filter(m=>m.sp&&m.sp!==x.p&&!(m.faceless||[]).includes(x.p)),away=others.filter(m=>m.away.includes(x.p)).length,att=others.length?1-away/others.length:1;
   const over=seen.filter(m=>m.sp!==x.p&&m.also.includes(x.p)).length,overR=others.length?over/others.length:0;
   const unsure=mine.filter(m=>!m.sure).length;
   const fp=n?(r<0.7?0.45*r/0.7:r<=1.8?0.45:Math.max(0.3,0.45-(r-1.8)*0.06))+(n>=3?0.25:n===2?0.15:0.08)+(firstSp===x.p||first<=dur*0.05?0.12:0)+(late?0.08:0)+0.1*thirds/3:0;
@@ -234,8 +235,8 @@ function score(P,seen,dur,how){
   const ft=((r<=1.8?0.3:Math.max(0,0.3-(r-1.8)*0.15))+0.3*clamp(1-overR*4,0,1)+0.25*att+(n>=2?0.15:n?0.08:0))*(n?1:0.6);
   const pct=v=>Math.round(v*100)+"%";
   const cat={
-   part:{score:Math.min(TOP,sc(fp)),note:n?`Seen speaking ${n===1?"once":n+" times"}, about ${dur2(sec)} in all (${pct(share)} of the talking; a fair share for ${N} people is about ${pct(fair)}).${firstSp===x.p?" Opened the discussion.":""}${late?" Spoke near the end.":""}`:"Not seen speaking in the moments checked."},
-   listen:others.length>=3?{score:Math.min(TOP,sc(fl)),note:`Looked attentive in ${Math.round(att*others.length)} of ${others.length} moments while others spoke.`}:{score:null,note:`Not marked: only ${others.length} ${others.length===1?"moment":"moments"} of others speaking could be checked, too few to judge listening.`},
+   part:{score:Math.min(TOP,sc(fp)),note:n?`Seen speaking ${n===1?"once":n+" times"}, about ${dur2(sec)} in all (${pct(share)} of the talking; a fair share for ${N} people is about ${pct(fair)}).${firstSp===x.p?" Opened the discussion.":""}${late?" Spoke near the end.":""}${x.side?" Seen from the side or back, so speaking was judged from head and jaw movement.":""}`:x.side?"Not seen speaking in the moments checked. Seen from the side or back, so short turns may have been missed.":"Not seen speaking in the moments checked."},
+   listen:others.length>=3?{score:Math.min(TOP,sc(fl)),note:`Looked attentive in ${Math.round(att*others.length)} of ${others.length} moments while others spoke.`}:{score:null,note:x.side?"Not marked: this person's face was turned away from the camera for most of the GD, so listening couldn't be judged.":`Not marked: only ${others.length} ${others.length===1?"moment":"moments"} of others speaking could be checked, too few to judge listening.`},
    team:{score:Math.min(TOP,sc(ft)),note:`${r>1.8?"Took much more than a fair share of the talking. ":""}${over?`Seemed to talk over others ${over===1?"once":over+" times"}. `:"Not seen talking over others. "}Whether they valued others' opinions needs the words, so 8 is the highest mark from the video.`}
   };
   const tip=!n?"Speak at least 4 times: open with a clear point, then build on others.":r<0.7?"Speak a little more, in short turns of under a minute.":r>1.8?"Keep turns short and bring a quieter member in.":over?"Let the speaker finish before you start.":att<0.8?"Keep your eyes on whoever is speaking, and nod.":!late?"Speak again near the end, ideally to summarise.":"Add an example or a figure to your next point.";
@@ -324,18 +325,28 @@ function prof(){try{return JSON.parse(localStorage.getItem("ww-student")||"{}")|
 function linkFor(A,R,x,who){
  const K=cats(A,R),st=G.st,d=G.day(),nm=who?clean(who.name,50):String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(K.total,0,K.max);
  const topic=String(st.topic||"Group discussion").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left;${who?` sent for the group by ${clean(st.name,50)||"a group member"};`:""} rules v2;${K.list.length<RUB.length?" "+RUB.filter(k=>!K.list.includes(k)).map(k=>k.short).join(" and ")+" not marked"+(K.full?"":" (need the words)"):""}${K.full?(A.wsrc==="heard"?" Clarity and Content from the words heard in the video":" Clarity and Content from a pasted transcript"):""}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
+ const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left;${who?` sent for the group by ${clean(st.name,50)||"a group member"};`:""} rules v2;${moGet()?` teacher's total ${moGet()}: ${moConv(sc,K.max,moGet())}/${moGet()};`:""}${K.list.length<RUB.length?" "+RUB.filter(k=>!K.list.includes(k)).map(k=>k.short).join(" and ")+" not marked"+(K.full?"":" (need the words)"):""}${K.full?(A.wsrc==="heard"?" Clarity and Content from the words heard in the video":" Clarity and Content from a pasted transcript"):""}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
  const v={test:"GD: "+topic,day:String(d),name:nm,roll:who?groupRoll(who):String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(K.max),wrong:det,code:`GDS|${d}|${nm}|${sc}/${K.max}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
 // another person's row: their roll number, no email, and the sender's college, branch and year (the group is one class)
+// the teacher's own total for the GD (for example 5 marks): each person's marks converted to it, to the nearest half mark
+const MO_KEY="ww-gd-mo",MO_LIST=["5","10","15","20","25","30","40","45","50"];
+function moGet(){let v=0;try{v=Math.round(+localStorage.getItem(MO_KEY)||0)}catch(e){}return v>=5&&v<=50?v:0}
+const moConv=(sc,of,mo)=>Math.round(sc/of*mo*2)/2;
+function moShow(){const sel=$("#gd_mo"),tx=$("#gd_moTxt");if(!sel)return;const mo=moGet(),own=mo&&!MO_LIST.includes(String(mo));
+ sel.value=own?"own":String(mo);tx.hidden=!own&&tx.dataset.open!=="1";if(own&&document.activeElement!==tx)tx.value=mo}
+function moSet(v){try{if(v)localStorage.setItem(MO_KEY,String(v));else localStorage.removeItem(MO_KEY)}catch(e){}moShow();draw()}
+if($("#gd_mo")){$("#gd_mo").addEventListener("change",e=>{const v=e.target.value,tx=$("#gd_moTxt");if(v==="own"){tx.dataset.open="1";tx.hidden=false;tx.focus();return}tx.dataset.open="";moSet(+v)});
+ $("#gd_moTxt").addEventListener("change",e=>{const v=Math.round(+e.target.value);if(v>=5&&v<=50){e.target.dataset.open="";moSet(v)}else e.target.value=moGet()||""});
+ setTimeout(moShow,0)}
 function groupRoll(who){const v=prof();return[clean(who.roll,20),"",clean(v.college,80),clean(v.branch,40),["I","II","III","IV"].includes(v.year)?v.year:""].join(" | ")}
 function groupBox(A){
  const N=A.people.length,names=A.names||{},sent=A.sent||{};
  return`<details class="groupsend" id="gdGroup"${A.res.some(R=>R.p!==A.me&&!sent[R.p])?" open":""}><summary><b>Send everyone's scorecards to the teacher</b> <span class="small">(one phone for the whole group)</span></summary>
  <p class="small">Type each person's name by their picture, then tap Send on each row. Each tap opens a Google page that confirms the send, so come back to this page after each one. Your own row is sent from your card above, after you tap This is me.</p>
  <ol class="gsl">${A.res.map(R=>{const p=R.p,me=A.me===p,K=cats(A,R),nv=names[p]||{},sig=sent[p];
-  return`<li data-gp="${p}"><span class="thumb" data-t2="${p}"></span><div class="gsf"><b>Person ${p}</b> <span class="small">${K.total}/${K.max}</span>${me?`<div class="small">You (${esc(G.st.name||"your name")}): send from your card above.</div>`:`<input data-gn="${p}" maxlength="50" placeholder="Full name" value="${esc(nv.name||"")}" aria-label="Full name of Person ${p}"><input data-gr="${p}" maxlength="20" placeholder="Roll number" value="${esc(nv.roll||"")}" aria-label="Roll number of Person ${p}">`}</div>
+  return`<li data-gp="${p}"><span class="thumb" data-t2="${p}"></span><div class="gsf"><b>Person ${p}</b> <span class="small">${K.total}/${K.max}${moGet()?` = ${moConv(K.total,K.max,moGet())}/${moGet()}`:""}</span>${me?`<div class="small">You (${esc(G.st.name||"your name")}): send from your card above.</div>`:`<input data-gn="${p}" maxlength="50" placeholder="Full name" value="${esc(nv.name||"")}" aria-label="Full name of Person ${p}"><input data-gr="${p}" maxlength="20" placeholder="Roll number" value="${esc(nv.roll||"")}" aria-label="Roll number of Person ${p}">`}</div>
   ${me?"":`<button type="button" class="btn${sig?" alt":""}" data-gs="${p}">${sig?"Sent ✓ · Send again":"Send"}</button>`}</li>`}).join("")}</ol>
  <p class="small" id="gdGmsg" role="status"></p></details>`;
 }
@@ -349,7 +360,7 @@ function draw(){
  box.innerHTML=`<h4>Group scorecard: ${A.people.length} people, from left to right</h4>
  <p class="small">Marked from ${A.seen.length} moments of the video${A.how==="even"?", taken at even steps because the sound couldn't be read":""}. ${A.wres&&Object.keys(A.wres).length?"Clarity of Expression and Content Relevance come from "+(A.wsrc==="heard"?"the words heard in the video":"the pasted transcript")+"; anyone without enough words is marked out of "+AUTO_MAX+".":"Clarity of Expression and Content Relevance need the words, so each person here is marked out of "+AUTO_MAX+" until the words are added below."}${other?" These results are from a different video.":""}${A.problem?" Claude noted: "+esc(A.problem):""}</p>
  <div class="people">${A.res.map(R=>{const x=A.people[R.p-1]||{looks:""},me=A.me===R.p,K=cats(A,R);return`<div class="person${me?" me":""}" data-p="${R.p}">
-  <div class="ph"><span class="thumb" data-t="${R.p}"></span><div><b>Person ${R.p}</b>${R.p===1?" <span class=\"small\">(far left)</span>":R.p===A.people.length?" <span class=\"small\">(far right)</span>":""}<div class="small">${esc(x.looks)}</div></div><span class="ptot">${K.total}<small>/${K.max}</small></span></div>
+  <div class="ph"><span class="thumb" data-t="${R.p}"></span><div><b>Person ${R.p}</b>${R.p===1?" <span class=\"small\">(far left)</span>":R.p===A.people.length?" <span class=\"small\">(far right)</span>":""}<div class="small">${esc(x.looks)}</div></div><span class="ptot">${K.total}<small>/${K.max}</small>${moGet()?`<span class="conv">= ${moConv(K.total,K.max,moGet())} out of ${moGet()}</span>`:""}</span></div>
   <div class="tl">${R.turns.map(t=>`<i style="left:${t.s/d*100}%;width:${Math.max(.6,(t.e-t.s)/d*100)}%"></i>`).join("")}</div>
   ${K.list.map(k=>{const c=K.c[k.k],b=bandIx(c.score);return`<div class="pm"><span>${esc(k.name)}</span><b>${c.score}<small>/10 · ${BANDS[b].n}</small></b></div><p class="small">${esc(c.note)}</p>`}).join("")}
   ${RUB.filter(k=>!K.list.includes(k)).map(k=>`<div class="pm"><span>${esc(k.name)}</span><b>–<small> not marked</small></b></div><p class="small">${esc(K.c[k.k]&&K.c[k.k].note||(k.k==="clarity"||k.k==="content"?"Needs the words: see below.":"Not marked."))}</p>`).join("")}
