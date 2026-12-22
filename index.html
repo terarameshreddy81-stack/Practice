@@ -154,6 +154,15 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
 .prog{height:10px;border-radius:5px;background:var(--tint);overflow:hidden;margin-top:12px}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .3s}
 #gdAres{margin-top:16px}
+.groupsend{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}
+.groupsend summary{cursor:pointer}
+.gsl{list-style:none;margin:10px 0 0;padding:0}
+.gsl li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.gsl .thumb canvas{width:56px;height:56px;border-radius:8px;display:block}
+.gsl .gsf{flex:1 1 200px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gsl .gsf b{flex:1 0 100%}
+.gsl input{flex:1 1 140px;min-width:0;font:inherit;background:var(--paper);color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.gsl .btn{min-height:44px}
 #gdAres h4{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--accent);margin:0 0 4px}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:12px}
 .person{background:var(--tint);border:2px solid transparent;border-radius:10px;padding:12px;display:grid;gap:4px;align-content:start}
@@ -367,8 +376,8 @@ addEventListener("hashchange",route);if(VIEWS[location.hash])route();
 </script>
 <script src="speech.js"></script>
 <script src="gd.js?v=2"></script>
-<script src="gdeye.js?v=2"></script>
-<script src="gdauto.js?v=5"></script>
+<script src="gdeye.js?v=3"></script>
+<script src="gdauto.js?v=6"></script>
 <script src="jam.js?v=3"></script>
 <script>
 /* On this website Claude isn't available, so the automatic GD check runs on the student's own phone or computer

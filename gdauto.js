@@ -120,12 +120,16 @@ async function run(){
   const M=moments(seg,dur,local?(dur>600?48:36):(dur>600?40:30));
   prog(0.32);msg("Taking pictures of the whole group…");
   const v=await frameVideo();
-  const over=[];for(const f of[0.1,0.5,0.9]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,1280))}
+  const over=[],GW=local?1920:1280;for(const f of[0.1,0.5,0.9]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,GW))}
   const N=+st.n||8;
   if(local){
    msg("Finding everyone in the group…");
-   for(const f of[0.3,0.7]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,1280))}
-   const P=await EYE.roster(over,N);if(cancel)throw{code:"stopped"};if(P.length<2)throw{code:"no_people",problem:""};
+   for(const f of[0.3,0.7]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){throw{code:"seek"}}over.push(grab(v,GW))}
+   const fp=q=>{prog(0.32+0.06*q);msg(`Finding everyone in the group… picture ${Math.min(over.length,Math.floor(q*over.length)+1)} of ${over.length}`)};
+   let P=await EYE.roster(over,N,fp);if(cancel)throw{code:"stopped"};
+   if(P.length<N){ // someone may be turned away or hidden in these pictures: look at four more moments before giving up on them
+    for(const f of[0.2,0.4,0.6,0.8]){if(cancel)throw{code:"stopped"};try{await seekTo(v,dur*f)}catch(e){break}over.push(grab(v,GW))}
+    const P2=await EYE.roster(over,N,fp);if(cancel)throw{code:"stopped"};if(P2.length>P.length)P=P2}if(P.length<2)throw{code:"no_people",problem:""};
    thumbs={};const c0=over[0];P.forEach(x=>{const s=clamp(Math.round(x.w*c0.width*2.4),40,Math.min(c0.width,c0.height)),t=document.createElement("canvas");t.width=t.height=96;t.getContext("2d").drawImage(c0,clamp(x.x*c0.width-s/2,0,c0.width-s),clamp(x.y*c0.height-s/2,0,c0.height-s),s,s,0,0,96,96);thumbs[x.p]=t});
    const raw=[];
    for(let i=0;i<M.length;i++){if(cancel)throw{code:"stopped"};
@@ -139,7 +143,8 @@ async function run(){
    const people=P.map(x=>({p:x.p,x:x.x,y:x.y,looks:""}));
    const A=score(people,seen,dur,how);
    G.st.auto={file:G.st.file,at:Date.now(),dur,how,local:true,people,seen,res:A,me:null,words:null,wres:null,problem:""};G.save();
-   prog(null);msg(`Done. This phone checked ${seen.length} moments across the GD and found ${people.length} people. Find yourself by your picture and tap This is me.`);draw();$("#gdAres").scrollIntoView({behavior:"smooth"});
+   const placed=seen.filter(m=>m.sp).length;
+   prog(null);msg(`Done. This phone checked ${seen.length} moments across the GD, found ${people.length} ${people.length===1?"person":"people"} and could tell who was speaking in ${placed} of them.${people.length<N?` You said the group has ${N}: anyone missing was too small, turned away or hidden in the video. Change "People in the group" if ${N} isn't right.`:""} Find yourself by your picture and tap This is me, then send everyone's scorecards to the teacher below.`);draw();$("#gdAres").scrollIntoView({behavior:"smooth"});
    return;
   }
   const overB=await Promise.all(over.map(c=>jpeg(c,0.8)));
@@ -213,7 +218,9 @@ function feedback(m){
 }
 
 function score(P,seen,dur,how){
- const N=P.length,talk=seen.filter(m=>m.sp),total=talk.reduce((a,m)=>a+m.e-m.s,0)||1,fair=1/N,sc=f=>clamp(Math.round(1+9*clamp(f,0,1)),1,10);
+ // Share of the talking is counted against all the talking the sound found, not only the moments a speaker could be named in:
+ // when the page could place only a few moments, one short turn would otherwise look like far more than a fair share.
+ const N=P.length,talk=seen.filter(m=>m.sp),placed=talk.reduce((a,m)=>a+m.e-m.s,0),heard=seen.reduce((a,m)=>a+m.e-m.s,0),total=(how==="sound"?Math.max(placed,0.5*heard):placed)||1,fair=1/N,sc=f=>clamp(Math.round(1+9*clamp(f,0,1)),1,10);
  const firstSp=talk.length?talk[0].sp:0;
  return P.map(x=>{
   const mine=seen.filter(m=>m.sp===x.p),sec=mine.reduce((a,m)=>a+m.e-m.s,0),share=sec/total,r=share/fair;
@@ -311,12 +318,26 @@ Reply with only JSON: {"people":[{"p":1,"clarity":{"score":0,"note":""},"content
 }
 
 /* ---------- 6. show and use the result ---------- */
-function linkFor(A,R,x){
- const K=cats(A,R),st=G.st,d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(K.total,0,K.max);
+const clean=(t,n)=>String(t||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,n);
+function prof(){try{return JSON.parse(localStorage.getItem("ww-student")||"{}")||{}}catch(e){return{}}}
+// who: for another person in the group, the name and roll number the student typed by their picture
+function linkFor(A,R,x,who){
+ const K=cats(A,R),st=G.st,d=G.day(),nm=who?clean(who.name,50):String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=clamp(K.total,0,K.max);
  const topic=String(st.topic||"Group discussion").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left; rules v2;${K.list.length<RUB.length?" "+RUB.filter(k=>!K.list.includes(k)).map(k=>k.short).join(" and ")+" not marked;":""} ${K.full?(A.wsrc==="heard"?"Clarity and Content from the words heard in the video":"Clarity and Content from a pasted transcript"):"Clarity and Content not marked (need the words)"}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
- const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(K.max),wrong:det,code:`GDS|${d}|${nm}|${sc}/${K.max}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
+ const det=K.list.map(k=>k.short+" "+K.c[k.k].score+"/10").join("; ")+`; Automatic from video, Person ${x.p} of ${A.people.length} from left;${who?` sent for the group by ${clean(st.name,50)||"a group member"};`:""} rules v2;${K.list.length<RUB.length?" "+RUB.filter(k=>!K.list.includes(k)).map(k=>k.short).join(" and ")+" not marked"+(K.full?"":" (need the words)"):""}${K.full?(A.wsrc==="heard"?" Clarity and Content from the words heard in the video":" Clarity and Content from a pasted transcript"):""}; seen speaking ${dur2(R.sec)} in ${R.n} ${R.n===1?"turn":"turns"}${R.fb?"; Went well: "+R.fb.good.join(" ")+" To improve: "+R.fb.fix.join(" "):""}`.slice(0,1400);
+ const v={test:"GD: "+topic,day:String(d),name:nm,roll:who?groupRoll(who):String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(K.max),wrong:det,code:`GDS|${d}|${nm}|${sc}/${K.max}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
+}
+// another person's row: their roll number, no email, and the sender's college, branch and year (the group is one class)
+function groupRoll(who){const v=prof();return[clean(who.roll,20),"",clean(v.college,80),clean(v.branch,40),["I","II","III","IV"].includes(v.year)?v.year:""].join(" | ")}
+function groupBox(A){
+ const N=A.people.length,names=A.names||{},sent=A.sent||{};
+ return`<details class="groupsend" id="gdGroup"${A.res.some(R=>R.p!==A.me&&!sent[R.p])?" open":""}><summary><b>Send everyone's scorecards to the teacher</b> <span class="small">(one phone for the whole group)</span></summary>
+ <p class="small">Type each person's name by their picture, then tap Send on each row. Each tap opens a Google page that confirms the send, so come back to this page after each one. Your own row is sent from your card above, after you tap This is me.</p>
+ <ol class="gsl">${A.res.map(R=>{const p=R.p,me=A.me===p,K=cats(A,R),nv=names[p]||{},sig=sent[p];
+  return`<li data-gp="${p}"><span class="thumb" data-t2="${p}"></span><div class="gsf"><b>Person ${p}</b> <span class="small">${K.total}/${K.max}</span>${me?`<div class="small">You (${esc(G.st.name||"your name")}): send from your card above.</div>`:`<input data-gn="${p}" maxlength="50" placeholder="Full name" value="${esc(nv.name||"")}" aria-label="Full name of Person ${p}"><input data-gr="${p}" maxlength="20" placeholder="Roll number" value="${esc(nv.roll||"")}" aria-label="Roll number of Person ${p}">`}</div>
+  ${me?"":`<button type="button" class="btn${sig?" alt":""}" data-gs="${p}">${sig?"Sent ✓ · Send again":"Send"}</button>`}</li>`}).join("")}</ol>
+ <p class="small" id="gdGmsg" role="status"></p></details>`;
 }
 function draw(){
  const box=$("#gdAres"),A=G.st.auto;
@@ -336,6 +357,7 @@ function draw(){
   <p class="small"><b>Tip:</b> ${esc(R.tip)}</p>
   ${me?`<div class="acts"><a class="btn" href="${esc(linkFor(A,R,x))}" target="_blank" rel="noopener" data-a="send">Send these marks (out of ${K.max})</a><button type="button" class="btn alt" data-a="words">${K.full?"Check my words and turns":"Add my words for all 5 marks"}</button></div><p class="small" data-m="${R.p}"></p>`:`<button type="button" class="mini" data-a="me">This is me</button>`}
  </div>`}).join("")}</div>
+ ${groupBox(A)}
  ${!sample?`<div class="livebox"><h4>Clarity and Content, for all 5 marks</h4><p class="small">Clarity of Expression and Content Relevance are marked from what you said. Tap <b>This is me</b> on your own card, then <b>Add my words for all 5 marks</b>: your turns are filled in under Mark it yourself, you type what you said in each turn, and you get your full scorecard out of 50.</p></div>`:`<div class="livebox"><h4>Words on screen, for Clarity and Content</h4>
   ${LS.ok(G.video())?`<p class="small">Tap the button and the video plays ${A.heard&&A.heardTo>3?"from "+fmt(A.heardTo):"from the start"} with sound. What each person says appears under the video with their number, and Clarity of Expression and Content Relevance are marked for everyone when the video ends. Keep the sound on and this tab open: a 15 minute GD takes 15 minutes. Your browser's own speech service turns the sound into words, so the sound goes to Google or Microsoft for this, and some words will be misheard.</p>
   <button type="button" class="btn" id="gdLive">${hearing?"Stop":A.heard&&A.heardTo>3?"Go on with words from "+fmt(A.heardTo):A.words&&A.words.length?"Play again with words on screen":"Play the video with words on screen"}</button>`
@@ -348,7 +370,8 @@ function draw(){
   </details>`}
  ${A.words&&A.words.length?`<details class="trd"><summary>Words by person (${A.words.reduce((a,w)=>a+WW.count(w.text),0)})</summary><ol class="trl">${A.words.map(w=>`<li><span class="small">${fmt(w.s)}</span> <b>${esc(who(speakerAt(A,(w.s+w.e)/2)))}:</b> ${esc(w.text)}</li>`).join("")}</ol></details>`:""}
  ${A.local?`<p class="small hownote">How this works: the page measures how loud the sound is to find when someone is talking, then looks closely at every face at those moments, right here on this device, to see whose mouth is moving. Nothing is uploaded and no sign-in is needed. It can mix people up when faces are small, turned away or hidden, so check your own row against the video.</p>`:`<p class="small hownote">How this works: the page measures how loud the sound is to find when someone is talking, takes pictures at those moments, and Claude decides who is speaking from mouth movement and gestures. Claude doesn't hear the sound itself, and it can mix people up when faces are small, turned away or hidden. Check your own row against the video.</p>`}`;
- box.querySelectorAll(".thumb").forEach(s=>{const t=thumbs[s.dataset.t];if(t)s.appendChild(t)});
+ box.querySelectorAll(".thumb[data-t]").forEach(s=>{const t=thumbs[s.dataset.t];if(t)s.appendChild(t)});
+ box.querySelectorAll(".thumb[data-t2]").forEach(s=>{const t=thumbs[s.dataset.t2];if(!t)return;const c=document.createElement("canvas");c.width=c.height=64;c.getContext("2d").drawImage(t,0,0,64,64);s.appendChild(c)});
  box.hidden=false;
 }
 $("#gdAres").addEventListener("click",e=>{
@@ -361,6 +384,19 @@ $("#gdAres").addEventListener("click",e=>{
   const m=card.querySelector("[data-m]");if(m)m.textContent=`${R.turns.length} ${R.turns.length===1?"turn":"turns"} filled in below. Check each one against the video and ${A.words&&A.words.length?"correct the words from the transcript":"type what you said"}.`;
   const man=$("#gdMan");if(man)man.open=true;setTimeout(()=>$("#gdS4").scrollIntoView({behavior:"smooth"}),600);}
 });
+$("#gdAres").addEventListener("input",e=>{const t=e.target,A=G.st.auto;if(!A)return;const p=+(t.dataset.gn||t.dataset.gr);if(!p)return;
+ A.names=A.names||{};const o=A.names[p]=A.names[p]||{};if(t.dataset.gn)o.name=clean(t.value,50);else o.roll=clean(t.value,20);G.save()});
+$("#gdAres").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-gs]");if(!b)return;const A=G.st.auto;if(!A)return;
+ const p=+b.dataset.gs,R=A.res.find(r=>r.p===p),x=A.people[p-1],o=(A.names||{})[p]||{},m=$("#gdGmsg");
+ const say=t=>{if(m)m.textContent=t};
+ if(clean(o.name,50).length<2){say(`Type Person ${p}'s full name first.`);const i=$(`[data-gn="${p}"]`);if(i)i.focus();return}
+ if(!String(G.st.name||"").trim()){say("Write your own name in step 1 first, so the teacher knows who sent the group's scorecards.");$("#gd_name").focus();return}
+ const sig=String(R.total)+"|"+clean(o.name,50).toLowerCase(),A2=A.sent=A.sent||{};
+ if(A2[p]===sig&&!b.dataset.arm){b.dataset.arm="1";b.textContent="Already sent. Tap again to send once more";setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent="Sent ✓ · Send again"}},6000);return}
+ delete b.dataset.arm;
+ const w=window.open(linkFor(A,R,x,{name:o.name,roll:o.roll}),"_blank","noopener");
+ A2[p]=sig;G.save();b.textContent="Sent ✓ · Send again";b.classList.add("alt");
+ const left=A.res.filter(r=>r.p!==A.me&&!A2[r.p]).length;say(`✓ Person ${p} (${clean(o.name,50)}) sent.${left?` ${left} more to send.`:" Everyone's scorecard is sent."}`)});
 $("#gdAuto").addEventListener("click",()=>{if(!busy)return run();cancel=true;if(ctl)ctl.stop();msg("Stopping…")});
 $("#gdAres").addEventListener("click",e=>{if(e.target.id==="gdTrGo")useWords();if(e.target.id==="gdLive")listen()});
 draw();

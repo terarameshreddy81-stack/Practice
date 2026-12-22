@@ -43,21 +43,28 @@ function detectAll(src,sx,sy,sw,sh,out){ // run on one part of a frame; push fac
   out.push({x:sx+f.x/k,y:sy+f.y/k,w:f.w/k})});
 }
 // every face in one picture: the whole picture, then overlapping tiles so small faces far from the camera are found too
-async function facesIn(c){
+async function facesIn(c,want){
  const W=c.width,H=c.height,out=[];detectAll(c,0,0,W,H,out);await sleep(0);
- for(const f of[0.5,0.3]){const T=Math.round(Math.max(W,H)*f),st=Math.round(T/2);
-  for(let y=0;y<H;y+=st){for(let x=0;x<W;x+=st){const sw=Math.min(T,W-x),sh=Math.min(T,H-y);if(sw<T*0.5||sh<T*0.5)continue;detectAll(c,x,y,sw,sh,out)}await sleep(0)}
+ // The face finder looks at each part shrunk to a small square, so a face far from the camera needs a small part to be seen:
+ // tiles down to an eighth of the picture find faces about 25 pixels wide in a 1280 pixel frame. The finest tiles are skipped
+ // once the picture already shows as many faces as the student said are in the group.
+ for(const f of[0.5,0.3,0.2,0.13]){if(want&&f<0.3&&dedupe(out.slice(),W,H).length>=want)break;
+  const T=Math.round(Math.max(W,H)*f),st=Math.round(T/2);
+  for(let y=0;y<Math.max(1,H-T/2);y+=st){for(let x=0;x<Math.max(1,W-T/2);x+=st){const sw=Math.min(T,W-x),sh=Math.min(T,H-y);if(sw<T*0.5||sh<T*0.5)continue;detectAll(c,x,y,sw,sh,out)}await sleep(0)}
  }
- // one entry per face: keep the largest of overlapping finds
- out.sort((a,b)=>b.w-a.w);const keep=[];
+ return dedupe(out,W,H);
+}
+// one entry per face: keep the largest of overlapping finds
+function dedupe(out,W,H){out.sort((a,b)=>b.w-a.w);const keep=[];
  for(const f of out)if(!keep.some(k=>Math.hypot(k.x-f.x,k.y-f.y)<0.6*Math.max(k.w,f.w)))keep.push(f);
  return keep.map(f=>({x:f.x/W,y:f.y/H,w:f.w/W}));
 }
 
+const FOUND=new WeakMap(); // faces already found in a picture, so a second look with more pictures only reads the new ones
 /* the group: faces found in several pictures across the video, numbered from left to right */
-async function roster(canvases,N){
+async function roster(canvases,N,onp){
  await load();const per=[];
- for(const c of canvases)per.push(await facesIn(c));
+ for(let i=0;i<canvases.length;i++){if(onp)onp(i/canvases.length);const c=canvases[i];if(!FOUND.has(c))FOUND.set(c,await facesIn(c,N||0));per.push(FOUND.get(c))}
  const ar=canvases[0].height/canvases[0].width,cl=[];
  per.forEach((fs,i)=>fs.forEach(f=>{
   let best=null,bd=1e9;for(const k of cl){if(k.seen.has(i))continue;const d=Math.hypot(k.x-f.x,(k.y-f.y)*ar);if(d<Math.max(k.w,f.w)*1.2&&d<bd){bd=d;best=k}}
