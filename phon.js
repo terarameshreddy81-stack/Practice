@@ -106,6 +106,7 @@ root.innerHTML=`
 <a class="back" href="#">&larr; All sections</a>
 <h2 id="phH">Phonetics Lab</h2>
 <p class="sub">Practise the 44 sounds of English with their phonetic symbols, write words in phonetics, mark stress and choose intonation. Listen, record yourself, and get a score out of 10 for each part, on a scorecard you can send to your teacher. A new set every day.</p>
+<p class="small">Taking a lab exam? <a href="lab.html">Open the Phonetics Lab Exam</a>.</p>
 <div class="rubw"><h3>How you are marked</h3><p class="small">Five parts, each out of 10. Your total counts the parts you finish today.</p><ul class="rub" id="phRub"></ul>
 <p class="small" style="margin-top:10px"><b>Exact</b> means your typed or tapped answers are checked against the answer key. <b>Estimate</b> means the page measures the sound of your recording. It can't hear which words you said, so background noise, a cold or a very different accent can change it. Use it as a guide, and listen to yourself too.</p></div>
 <div class="gs" style="margin-top:18px"><div class="fgrid">
