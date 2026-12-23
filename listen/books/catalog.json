@@ -2,20 +2,68 @@
  "books": [
   {
    "id": "aesop-fables",
+   "work": "aesop-fables",
    "title": "Aesop's Fables (8 favourite fables)",
    "author": "Aesop, retold in simple English",
    "desc": "The Hare and the Tortoise, The Lion and the Mouse and six more short fables, each with its lesson.",
+   "lang": "en",
    "pages": 9,
    "file": "books/aesop-fables.json",
    "voices": []
   },
   {
+   "id": "aesop-fables-te",
+   "work": "aesop-fables",
+   "title": "ఈసప్ కథలు (8 ప్రసిద్ధ కథలు)",
+   "author": "ఈసప్, సరళమైన తెలుగులో",
+   "desc": "కుందేలు మరియు తాబేలు, సింహం మరియు ఎలుక, ఇంకా ఆరు చిన్న కథలు, ప్రతి కథకు ఒక నీతి.",
+   "lang": "te",
+   "pages": 9,
+   "file": "books/aesop-fables-te.json",
+   "voices": []
+  },
+  {
+   "id": "aesop-fables-hi",
+   "work": "aesop-fables",
+   "title": "ईसप की कहानियाँ (8 प्रसिद्ध कहानियाँ)",
+   "author": "ईसप, सरल हिंदी में",
+   "desc": "खरगोश और कछुआ, शेर और चूहा और छह और छोटी कहानियाँ, हर कहानी की एक सीख।",
+   "lang": "hi",
+   "pages": 9,
+   "file": "books/aesop-fables-hi.json",
+   "voices": []
+  },
+  {
    "id": "panchatantra-tales",
+   "work": "panchatantra-tales",
    "title": "Panchatantra Tales (4 stories)",
    "author": "Vishnu Sharma, retold in simple English",
    "desc": "The Monkey and the Crocodile, The Lion and the Clever Rabbit and two more tales of wisdom.",
+   "lang": "en",
    "pages": 6,
    "file": "books/panchatantra-tales.json",
+   "voices": []
+  },
+  {
+   "id": "panchatantra-tales-te",
+   "work": "panchatantra-tales",
+   "title": "పంచతంత్ర కథలు (4 కథలు)",
+   "author": "విష్ణుశర్మ, సరళమైన తెలుగులో",
+   "desc": "కోతి మరియు మొసలి, సింహం మరియు తెలివైన కుందేలు, ఇంకా రెండు నీతి కథలు.",
+   "lang": "te",
+   "pages": 6,
+   "file": "books/panchatantra-tales-te.json",
+   "voices": []
+  },
+  {
+   "id": "panchatantra-tales-hi",
+   "work": "panchatantra-tales",
+   "title": "पंचतंत्र की कहानियाँ (4 कहानियाँ)",
+   "author": "विष्णु शर्मा, सरल हिंदी में",
+   "desc": "बंदर और मगरमच्छ, शेर और चतुर खरगोश और दो और ज्ञान भरी कहानियाँ।",
+   "lang": "hi",
+   "pages": 6,
+   "file": "books/panchatantra-tales-hi.json",
    "voices": []
   }
  ]

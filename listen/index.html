@@ -31,6 +31,9 @@ main{padding-block:22px 60px}
 .book{text-align:left;border:2px solid var(--line);background:var(--tint);border-radius:14px;padding:14px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
 .book[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .book b{font-size:17px}.book small{color:var(--soft)}
+.books>#bookLangNote,.books>.otherLangs{grid-column:1/-1;margin:0}
+.otherLangs summary{cursor:pointer;font-weight:600;padding:6px 0}
+.otherLangs{display:block}.otherLangs[open]{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.otherLangs[open] summary{grid-column:1/-1}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .opts{display:flex;gap:8px;flex-wrap:wrap}
 .opt{border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
@@ -85,7 +88,17 @@ details summary{cursor:pointer;font-weight:700}
 <!-- ============ LISTEN ============ -->
 <section id="viewListen">
   <div class="card">
-    <h2><span class="step">1</span>Choose a book</h2>
+    <h2><span class="step">1</span>Choose a language</h2>
+    <div class="row">
+      <label class="inl" style="font-weight:700">Language <select id="langSel" style="font-size:18px"></select></label>
+    </div>
+    <p class="note" id="langNote">Books in Telugu, Hindi and other Indian languages are read in that language. Open your own file in step 2 to listen to one.</p>
+    <div style="overflow-x:auto"><table class="langs" id="langTable"></table></div>
+    <p class="note">"This device" depends on the voices your phone or computer has; on Android you can add more in Settings, Text-to-speech. Natural voices are free and download once (about 64 MB for each Indian-language voice). The cloned voice reads English only for now, because no free cloning model that runs in a browser covers Indian languages yet.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>Choose a book</h2>
     <div class="books" id="bookList"><p class="note">Loading the books…</p></div>
     <details style="margin-top:12px"><summary>Listen to my own file</summary>
       <p class="note">A Word file (.docx), PDF or text file. It stays on this phone or computer and is not sent anywhere.</p>
@@ -96,7 +109,7 @@ details summary{cursor:pointer;font-weight:700}
 
   <div id="setup" class="hide">
     <div class="card">
-      <h2><span class="step">2</span>Choose the pages</h2>
+      <h2><span class="step">3</span>Choose the pages</h2>
       <p id="bookInfo" class="note"></p>
       <div class="opts" role="radiogroup" aria-label="Pages">
         <button class="opt" id="rangeAll" aria-pressed="true">The whole book</button>
@@ -113,11 +126,7 @@ details summary{cursor:pointer;font-weight:700}
     </div>
 
     <div class="card">
-      <h2><span class="step">3</span>Choose the language and voice</h2>
-      <div class="row" style="margin-bottom:10px">
-        <label class="inl">Language <select id="langSel"></select></label>
-        <span class="note" id="langNote"></span>
-      </div>
+      <h2><span class="step">4</span>Choose a voice</h2>
       <div class="opts" role="radiogroup" aria-label="Voice">
         <button class="opt" data-voice="male" aria-pressed="true">Male voice</button>
         <button class="opt" data-voice="female" aria-pressed="false">Female voice</button>
@@ -133,10 +142,7 @@ details summary{cursor:pointer;font-weight:700}
         </div>
         <p class="note" id="voiceNote"></p>
       </div>
-      <details style="margin-top:12px"><summary>Languages and scripts you can listen in</summary>
-        <div style="overflow-x:auto"><table class="langs" id="langTable"></table></div>
-        <p class="note">"This device" depends on the voices your phone or computer has; on Android you can add more in Settings, Text-to-speech. Natural voices are free and download once (about 64 MB for each Indian-language voice). The cloned voice reads English only for now.</p>
-      </details>
+
       <div id="clonedBox" class="hide" style="margin-top:12px">
         <div class="opts" id="clonedList"></div>
         <p class="note" id="clonedNote"></p>
@@ -153,7 +159,7 @@ details summary{cursor:pointer;font-weight:700}
     </div>
 
     <div class="card">
-      <h2><span class="step">4</span>Listen</h2>
+      <h2><span class="step">5</span>Listen</h2>
       <div class="reader" id="reader" aria-live="off"></div>
       <div class="row" style="margin-top:10px">
         <button class="btn ghost" id="dlBtn">Save as an audio file</button>
@@ -239,6 +245,7 @@ details summary{cursor:pointer;font-weight:700}
 
   <div class="card">
     <h2><span class="step">6</span>Make a book's audio in your voice</h2>
+    <p class="note" id="stLang">Language: English (Latin script). The free cloned voice reads English only for now.</p>
     <div class="row">
       <label class="inl">Book <select id="stBook"></select></label>
       <label class="inl">From page <input type="number" id="stFrom" min="1" value="1"></label>
@@ -273,7 +280,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223f"></script>
-<script src="listen-app.js?v=20261223f"></script>
+<script src="listen-core.js?v=20261223g"></script>
+<script src="listen-app.js?v=20261223g"></script>
 </body>
 </html>

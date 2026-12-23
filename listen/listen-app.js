@@ -194,30 +194,56 @@
       .then(function () { return DB.get("mybooks"); })
       .then(function (mine) { S.mine = mine || []; renderBooks(); fillStudioBooks(); });
   }
+  function bookLang(b) { return b.lang || "en"; }
+  function bookCard(b) {
+    var el = document.createElement("button"); el.className = "book"; el.type = "button";
+    el.setAttribute("aria-pressed", S.book && S.book.id === b.id ? "true" : "false");
+    el.dataset.id = b.id;
+    var voices = (b.voices || []).map(function (v) { return v.name; }).join(", ");
+    el.innerHTML = "<b></b><small class=a></small><span class=d></span><small class=p></small>";
+    el.querySelector("b").textContent = b.title;
+    el.querySelector(".a").textContent = b.author || (b.kind === "mine" ? "On this device" : "");
+    el.querySelector(".d").textContent = b.desc || "";
+    var bl = C.lang(bookLang(b));
+    el.querySelector(".p").textContent = bl.native + (bl.native === bl.name ? "" : " (" + bl.name + ")") + " · " + b.pages + " pages" + (voices ? " · cloned voice: " + voices : "") + (b.kind === "mine" ? " · on this device" : "");
+    el.onclick = function () { openBook(b); };
+    return el;
+  }
+  function allBooks() {
+    return S.catalog.map(function (b) { return Object.assign({ kind: "site" }, b); })
+      .concat((S.mine || []).map(function (b) { return Object.assign({ kind: "mine" }, b); }));
+  }
   function renderBooks() {
     var box = $("bookList"); box.innerHTML = "";
-    var all = S.catalog.map(function (b) { return Object.assign({ kind: "site" }, b); })
-      .concat((S.mine || []).map(function (b) { return Object.assign({ kind: "mine" }, b); }));
+    var all = allBooks();
     if (!all.length) { box.innerHTML = '<p class="note">No books yet. Add your own file below.</p>'; return; }
-    all.forEach(function (b) {
-      var el = document.createElement("button"); el.className = "book"; el.type = "button";
-      el.setAttribute("aria-pressed", S.book && S.book.id === b.id ? "true" : "false");
-      el.dataset.id = b.id;
-      var voices = (b.voices || []).map(function (v) { return v.name; }).join(", ");
-      el.innerHTML = "<b></b><small class=a></small><span class=d></span><small class=p></small>";
-      el.querySelector("b").textContent = b.title;
-      el.querySelector(".a").textContent = b.author || (b.kind === "mine" ? "On this device" : "");
-      el.querySelector(".d").textContent = b.desc || "";
-      el.querySelector(".p").textContent = b.pages + " pages" + (voices ? " · cloned voice: " + voices : "") + (b.kind === "mine" ? " · on this device" : "");
-      el.onclick = function () { openBook(b); };
-      box.appendChild(el);
-    });
+    var L = C.lang(S.lang), nm = L.native === L.name ? L.name : L.native + " (" + L.name + ")";
+    var here = all.filter(function (b) { return bookLang(b) === S.lang; });
+    var other = all.filter(function (b) { return bookLang(b) !== S.lang; });
+    var head = document.createElement("p"); head.className = "note"; head.id = "bookLangNote";
+    head.textContent = here.length ? "Books in " + nm + ", " + L.script + " script:" :
+      "There are no stories in " + nm + " here yet. You can add your own " + L.name + " file below, or pick a book in another language.";
+    box.appendChild(head);
+    here.forEach(function (b) { box.appendChild(bookCard(b)); });
+    if (other.length) {
+      var d = document.createElement("details"); d.className = "otherLangs"; if (!here.length) d.open = true;
+      var sm = document.createElement("summary"); sm.textContent = "Books in other languages (" + other.length + ")";
+      d.appendChild(sm);
+      other.forEach(function (b) { d.appendChild(bookCard(b)); });
+      box.appendChild(d);
+    }
+  }
+  // the same story in another language, if the site has it
+  function versionIn(book, code) {
+    if (!book || !book.work) return null;
+    var hit = S.catalog.filter(function (b) { return b.work === book.work && bookLang(b) === code; })[0];
+    return hit ? Object.assign({ kind: "site" }, hit) : null;
   }
   function getBook(b) {
     if (b.kind === "mine") return DB.get("book:" + b.id);
     return fetch(b.file, { cache: "no-cache" }).then(function (r) { return r.json(); });
   }
-  function openBook(b) {
+  function openBook(b, quiet) {
     stop();
     return getBook(b).then(function (book) {
       if (!book) { toast("That book could not be opened."); return; }
@@ -236,11 +262,15 @@
         book.chapters.forEach(function (c) { cs.appendChild(new Option(c.title + " (page " + c.page + ")", c.page)); });
       } else $("chapBox").classList.add("hide");
       setRange("all");
-      S.lang = LS.getItem("listen.lang." + book.id) || C.detectLang(book.pages.slice(0, 5).join(" "));
-      $("langSel").value = S.lang; langNote(); markVoice();
+      var det = book.lang || C.detectLang(book.pages.slice(0, 5).join(" ")), want = LS.getItem("listen.lang." + book.id);
+      if (b.kind === "site" && book.lang) S.lang = book.lang;
+      else S.lang = want || (C.lang(det).script === C.lang(S.lang).script ? S.lang : det);
+      LS.setItem("listen.lang", S.lang);
+      $("langSel").value = S.lang; langNote(); markVoice(); renderBooks();
       renderCloned();
       rebuild(true);
-      $("setup").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!quiet) $("setup").scrollIntoView({ behavior: "smooth", block: "start" });
+      else toast("Now reading " + book.title + ".");
     });
   }
 
@@ -285,7 +315,7 @@
     $("fileMsg").textContent = "Reading " + f.name + "…";
     readFile(f).then(function (book) {
       if (!book.pages.length || !book.pages.join("").trim()) throw new Error("No text found in that file.");
-      var meta = { id: book.id, title: book.title, author: "", pages: book.pages.length, desc: "" };
+      var meta = { id: book.id, title: book.title, author: "", pages: book.pages.length, desc: "", lang: C.detectLang(book.pages.slice(0, 5).join(" ")) };
       S.mine = (S.mine || []).concat([meta]);
       return DB.set("book:" + book.id, book).then(function () { return DB.set("mybooks", S.mine); })
         .then(function () { $("fileMsg").textContent = "Added " + book.title + " (" + book.pages.length + " pages)."; renderBooks(); fillStudioBooks(); return openBook(Object.assign({ kind: "mine" }, meta)); });
@@ -360,9 +390,17 @@
     C.LANGS.forEach(function (L) { sel.appendChild(new Option(L.native === L.name ? L.name : L.native + " (" + L.name + ")", L.code)); });
     sel.value = S.lang;
   }
-  $("langSel").onchange = function () { S.lang = this.value; if (S.book) LS.setItem("listen.lang." + S.book.id, S.lang); langNote(); markVoice(); rebuild(); };
+  $("langSel").onchange = function () {
+    S.lang = this.value; LS.setItem("listen.lang", S.lang);
+    var ver = S.book && S.book.kind === "site" && S.book.lang !== S.lang ? versionIn(S.book, S.lang) : null;
+    renderBooks(); fillStudioBooks();
+    if (ver) { openBook(ver, true); return; }
+    if (S.book) LS.setItem("listen.lang." + S.book.id, S.lang);
+    langNote(); markVoice(); rebuild();
+  };
   function langNote() {
-    if (!S.book) { $("langNote").textContent = ""; return; }
+    var Lc = C.lang(S.lang);
+    if (!S.book) { $("langNote").textContent = "Chosen: " + Lc.native + (Lc.native === Lc.name ? "" : " (" + Lc.name + ")") + ", " + Lc.script + " script. Books in this language are read in it; open your own file in step 2 to listen to one."; return; }
     var d = C.detectLang(S.book.pages.slice(0, 5).join(" ")), L = C.lang(d);
     $("langNote").textContent = d === S.lang ? "This book is written in " + L.name + " (" + L.script + " script)." : "This book looks like " + L.name + " (" + L.script + " script), so the voice may not read it well.";
   }
@@ -1216,7 +1254,16 @@
     var sel = $("stBook"); sel.innerHTML = ""; stBooks = [];
     S.catalog.forEach(function (b) { stBooks.push(Object.assign({ kind: "site" }, b)); });
     (S.mine || []).forEach(function (b) { stBooks.push(Object.assign({ kind: "mine" }, b)); });
-    stBooks.forEach(function (b, i) { sel.appendChild(new Option(b.title + " (" + b.pages + " pages)", i)); });
+    var first = -1;
+    stBooks.forEach(function (b, i) {
+      var en = bookLang(b) === "en", L = C.lang(bookLang(b));
+      var o = new Option(b.title + " (" + b.pages + " pages)" + (en ? "" : " · " + L.name + ", not yet for the cloned voice"), i);
+      o.disabled = !en; sel.appendChild(o); if (en && first < 0) first = i;
+    });
+    if (first >= 0) sel.value = first;
+    var Lc = C.lang(S.lang);
+    $("stLang").textContent = S.lang === "en" ? "Language: English (Latin script). The free cloned voice reads English only for now." :
+      "The free cloned voice reads English only for now, so only English books are listed here. " + Lc.name + " books are read aloud in Listen with the Male or Female voice.";
     stPick();
   }
   function stPick() {
@@ -1297,7 +1344,8 @@
   /* ---------- start ---------- */
   (function init() {
     try { var v = JSON.parse(LS.getItem("listen.voice") || "null"); if (v) { S.voice = v.voice || "male"; S.quality = v.quality || "device"; S.accent = v.accent || "indian"; } } catch (e) {}
-    $("accentSel").value = S.accent; fillLangs();
+    S.lang = LS.getItem("listen.lang") || "en";
+    $("accentSel").value = S.accent; fillLangs(); langNote();
     var r = parseFloat(LS.getItem("listen.rate")); if (r) { S.rate = r; $("rate").value = r; $("rateVal").textContent = r.toFixed(2) + "×"; }
     $("spName").value = LS.getItem("listen.spname") || ""; $("spGender").value = LS.getItem("listen.spgender") || "male";
     $("cleanOn").checked = LS.getItem("listen.clean") !== "0";

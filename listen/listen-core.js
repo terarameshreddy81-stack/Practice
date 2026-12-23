@@ -102,8 +102,10 @@
   function isHeading(p) {
     p = String(p).trim();
     if (p.indexOf("\n") >= 0 || p.length > 90) return false;
-    return HEAD_RE.test(p);
+    return HEAD_RE.test(p) || NATIVE_HEAD_RE.test(p);
   }
+  // headings in Indian scripts, like "కథ 1: ..." or "कहानी 1: ..."
+  var NATIVE_HEAD_RE = /^(?:కథ|అధ్యాయం|భాగం|పాఠం|कहानी|कथा|अध्याय|भाग|पाठ)\s+[0-9\u0966-\u096F\u0C66-\u0C6F]+\s*[:.\-\u2013]?.{0,80}$/;
 
   function detectChapters(pages) {
     var ch = [];
