@@ -392,7 +392,7 @@
   }
   $("langSel").onchange = function () {
     S.lang = this.value; LS.setItem("listen.lang", S.lang);
-    if (!LS.getItem("listen.splang")) { $("spLang").value = S.lang; refreshConsent(); }
+    if (!LS.getItem("listen.splang")) { $("spLang").value = S.lang; refreshConsent(); showConsent(); showSamples(); gate(); }
     var ver = S.book && S.book.kind === "site" && S.book.lang !== S.lang ? versionIn(S.book, S.lang) : null;
     renderBooks(); fillStudioBooks();
     if (ver) { openBook(ver, true); return; }
@@ -858,7 +858,7 @@
     C.LANGS.forEach(function (L) { sel.appendChild(new Option(L.native === L.name ? L.name : L.native + " (" + L.name + ")", L.code)); });
     sel.value = LS.getItem("listen.splang") || S.lang || "en";
   }
-  $("spLang").onchange = function () { LS.setItem("listen.splang", this.value); refreshConsent(); gate(); };
+  $("spLang").onchange = function () { LS.setItem("listen.splang", this.value); refreshConsent(); showConsent(); showSamples(); gate(); };
   $("spName").oninput = function () { LS.setItem("listen.spname", this.value); refreshConsent(); gate(); };
   $("spGender").onchange = function () { LS.setItem("listen.spgender", this.value); refreshConsent(); };
   if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) $("phoneWarn").classList.remove("hide");
@@ -1115,10 +1115,15 @@
     if (c.score === null || c.score === undefined) $("consentCheck").innerHTML = '<span class="note">This browser cannot check the spoken words. Listen back to make sure the whole line was read.</span>';
     else if (c.score >= C.CONSENT_PASS) $("consentCheck").innerHTML = '<span class="ok">The consent line was heard (' + Math.round(c.score * 100) + "% of the words).</span>";
     else $("consentCheck").innerHTML = '<span class="warn">Only ' + Math.round(c.score * 100) + "% of the consent words were heard. Please record it again, clearly and in full.</span>";
+    if (!consentLangOk()) $("consentCheck").innerHTML = '<span class="warn">This consent was recorded in ' + C.lang(recTL(c)).name + '. You chose ' + C.lang(textLang()).name + ', so please record the consent line above again in ' + C.lang(textLang()).name + '. The app compares your sample with a consent in the same language.</span>';
   }
+  // recordings are compared like with like: consent and sample in the same recording language
+  function recTL(r) { return C.studioTextLang((r && r.lang) || "en"); }
+  function consentLangOk() { return !!ST.consent && recTL(ST.consent) === textLang(); }
+  function curSamples() { return ST.samples.filter(function (x) { return recTL(x) === textLang(); }); }
   function consentOk() {
     var c = ST.consent;
-    return !!(c && $("ownVoice").checked && (c.score === null || c.score === undefined || c.score >= C.CONSENT_PASS) && c.name === $("spName").value.trim());
+    return !!(c && consentLangOk() && $("ownVoice").checked && (c.score === null || c.score === undefined || c.score >= C.CONSENT_PASS) && c.name === $("spName").value.trim());
   }
   $("ownVoice").onchange = function () { if (ST.consent) { ST.consent.ticked = this.checked; DB.set("studio:consent", ST.consent); } gate(); };
 
@@ -1145,7 +1150,7 @@
     toWav(f).then(function (w) { addSample(w, "file"); })
       .catch(function () { toast("That audio file could not be read. Try an MP3, M4A or WAV file."); });
   };
-  function totalSecs() { return ST.samples.reduce(function (a, s) { return a + (s.secs || 0); }, 0); }
+  function totalSecs() { return curSamples().reduce(function (a, s) { return a + (s.secs || 0); }, 0); }
   function showSamples() {
     var ul = $("sampleList"); ul.innerHTML = "";
     ST.samples.forEach(function (s, i) {
@@ -1153,7 +1158,9 @@
       au.controls = true; au.src = URL.createObjectURL(s.wav); au.style.maxWidth = "100%";
       del.className = "btn ghost"; del.textContent = "Delete"; del.style.marginLeft = "8px";
       del.onclick = function () { ST.samples.splice(i, 1); DB.set("studio:samples", ST.samples); showSamples(); gate(); };
-      li.appendChild(document.createTextNode("Part " + (i + 1) + (s.from === "file" ? " (added file" : " (recorded") + (s.secs ? ", " + Math.round(s.secs) + " s) " : ") ")));
+      var other = recTL(s) !== textLang();
+      li.appendChild(document.createTextNode("Part " + (i + 1) + (s.from === "file" ? " (added file" : " (recorded") + ", " + C.lang(recTL(s)).name + (s.secs ? ", " + Math.round(s.secs) + " s" : "") + ")" + (other ? " · not used for " + C.lang(textLang()).name + " " : " ")));
+      if (other) li.style.opacity = "0.6";
       li.appendChild(au); li.appendChild(del);
       var cn = document.createElement("div"); cn.className = "note"; cn.textContent = cleanNote(s.clean); li.appendChild(cn);
       if (s.raw && s.raw !== s.wav && s.clean && !s.clean.failed) {
@@ -1164,7 +1171,7 @@
       ul.appendChild(li);
     });
     var t = totalSecs();
-    $("sampleState").textContent = ST.samples.length ? "Recorded " + Math.round(t) + " seconds in all." + (t < MIN_SAMPLE_SECS ? " Please record at least " + MIN_SAMPLE_SECS + " seconds." : " That is enough.") : (consentOk() ? "Ready to record." : "Record your consent first.");
+    $("sampleState").textContent = curSamples().length ? "Recorded " + Math.round(t) + " seconds in " + C.lang(textLang()).name + "." + (t < MIN_SAMPLE_SECS ? " Please record at least " + MIN_SAMPLE_SECS + " seconds." : " That is enough.") : (consentOk() ? "Ready to record." : "Record your consent first.");
   }
   $("saveRecs").onclick = function () {
     var name = C.slug($("spName").value || "voice"), files = [];
@@ -1184,7 +1191,7 @@
 
   // The voice is copied from the longest sample, cut to 12 seconds (the model uses 5 to 15).
   function bestSample() {
-    var s = ST.samples.slice().sort(function (a, b) { return (b.secs || 0) - (a.secs || 0); })[0];
+    var s = curSamples().sort(function (a, b) { return (b.secs || 0) - (a.secs || 0); })[0];
     return wavPcm(s.wav).then(function (p) { return C.clipPcm(p, 0.3, 12); });
   }
   $("makeVoice").onclick = function () {
@@ -1257,11 +1264,11 @@
     var ok = consentOk();
     $("recSample").disabled = !ok && !sampleCtl;
     $("sampleFile").disabled = !ok;
-    if (!ST.samples.length) $("sampleState").textContent = ok ? "Ready to record." : (ST.consent ? "Tick the box above to go on." : "Record your consent first.");
+    if (!curSamples().length) $("sampleState").textContent = ok ? "Ready to record in " + C.lang(textLang()).name + "." : (ST.consent && !consentLangOk() ? "Record your consent again in " + C.lang(textLang()).name + " first." : ST.consent ? "Tick the box above to go on." : "Record your consent first.");
     $("saveRecs").disabled = !ST.consent;
     $("makeVoice").disabled = !(ok && totalSecs() >= MIN_SAMPLE_SECS) || ST.making;
     if (!ST.making) {
-      if (!ok) $("makeState").textContent = "Record your consent first (step 3).";
+      if (!ok) $("makeState").textContent = ST.consent && !consentLangOk() ? "Record your consent in " + C.lang(textLang()).name + " first (step 3)." : "Record your consent first (step 3).";
       else if (totalSecs() < MIN_SAMPLE_SECS) $("makeState").textContent = "Record at least " + MIN_SAMPLE_SECS + " seconds of sample (step 4).";
       else if (/^Record /.test($("makeState").textContent)) $("makeState").textContent = "";
     }
