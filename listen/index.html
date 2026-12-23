@@ -65,6 +65,7 @@ textarea{width:100%;min-height:120px}
 .consent{font-size:19px;line-height:1.6;border-left:4px solid var(--gold);padding:8px 14px;background:var(--tint);border-radius:0 10px 10px 0}
 details summary{cursor:pointer;font-weight:700}
 .langs{border-collapse:collapse;margin-top:8px;font-size:15px;min-width:520px}.langs th,.langs td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.langs td.big{font-size:18px}
+.wave{display:block;width:100%;height:44px;margin-top:8px;color:var(--gold)}
 .timer{font-weight:700;font-variant-numeric:tabular-nums;margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--tint);border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;max-width:92vw}
 </style>
@@ -159,6 +160,7 @@ details summary{cursor:pointer;font-weight:700}
         <span class="note" id="dlMsg"></span>
       </div>
       <p class="note" id="dlEstimate"></p>
+      <canvas class="wave hide" id="dlWave" aria-hidden="true"></canvas>
       <p class="timer hide" id="dlTimer" aria-live="polite"></p>
     </div>
   </div>
@@ -229,6 +231,7 @@ details summary{cursor:pointer;font-weight:700}
     <p class="note warn hide" id="phoneWarn">This looks like a phone. It may work, but a computer is faster for this step.</p>
     <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><button class="btn ghost hide" id="retryVoice">Try again</button><span class="note" id="makeState"></span></div>
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
+    <canvas class="wave hide" id="makeWave" aria-hidden="true"></canvas>
     <p class="note" id="computerNote"></p>
     <p class="note" id="speakerCheck"></p>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="testVoice" disabled>Hear my cloned voice</button><span class="note" id="voiceState"></span></div>
@@ -243,9 +246,12 @@ details summary{cursor:pointer;font-weight:700}
     </div>
     <p class="note" id="stCost"></p>
     <div class="row"><button class="btn" id="stMake" disabled>Make the audio</button><button class="btn ghost hide" id="stStop">Stop</button><span class="note" id="stState"></span></div>
+    <canvas class="wave hide" id="stWave" aria-hidden="true"></canvas>
     <p class="timer hide" id="stTimer" aria-live="polite"></p>
     <div class="bar" style="margin-top:8px"><i id="stBar"></i></div>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="stPack" disabled>Download the audiobook pack</button></div>
+    <canvas class="wave hide" id="packWave" aria-hidden="true"></canvas>
+    <p class="timer hide" id="packTimer" aria-live="polite"></p>
     <p class="note">Each page takes about as long to make as it takes to hear, or longer on a computer without a graphics card. You can stop and go on later; finished pages are kept. The pack holds one audio file per page. Once it is added to the website, listeners can choose your cloned voice for that book on any phone.</p>
   </div>
 </section>
@@ -267,7 +273,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223e"></script>
-<script src="listen-app.js?v=20261223e"></script>
+<script src="listen-core.js?v=20261223f"></script>
+<script src="listen-app.js?v=20261223f"></script>
 </body>
 </html>

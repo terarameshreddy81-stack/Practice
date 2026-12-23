@@ -96,8 +96,9 @@
     LS.setItem("listen.rtf." + kind, String(old > 0 ? old * 0.7 + v * 0.3 : v));
   }
   function estimateSecs(kind, audioMinutes) { return audioMinutes * 60 * rtf(kind); }
-  function ConvTimer(id, total, estimate) {
-    var el = $(id), t0 = Date.now(), done = 0, label = "", iv;
+  function ConvTimer(id, total, estimate, waveId) {
+    var el = $(id), t0 = Date.now(), done = 0, label = "", iv, wave = waveId ? Wave(waveId) : null;
+    if (wave) wave.start();
     function draw() {
       var el2 = (Date.now() - t0) / 1000, left = C.etaSecs(el2, done, total, estimate);
       el.textContent = "Timer: " + C.fmtClock(el2) + " so far" + (left !== null ? ", about " + C.fmtClock(left) + " left" : "") + (label ? ". " + label : ".");
@@ -105,7 +106,45 @@
     el.classList.remove("hide"); draw(); iv = setInterval(draw, 1000);
     return {
       progress: function (d, l) { done = d; if (l !== undefined) label = l; draw(); },
-      end: function (text) { clearInterval(iv); el.textContent = text.replace("{t}", C.fmtClock((Date.now() - t0) / 1000)); }
+      feed: function (samples) { if (wave) wave.feed(samples); },
+      end: function (text) { clearInterval(iv); if (wave) wave.stop(); el.textContent = text.replace("{t}", C.fmtClock((Date.now() - t0) / 1000)); }
+    };
+  }
+
+  /* ---------- live "working" wave ---------- */
+  // A moving rhythm line that shows the app is busy. When new audio is made, the line follows its loudness.
+  function Wave(id) {
+    var cv = $(id), ctx = cv && cv.getContext ? cv.getContext("2d") : null, raf = 0, on = false, t = 0, levels = [], feedQ = [];
+    function color() { var c = getComputedStyle(cv).color; return c || "#b8891f"; }
+    function frame() {
+      if (!on || !ctx) return;
+      t += 1;
+      var w = cv.width = cv.clientWidth * (window.devicePixelRatio || 1), h = cv.height = cv.clientHeight * (window.devicePixelRatio || 1);
+      var n = 64, bw = w / n;
+      // new level each frame: from real audio when we have it, otherwise a gentle made-up rhythm
+      var lv = feedQ.length ? feedQ.shift() : 0.25 + 0.2 * Math.sin(t / 7) + 0.15 * Math.sin(t / 3.1) + 0.1 * Math.random();
+      levels.push(Math.max(0.05, Math.min(1, lv))); while (levels.length > n) levels.shift();
+      ctx.clearRect(0, 0, w, h); ctx.fillStyle = color();
+      for (var i = 0; i < levels.length; i++) {
+        var bh = levels[i] * h * 0.9, x = w - (levels.length - i) * bw;
+        ctx.fillRect(x + bw * 0.2, (h - bh) / 2, bw * 0.6, bh);
+      }
+      raf = (window.requestAnimationFrame || function (f) { return setTimeout(f, 33); })(frame);
+    }
+    return {
+      start: function () { if (!cv) return; cv.classList.remove("hide"); if (!on) { on = true; frame(); } },
+      stop: function () { on = false; (window.cancelAnimationFrame || clearTimeout)(raf); if (cv) cv.classList.add("hide"); levels = []; feedQ = []; },
+      // show the loudness of audio that was just made
+      feed: function (samples) {
+        if (!samples || !samples.length) return;
+        var step = Math.max(1, Math.floor(samples.length / 80));
+        for (var i = 0; i < samples.length; i += step) {
+          var s2 = 0, k = 0; for (var j = i; j < Math.min(samples.length, i + step); j += 4) { s2 += samples[j] * samples[j]; k++; }
+          feedQ.push(Math.min(1, Math.sqrt(s2 / Math.max(1, k)) * 4));
+        }
+        if (feedQ.length > 400) feedQ.splice(0, feedQ.length - 400);
+      },
+      get running() { return on; }
     };
   }
 
@@ -719,7 +758,7 @@
     var items = S.queue.slice(), parts = [], k = 0;
     var totalChars = items.reduce(function (x, it) { return x + it.text.length; }, 0) || items.length, doneChars = 0;
     var kind = S.engine === Live ? "cloned" : "natural";
-    var timer = ConvTimer("dlTimer", totalChars, S.engine === Recorded ? null : estimateSecs(kind, C.minutesInRange(S.book, r.from, r.to)));
+    var timer = ConvTimer("dlTimer", totalChars, S.engine === Recorded ? null : estimateSecs(kind, C.minutesInRange(S.book, r.from, r.to)), "dlWave");
     var done = function (blob, ext) { dlBusy = false; $("dlBtn").textContent = "Save as an audio file"; timer.end("Made in {t}."); if (blob) { saveBlob(blob, base + "." + ext); msg.textContent = "Saved " + base + "." + ext; } };
     var fail = function (e) { dlBusy = false; $("dlBtn").textContent = "Save as an audio file"; timer.end("Stopped after {t}."); msg.textContent = e.message || "Could not save the audio."; };
     if (S.engine === Recorded) {
@@ -738,7 +777,7 @@
       msg.textContent = "Making sentence " + (k + 1) + " of " + items.length + "…";
       timer.progress(doneChars, "Page " + items[k].page);
       var make = S.engine === Live ? cloneSpeak(items[k].text).then(function (a) { return { samples: a.samples, rate: a.sampleRate }; }) : naturalFloat(items[k].text);
-      make.then(function (a) { floats.push(a.samples); sr = a.rate; doneChars += items[k].text.length; k++; next(); }).catch(fail);
+      make.then(function (a) { timer.feed(a.samples); floats.push(a.samples); sr = a.rate; doneChars += items[k].text.length; k++; next(); }).catch(fail);
     })();
   };
 
@@ -1095,6 +1134,7 @@
     $("makeState").textContent = "Loading the voice model…";
     $("retryVoice").classList.add("hide");
     checkComputer();
+    var mw = Wave("makeWave"); mw.start();
     loadVox(function (st) { $("loadBar").style.width = (st.stage === "prepare" || st.stage === "ready" ? 100 : st.pct) + "%"; $("makeState").textContent = voxStatusText(st); })
       .then(function (tts) {
         $("loadBar").style.width = "100%";
@@ -1123,7 +1163,7 @@
         $("makeState").textContent = e.message || "The cloned voice could not be made.";
         if (e && e.retry) $("retryVoice").classList.remove("hide");
       })
-      .then(function () { ST.making = false; gate(); });
+      .then(function () { mw.stop(); ST.making = false; gate(); });
   };
   $("retryVoice").onclick = function () { resetVox(); $("makeVoice").disabled = false; $("makeVoice").click(); };
   // What this computer has, shown before the big download
@@ -1207,7 +1247,7 @@
     ST.making = true; gate(); $("stStop").classList.remove("hide");
     stAbort = window.AbortController ? new AbortController() : null;
     var total = C.charsInRange(stBook, r.from, r.to), doneChars = 0, stopped = false;
-    var timer = ConvTimer("stTimer", total, estimateSecs("cloned", C.minutesInRange(stBook, r.from, r.to)));
+    var timer = ConvTimer("stTimer", total, estimateSecs("cloned", C.minutesInRange(stBook, r.from, r.to)), "stWave");
     (function next() {
       if (!ST.making || p > r.to) {
         if (p > r.to) timer.end("Finished all " + n + (n === 1 ? " page" : " pages") + " in {t}."); else timer.end("Stopped after {t}. Pages made so far are kept.");
@@ -1219,7 +1259,7 @@
         $("stState").textContent = "Making page " + page + " (" + (done + 1) + " of " + n + ")…";
         timer.progress(doneChars, "Page " + page + " of " + r.to);
         var text = stBook.pages[page - 1].replace(/^#+\s*/gm, "");
-        return cloneSpeak(text, stAbort && stAbort.signal).then(function (a) { return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });
+        return cloneSpeak(text, stAbort && stAbort.signal).then(function (a) { timer.feed(a.samples); return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });
       }).then(function () { doneChars += stBook.pages[page - 1].length; timer.progress(doneChars); done++; $("stBar").style.width = (100 * done / n) + "%"; p++; next(); })
         .catch(function (e) { timer.end((e && e.name === "AbortError" ? "Stopped" : "Stopped by a problem") + " after {t}."); ST.making = false; $("stStop").classList.add("hide"); $("stState").textContent = (e && e.name === "AbortError" ? "Stopped." : (e.message || "Something went wrong.")) + " Pages made so far are kept."; gate(); refreshPack(); });
     })();
@@ -1227,11 +1267,15 @@
   $("stStop").onclick = function () { ST.making = false; if (stAbort) stAbort.abort(); };
   $("stPack").onclick = function () {
     var v = studioVoice(); if (!v || !stBook) return;
-    var dirName = C.slug(v.name);
+    var dirName = C.slug(v.name), btn = this;
+    btn.disabled = true;
+    var timer = ConvTimer("packTimer", 100, null, "packWave");
+    timer.progress(0, "Collecting the pages");
     loadScript(CDN.zip).then(function () {
-      var z = new window.JSZip(), list = { name: v.name, gender: v.gender, kind: "cloned", consent: v.consent, made: new Date().toISOString().slice(0, 10), pages: {} }, chain = Promise.resolve();
-      for (var pg = 1; pg <= stBook.pages.length; pg++) (function (page) {
+      var z = new window.JSZip(), list = { name: v.name, gender: v.gender, kind: "cloned", consent: v.consent, made: new Date().toISOString().slice(0, 10), pages: {} }, chain = Promise.resolve(), n = stBook.pages.length;
+      for (var pg = 1; pg <= n; pg++) (function (page) {
         chain = chain.then(function () { return DB.get(packKey(page)); }).then(function (b) {
+          timer.progress(Math.round(30 * page / n), "Collecting page " + page + " of " + n);
           if (!b) return;
           var fn = "audio/" + stBook.id + "/" + dirName + "/p" + C.pad3(page) + (b.type === "audio/wav" ? ".wav" : ".mp3");
           z.file(fn, b); list.pages[String(page)] = fn;
@@ -1240,10 +1284,15 @@
       return chain.then(function () {
         z.file("voice.json", JSON.stringify({ book: stBook.id, title: stBook.title, audio: list }, null, 1));
         if (ST.consent) z.file("consent/" + dirName + "-consent-" + ST.consent.date + ".wav", ST.consent.wav);
-        return z.generateAsync({ type: "blob" });
-      }).then(function (b) { saveBlob(b, stBook.id + "-" + dirName + "-audiobook.zip"); });
-    }).catch(function () { toast("The pack could not be made on this browser."); });
+        return z.generateAsync({ type: "blob" }, function (m) { timer.progress(30 + Math.round(0.7 * (m.percent || 0)), "Packing: " + Math.round(m.percent || 0) + "%"); });
+      }).then(function (b) {
+        var mb = b.size / 1e6; timer.end("The audiobook pack is ready (" + (mb < 0.1 ? "under 0.1" : Math.round(mb * 10) / 10) + " MB), made in {t}. It is in your downloads.");
+        saveBlob(b, stBook.id + "-" + dirName + "-audiobook.zip");
+      });
+    }).catch(function () { timer.end("The pack could not be made on this browser (stopped after {t})."); })
+      .then(function () { btn.disabled = false; });
   };
+
 
   /* ---------- start ---------- */
   (function init() {
