@@ -1339,42 +1339,80 @@
   }
 
   /* ---- IndicF5 (AI4Bharat, MIT) on its free Hugging Face app, for Telugu and Hindi ---- */
-  var F5 = { space: "ai4bharat/IndicF5", api: "/synthesize_speech", conn: null, rec: null, clip: null };
+  var F5 = { space: "ai4bharat/IndicF5", url: "https://ai4bharat-indicf5.hf.space/", api: "/synthesize_speech", conn: null, rec: null, clip: null, onStatus: null, lastError: "" };
   function hfToken() { var t = LS.getItem("listen.hftoken") || ""; return /^hf_[A-Za-z0-9]{10,}$/.test(t) ? t : ""; }
+  function f5Say(t) { if (F5.onStatus) F5.onStatus(t); }
   function f5Connect() {
     if (F5.conn) return F5.conn;
     var load = window.ListenLoaders && window.ListenLoaders.gradio ? window.ListenLoaders.gradio() : import(new URL("vendor/gradio-client/index.min.js", location.href).href);
     var tok = hfToken();
+    var opts = { record_history: false, status_callback: function (st) {
+      if (st && /sleeping|starting|building/.test(st.status)) f5Say("IndicF5 is waking up on Hugging Face. This can take a minute or two…");
+      if (st && (st.status === "space_error" || st.status === "paused")) f5Say("IndicF5 on Hugging Face says: " + (st.message || st.detail));
+    } };
+    if (tok) opts.token = opts.hf_token = tok;
+    f5Say("Connecting to IndicF5 on Hugging Face…");
     F5.conn = load.then(function (m) {
-      return m.Client.connect(F5.space, tok ? { hf_token: tok } : {}).then(function (c) { return { c: c, m: m }; });
+      return m.Client.connect(F5.space, opts).catch(function (e1) {
+        return m.Client.connect(F5.url, opts).catch(function () { throw Object.assign(new Error("connect: " + ((e1 && e1.message) || e1)), { stage: "connect" }); });
+      }).then(function (c) { return { c: c, m: m }; });
     });
     F5.conn.catch(function () { F5.conn = null; });
     return F5.conn;
   }
+  function f5Raw(e) {
+    var m = e && (e.message || e.title || (e.original_msg) || (typeof e === "string" ? e : ""));
+    if (!m && e && typeof e === "object") try { m = JSON.stringify(e).slice(0, 300); } catch (x) { m = String(e); }
+    return String(m || e || "");
+  }
   function f5Error(e) {
-    var m = String((e && (e.message || e.title)) || e || "");
-    if (/quota|ZeroGPU|GPU task aborted|exceeded/i.test(m)) return "Today's free Hugging Face time is used up. It comes back 24 hours after you first used it today" + (hfToken() ? "." : ", or sooner with a free Hugging Face account (see above).");
-    if (/fetch|network|connect|sleep|building|paused|not found|404|503/i.test(m)) return "The IndicF5 app on Hugging Face is not answering right now. Please try again in a few minutes.";
-    return "IndicF5 could not make the audio: " + (m ? m.slice(0, 160) : "no reason given") + ".";
+    var m = f5Raw(e); F5.lastError = m;
+    if (/quota|ZeroGPU|GPU task aborted|exceeded|IP-based/i.test(m)) return "Today's free Hugging Face time is used up. It comes back 24 hours after you first used it today" + (hfToken() ? "." : ", or sooner with your free Hugging Face account and token (see above).");
+    if (/timed out|timeout/i.test(m)) return "IndicF5 on Hugging Face took too long to answer (it may be busy). Please try again in a few minutes.";
+    if (/^connect|fetch|network|sleep|building|paused|not found|404|503|Failed to/i.test(m)) return "The page could not reach IndicF5 on Hugging Face. Check the internet connection and try again in a few minutes.";
+    return "IndicF5 could not make the audio.";
+  }
+  // one request, with live status (queue place, working), a time limit and the real reason on failure
+  function f5Job(x, text, ref, signal) {
+    return new Promise(function (resolve, reject) {
+      var job = x.c.submit(F5.api, [text, x.m.handle_file(ref.wav), ref.text]), done = false;
+      var limit = setTimeout(function () { if (done) return; done = true; try { job.cancel(); } catch (e) {} reject(new Error("timed out after 4 minutes")); }, 240000);
+      if (signal) signal.addEventListener("abort", function () { if (done) return; done = true; clearTimeout(limit); try { job.cancel(); } catch (e) {} reject(Object.assign(new Error("Stopped"), { name: "AbortError" })); });
+      (function pump() {
+        job.next().then(function (r) {
+          if (done) return;
+          if (r.done) { done = true; clearTimeout(limit); reject(new Error("IndicF5 ended without sending audio")); return; }
+          var msg = r.value || {};
+          if (msg.type === "status") {
+            if (msg.stage === "error") { done = true; clearTimeout(limit); reject(new Error(msg.message || msg.title || msg.original_msg || "error from IndicF5")); return; }
+            if (msg.stage === "pending") f5Say(msg.position ? "Waiting in Hugging Face's queue (place " + (msg.position + 1) + ")…" : "Waiting for a free Hugging Face computer…");
+            if (msg.stage === "generating") f5Say("IndicF5 is making the audio…");
+          }
+          if (msg.type === "data") { done = true; clearTimeout(limit); try { job.cancel(); } catch (e) {} resolve(msg); return; }
+          pump();
+        }).catch(function (e) { if (done) return; done = true; clearTimeout(limit); reject(e); });
+      })();
+    });
+  }
+  function f5Once(text, ref, signal) {
+    return f5Connect().then(function (x) {
+      if (signal && signal.aborted) throw Object.assign(new Error("Stopped"), { name: "AbortError" });
+      return f5Job(x, text, ref, signal);
+    }).then(function (res) {
+      var d = res && res.data && res.data[0];
+      if (typeof d === "string" && !/^https?:|^blob:|^data:/.test(d)) throw new Error("IndicF5 said: " + d);
+      var url = d && (d.url || (typeof d === "string" ? d : null));
+      if (!url) throw new Error("no audio came back");
+      f5Say("Downloading the audio…");
+      var tok = hfToken();
+      return fetch(url, tok ? { headers: { Authorization: "Bearer " + tok } } : {}).then(function (r) { if (!r.ok) throw new Error("audio download " + r.status); return r.arrayBuffer(); });
+    }).then(decodeAny);
   }
   function decodeAny(buf) {
     var AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
     return new Promise(function (res, rej) { ac.decodeAudioData(buf, res, rej); }).then(function (ab) {
       var out = { samples: new Float32Array(ab.getChannelData(0)), sampleRate: ab.sampleRate }; if (ac.close) ac.close(); return out;
     });
-  }
-  // one request: the text in the voice of the reference clip
-  function f5Once(text, ref, signal) {
-    return f5Connect().then(function (x) {
-      if (signal && signal.aborted) throw Object.assign(new Error("Stopped"), { name: "AbortError" });
-      return x.c.predict(F5.api, [text, x.m.handle_file(ref.wav), ref.text]);
-    }).then(function (res) {
-      var d = res && res.data && res.data[0];
-      var url = d && (d.url || (typeof d === "string" ? d : null));
-      if (!url) throw new Error("no audio came back");
-      var tok = hfToken();
-      return fetch(url, tok ? { headers: { Authorization: "Bearer " + tok } } : {}).then(function (r) { if (!r.ok) throw new Error("audio download " + r.status); return r.arrayBuffer(); });
-    }).then(decodeAny);
   }
   function f5Speak(text, ref, signal) {
     var parts = C.chunkText(text, 700), outs = [], rate = 24000, chain = Promise.resolve();
@@ -1385,10 +1423,29 @@
       .catch(function (e) { if (e && e.name === "AbortError") throw e; throw new Error(f5Error(e)); });
   }
   function f5Ref(code) { return DB.get("studio:f5ref:" + code); }
+  function f5Details(where, force) {
+    var d = $("f5Detail"), c = ST.consent;
+    if (!F5.lastError && !force) { d.classList.add("hide"); return; }
+    d.classList.remove("hide");
+    $("f5DetailText").textContent = "Stopped at: " + where +
+      "\nRecording language: " + recLang() + " (texts in " + textLang() + ")" +
+      "\nConsent: " + (c ? "recorded in " + recTL(c) + ", words heard " + (c.score == null ? "not checked" : Math.round(c.score * 100) + "%") + ", own-voice box " + ($("ownVoice").checked ? "ticked" : "not ticked") + ", name " + (c.name === $("spName").value.trim() ? "matches" : "differs") : "none") +
+      "\nSentence for IndicF5: " + (F5.clip ? Math.round(F5.clip.secs) + " s in " + F5.clip.lang : "none") +
+      "\nSame-voice score: " + (F5.sim == null ? "not checked" : F5.sim.toFixed(2) + " (needs " + C.SAME_SPEAKER + ")") +
+      "\nToken saved: " + (hfToken() ? "yes" : "no") +
+      "\nMessage from Hugging Face: " + (F5.lastError || "none");
+  }
+  $("checkF5").onclick = function () {
+    var btn = this; btn.disabled = true; F5.conn = null; F5.lastError = "";
+    F5.onStatus = function (t) { $("f5Conn").textContent = t; };
+    f5Connect().then(function () { $("f5Conn").innerHTML = '<span class="ok">IndicF5 on Hugging Face is reachable from this browser.</span>' + (hfToken() ? " Your token is in use." : " No token is saved, so the smaller free time for visitors applies."); f5Details(""); })
+      .catch(function (e) { $("f5Conn").textContent = f5Error(e); f5Details("connecting"); })
+      .then(function () { btn.disabled = false; F5.onStatus = null; });
+  };
   function showF5() {
     if (!F5) return;
     var code = textLang(), L = C.lang(code), on = C.f5Lang(code);
-    $("f5Lang").textContent = on ? "Recording language: " + L.name + ". Read this passage in a calm, steady voice, then press Stop." :
+    $("f5Lang").textContent = on ? "Recording language: " + L.name + " · voice model: IndicF5 on Hugging Face. Read this one sentence in a calm, steady voice, then press Stop." :
       "Choose Telugu or Hindi as the recording language in step 1 to use this step.";
     $("f5Line").textContent = on ? C.refLine(code) : ""; $("f5Line").lang = code; $("f5Line").classList.toggle("hide", !on);
     $("recF5").disabled = !(on && consentOk()) && !F5.rec;
@@ -1403,7 +1460,7 @@
     var code = textLang(); F5.clip = null; $("f5Audio").classList.add("hide");
     if (!C.f5Lang(code)) { showF5(); return Promise.resolve(); }
     return DB.get("studio:f5clip:" + code).then(function (c) {
-      if (c) { F5.clip = c; $("f5Audio").src = URL.createObjectURL(c.wav); $("f5Audio").classList.remove("hide"); $("f5State").textContent = "Passage recorded, " + Math.round(c.secs) + " seconds."; }
+      if (c) { F5.clip = c; $("f5Audio").src = URL.createObjectURL(c.wav); $("f5Audio").classList.remove("hide"); $("f5State").textContent = "Sentence recorded, " + Math.round(c.secs) + " seconds."; }
       showF5();
     });
   }
@@ -1419,14 +1476,14 @@
       btn.disabled = true;
       F5.rec.stop().then(function (r) {
         F5.rec = null; btn.disabled = false; btn.textContent = "Record again";
-        if (r.secs < 4) { $("f5State").textContent = "That was only " + Math.round(r.secs) + " seconds. Please read the whole passage."; showF5(); return; }
-        if (r.secs > 15) { $("f5State").textContent = "That was " + Math.round(r.secs) + " seconds. Please read just this passage, without pauses at the start or end (15 seconds at most)."; showF5(); return; }
+        if (r.secs < 2) { $("f5State").textContent = "That was only " + Math.round(r.secs) + " seconds. Please read the whole passage."; showF5(); return; }
+        if (r.secs > 15) { $("f5State").textContent = "That was " + Math.round(r.secs) + " seconds. Please read just this one sentence, then press Stop (15 seconds at most)."; showF5(); return; }
         var score = r.canHear ? C.consentMatch(C.refLine(code), r.heard) : null;
-        if (score !== null && score < C.CONSENT_PASS) { $("f5State").textContent = "Only " + Math.round(score * 100) + "% of the words were heard. IndicF5 needs the exact words, so please read the passage again as written."; showF5(); return; }
+        var wordNote = score !== null && score < C.CONSENT_PASS ? " The browser heard only " + Math.round(score * 100) + "% of the words. That is often the browser, not you: listen back, and record again only if a word was missed." : "";
         F5.clip = { wav: r.wav, secs: r.secs, lang: code, text: C.refLine(code), at: Date.now() };
         DB.set("studio:f5clip:" + code, F5.clip);
         $("f5Audio").src = URL.createObjectURL(r.wav); $("f5Audio").classList.remove("hide");
-        $("f5State").textContent = "Passage recorded, " + Math.round(r.secs) + " seconds. " + cleanNote(r.clean);
+        $("f5State").textContent = "Sentence recorded, " + Math.round(r.secs) + " seconds. " + cleanNote(r.clean) + wordNote;
         showF5();
       });
       return;
@@ -1444,33 +1501,38 @@
     Promise.all([wavPcm(ST.consent.wav).then(function (p) { return C.clipPcm(p, 0.3, 12); }), wavPcm(clip.wav).then(function (p) { return C.clipPcm(p, 0, 12); })])
       .then(function (pcs) { return Promise.all([speakerVector(pcs[0]), speakerVector(pcs[1])]); })
       .then(function (vecs) {
-        var sim = C.cosine(vecs[0], vecs[1]);
+        var sim = C.cosine(vecs[0], vecs[1]); F5.sim = sim;
         $("f5Check").innerHTML = sim >= C.SAME_SPEAKER ? '<span class="ok">The passage matches the consent voice (' + sim.toFixed(2) + ").</span>"
           : '<span class="warn">The passage does not sound like the person who read the consent line (' + sim.toFixed(2) + "). Record both in the same room, at the same distance.</span>";
         if (sim < C.SAME_SPEAKER) throw new Error("Not the same voice, so no cloned voice was made.");
-        $("f5Make").textContent = "Sending the passage to IndicF5 on Hugging Face for a short test…";
-        var ref = { wav: clip.wav, text: clip.text };
-        return f5Speak(code === "te" ? "నమస్కారం. ఇది నా క్లోన్ చేసిన గొంతు." : "नमस्ते। यह मेरी क्लोन की गई आवाज़ है।", ref).then(function (a) {
-          var id = "f5-" + code + "-" + C.slug(name) + "-" + Date.now();
-          return DB.set("studio:f5ref:" + code, { id: id, wav: clip.wav, text: clip.text }).then(function () {
-            LS.setItem("listen.clonevoice." + code, JSON.stringify({ id: id, name: name, gender: g, lang: code, consent: ST.consent.date, match: Math.round(sim * 100) / 100, model: "IndicF5" }));
-            $("f5Make").innerHTML = '<span class="ok">Your ' + L.name + ' cloned voice is ready.</span>';
+        var id = "f5-" + code + "-" + C.slug(name) + "-" + Date.now();
+        return DB.set("studio:f5ref:" + code, { id: id, wav: clip.wav, text: clip.text }).then(function () {
+          LS.setItem("listen.clonevoice." + code, JSON.stringify({ id: id, name: name, gender: g, lang: code, consent: ST.consent.date, match: Math.round(sim * 100) / 100, model: "IndicF5" }));
+          $("f5Make").textContent = "Your " + L.name + " voice is saved. Now asking IndicF5 for a short " + L.name + " test…";
+          F5.lastError = ""; F5.onStatus = function (t) { $("f5Make").textContent = t; };
+          return f5Speak(code === "te" ? "నమస్కారం. ఇది నా క్లోన్ చేసిన గొంతు." : "नमस्ते। यह मेरी क्लोन की गई आवाज़ है।", { wav: clip.wav, text: clip.text }).then(function (a) {
+            $("f5Make").innerHTML = '<span class="ok">Your ' + L.name + ' cloned voice is ready. You are hearing a short test.</span>';
             playBlob(new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }), function () {});
+            f5Details("");
+          }, function (e) {
+            $("f5Make").textContent = "Your " + L.name + " voice is saved, but the test did not work: " + e.message + " Press Hear my cloned voice to try again.";
+            f5Details("making the test audio");
           });
         });
       })
-      .catch(function (e) { $("f5Make").textContent = e.message || "The cloned voice could not be made."; })
-      .then(function () { w.stop(); ST.making = false; showF5(); gate(); fillStudioBooks(); });
+      .catch(function (e) { $("f5Make").textContent = e.message || "The cloned voice could not be made."; if (!F5.lastError && !/same voice/i.test(e.message || "")) F5.lastError = f5Raw(e); f5Details("making the voice", true); })
+      .then(function () { F5.onStatus = null; w.stop(); ST.making = false; showF5(); gate(); fillStudioBooks(); });
   };
   $("testF5").onclick = function () {
     var code = textLang(), btn = this; btn.disabled = true; $("f5VoiceState").textContent = "Asking IndicF5 for a short test…";
+    F5.lastError = ""; F5.onStatus = function (t) { $("f5VoiceState").textContent = t; };
     audio.src = SILENT; var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {});
     f5Ref(code).then(function (ref) {
       if (!ref) throw new Error("Make the cloned voice first.");
       return f5Speak(code === "te" ? "నమస్కారం. నా పుస్తకాలకు స్వాగతం. హాయిగా వినండి." : "नमस्ते। मेरी किताबों में आपका स्वागत है। सुनने का आनंद लीजिए।", ref);
-    }).then(function (a) { playBlob(new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }), function () {}); showF5(); })
-      .catch(function (e) { $("f5VoiceState").textContent = e.message; })
-      .then(function () { btn.disabled = false; });
+    }).then(function (a) { playBlob(new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }), function () {}); showF5(); $("f5VoiceState").innerHTML = '<span class="ok">Playing your cloned voice.</span>'; f5Details(""); })
+      .catch(function (e) { $("f5VoiceState").textContent = e.message; f5Details("hearing the cloned voice"); })
+      .then(function () { btn.disabled = false; F5.onStatus = null; });
   };
 
   function stCost() {
@@ -1513,6 +1575,7 @@
         timer.progress(doneChars, "Page " + page + " of " + r.to);
         var text = stBook.pages[page - 1].replace(/^#+\s*/gm, "");
         var useF5 = C.f5Lang(bookLang(stBook));
+        if (useF5) { F5.lastError = ""; F5.onStatus = function (t) { $("stState").textContent = "Page " + page + ": " + t; }; }
         if (useF5 && /communicative\s+english|ksrm/i.test(stBook.title + " " + (stBook.author || ""))) throw new Error("This book is private to KSRM, so the app will not send its pages to Hugging Face.");
         return (useF5 ? f5Ref(bookLang(stBook)).then(function (ref) { if (!ref) throw new Error("Make your " + C.lang(bookLang(stBook)).name + " cloned voice first (step 5b)."); return f5Speak(text, ref, stAbort && stAbort.signal); })
           : cloneSpeak(text, stAbort && stAbort.signal)).then(function (a) { timer.feed(a.samples); return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });

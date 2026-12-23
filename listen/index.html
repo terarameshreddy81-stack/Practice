@@ -250,16 +250,17 @@ details summary{cursor:pointer;font-weight:700}
   <div class="card" id="f5Card">
     <h2><span class="step">5b</span>Your cloned voice in Telugu and Hindi (IndicF5)</h2>
     <p>For Telugu and Hindi books, the app uses <b>IndicF5</b>, a free voice-cloning model made by AI4Bharat at IIT Madras. It runs on Hugging Face's free computers, not on this device.</p>
-    <p class="note warnbox"><b>What is sent:</b> when you make this voice and when you make a book's audio, the short clip you record below, its line of text and each page's text go to the IndicF5 app on Hugging Face. Your consent recording and your other samples stay on this device. Use it only for your own voice: IndicF5's terms allow cloning only with the speaker's permission.</p>
+    <p class="note warnbox"><b>What is sent:</b> when you make this voice and when you make a book's audio, the short sentence you record below, its words and each page's text go to the IndicF5 app on Hugging Face. Your consent recording and your other samples stay on this device. Use it only for your own voice: IndicF5's terms allow cloning only with the speaker's permission.</p>
     <p class="note"><b>Free time:</b> Hugging Face gives about 2 minutes of computer time a day without an account and about 5 minutes with a free account. That is a few pages a day, so a whole book takes several days. When the day's time runs out, the app says so and keeps the pages already made.</p>
     <details><summary>Use your free Hugging Face account (optional)</summary>
       <p class="note">Make a free account at huggingface.co, then create an access token of the "Read" type in its settings and paste it here. It is kept only in this browser.</p>
       <div class="row"><label class="inl">Access token <input type="password" id="hfToken" autocomplete="off" spellcheck="false" placeholder="hf_..."></label><button class="btn ghost" id="hfSave">Save</button><button class="btn ghost" id="hfForget">Remove</button></div>
       <p class="note" id="hfState"></p>
     </details>
+    <div class="row"><button class="btn ghost" id="checkF5">Check the connection to IndicF5</button><span class="note" id="f5Conn"></span></div>
     <p class="note" id="f5Lang"></p>
     <p class="consent" id="f5Line"></p>
-    <div class="row"><button class="btn rec" id="recF5" disabled>Record this passage</button><span class="note" id="f5State"></span></div>
+    <div class="row"><button class="btn rec" id="recF5" disabled>Record this sentence</button><span class="note" id="f5State"></span></div>
     <div class="bar" style="margin-top:8px"><i id="f5Bar"></i></div>
     <p class="note" id="f5Level"></p>
     <audio id="f5Audio" controls class="hide" style="width:100%;margin-top:8px"></audio>
@@ -267,6 +268,7 @@ details summary{cursor:pointer;font-weight:700}
     <canvas class="wave hide" id="f5Wave" aria-hidden="true"></canvas>
     <p class="note" id="f5Check"></p>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="testF5" disabled>Hear my cloned voice</button><span class="note" id="f5VoiceState"></span></div>
+    <details class="hide" id="f5Detail"><summary>Technical details (copy these if you ask for help)</summary><pre id="f5DetailText" style="white-space:pre-wrap;font-size:13px"></pre></details>
   </div>
 
   <div class="card">
@@ -306,7 +308,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223j"></script>
-<script src="listen-app.js?v=20261223j"></script>
+<script src="listen-core.js?v=20261223k"></script>
+<script src="listen-app.js?v=20261223k"></script>
 </body>
 </html>

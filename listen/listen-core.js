@@ -313,8 +313,8 @@
   // IndicF5 (AI4Bharat) clones a voice in Indian languages from a short clip and its exact words.
   var F5_LANGS = ["te", "hi"];
   function f5Lang(code) { return F5_LANGS.indexOf(code) >= 0; }
-  // the short passage the author reads for IndicF5: the first two sentences of the sample (about 10 seconds)
-  function refLine(code) { return splitSentences(sampleText(code)).slice(0, 2).join(" "); }
+  // the short passage the author reads for IndicF5: the first sentence of the sample (about 6 to 10 seconds)
+  function refLine(code) { return splitSentences(sampleText(code))[0]; }
   // whole sentences, about max characters at a time, so each request stays short
   function chunkText(text, max) {
     max = max || 700;
