@@ -13,13 +13,45 @@
     lame: "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js",
     zip: "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
     voxshot: "https://cdn.jsdelivr.net/npm/voxshot@0.3.0/dist/index.js",
-    transformers: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js"
+    transformers: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js",
+    rnnoise: "https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js",
+    ort: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js",
+    ortDir: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/",
+    piperPhon: "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js",
+    piperWasm: "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize"
   };
   GLOBAL_OF[CDN.lame] = "lamejs"; GLOBAL_OF[CDN.zip] = "JSZip"; GLOBAL_OF[CDN.mammoth] = "mammoth";
   // tests can swap these
   var Loaders = window.ListenLoaders || {
     voxshot: function () { return import(CDN.voxshot); },
-    transformers: function () { return import(CDN.transformers); }
+    transformers: function () { return import(CDN.transformers); },
+    rnnoise: function () { return import(CDN.rnnoise).then(function (m) { return m.Rnnoise.load(); }); },
+    // Piper (free voices for Indian languages): speech sounds from espeak-ng, then the voice model
+    piper: function () {
+      return Promise.all([import(CDN.piperPhon), loadScript(CDN.ort)]).then(function (x) {
+        var mk = x[0].createPiperPhonemize, ort = window.ort;
+        ort.env.wasm.wasmPaths = CDN.ortDir; ort.env.wasm.numThreads = 1;
+        return {
+          phonemize: function (espeak, text) {
+            return new Promise(function (res, rej) {
+              mk({ print: function (l) { try { res(JSON.parse(l).phoneme_ids); } catch (e) { rej(e); } }, printErr: function (e) { rej(new Error(e)); },
+                locateFile: function (f) { return /\.wasm$/.test(f) ? CDN.piperWasm + ".wasm" : /\.data$/.test(f) ? CDN.piperWasm + ".data" : f; } })
+                .then(function (m) { m.callMain(["-l", espeak, "--input", JSON.stringify([{ text: text }]), "--espeak_data", "/espeak-ng-data"]); }, rej);
+            });
+          },
+          session: function (buf) { return ort.InferenceSession.create(buf); },
+          run: function (sess, ids, cfg) {
+            var feeds = {
+              input: new ort.Tensor("int64", BigInt64Array.from(ids.map(function (n) { return BigInt(n); })), [1, ids.length]),
+              input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),
+              scales: new ort.Tensor("float32", Float32Array.from([cfg.inference.noise_scale, cfg.inference.length_scale, cfg.inference.noise_w]), [3])
+            };
+            if (cfg.num_speakers > 1) feeds.sid = new ort.Tensor("int64", BigInt64Array.from([0n]), [1]);
+            return sess.run(feeds).then(function (o) { return o.output.data; });
+          }
+        };
+      });
+    }
   };
   var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 
@@ -82,7 +114,7 @@
   /* ---------- state ---------- */
   var S = {
     catalog: [], book: null, range: "all", voice: "male", quality: "device", accent: "indian",
-    rate: 1, queue: [], idx: 0, playing: false, engine: null, cloned: null, sleepAt: 0, token: 0
+    rate: 1, lang: "en", queue: [], idx: 0, playing: false, engine: null, cloned: null, sleepAt: 0, token: 0
   };
   var audio = $("player");
 
@@ -136,6 +168,8 @@
         book.chapters.forEach(function (c) { cs.appendChild(new Option(c.title + " (page " + c.page + ")", c.page)); });
       } else $("chapBox").classList.add("hide");
       setRange("all");
+      S.lang = LS.getItem("listen.lang." + book.id) || C.detectLang(book.pages.slice(0, 5).join(" "));
+      $("langSel").value = S.lang; langNote(); markVoice();
       renderCloned();
       rebuild(true);
       $("setup").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -228,21 +262,55 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-q]"), function (b) { b.setAttribute("aria-pressed", b.dataset.q === S.quality); });
     $("stockBox").classList.toggle("hide", S.voice === "cloned");
     $("clonedBox").classList.toggle("hide", S.voice !== "cloned");
-    var n = "";
+    var n = "", L = C.lang(S.lang), pv = C.piperVoice(S.lang, S.voice === "female" ? "female" : "male");
+    $("accentRow").classList.toggle("hide", S.lang !== "en");
+    var natBtn = document.querySelector('[data-q="natural"]');
+    natBtn.disabled = S.lang !== "en" && !pv;
+    natBtn.textContent = S.lang === "en" ? "Natural (free, about 90 MB once)" : pv ? "Natural (free, about 64 MB once)" : "Natural (not yet for " + L.name + ")";
+    if (natBtn.disabled && S.quality === "natural") { S.quality = "device"; natBtn.setAttribute("aria-pressed", "false"); document.querySelector('[data-q="device"]').setAttribute("aria-pressed", "true"); }
     if (S.voice !== "cloned") {
       if (S.quality === "device") {
-        var pick = C.pickDeviceVoice(speechVoices(), S.voice, S.accent);
-        if (!pick) n = "This device has no reading voice. Choose Natural instead.";
+        var pick = C.pickDeviceVoice(speechVoices(), S.voice, S.accent, S.lang);
+        if (!pick) n = "This device has no " + L.name + " reading voice." + (pv ? " Choose Natural instead," : "") + " On Android you can add one in Settings, Text-to-speech.";
         else n = "Voice: " + pick.voice.name + (pick.sure ? "" : " (this device did not say whether it is male or female)") + ". Quick voices cannot be saved as a file.";
-      } else {
+      } else if (S.lang === "en") {
         n = "Voice: " + (S.voice === "male" ? "George (British male)" : "Emma (British female)");
         if (S.accent === "american") n = "Voice: " + (S.voice === "male" ? "Michael (American male)" : "Heart (American female)");
         if (S.accent === "indian") n += ". The natural voices have no Indian accent yet, so a British one is used";
         n += ". The first time, about 90 MB is downloaded; after that it works faster.";
+      } else if (pv) {
+        var nm = pv.name.charAt(0).toUpperCase() + pv.name.slice(1);
+        n = "Voice: " + (pv.name === "google" ? "the " + L.name + " voice from Google's open recordings" : nm) + " (" + L.name + (pv.exact ? ", " + S.voice : "; this language has one natural voice, so male and female sound the same") + "). About 64 MB is downloaded the first time.";
       }
-    }
+    } else if (S.lang !== "en") n = "";
     $("voiceNote").textContent = n;
     LS.setItem("listen.voice", JSON.stringify({ voice: S.voice, quality: S.quality, accent: S.accent }));
+    renderLangTable();
+  }
+  function fillLangs() {
+    var sel = $("langSel"); sel.innerHTML = "";
+    C.LANGS.forEach(function (L) { sel.appendChild(new Option(L.native === L.name ? L.name : L.native + " (" + L.name + ")", L.code)); });
+    sel.value = S.lang;
+  }
+  $("langSel").onchange = function () { S.lang = this.value; if (S.book) LS.setItem("listen.lang." + S.book.id, S.lang); langNote(); markVoice(); rebuild(); };
+  function langNote() {
+    if (!S.book) { $("langNote").textContent = ""; return; }
+    var d = C.detectLang(S.book.pages.slice(0, 5).join(" ")), L = C.lang(d);
+    $("langNote").textContent = d === S.lang ? "This book is written in " + L.name + " (" + L.script + " script)." : "This book looks like " + L.name + " (" + L.script + " script), so the voice may not read it well.";
+  }
+  function renderLangTable() {
+    var t = $("langTable"); if (!t) return;
+    var vs = speechVoices();
+    var h = "<tr><th>Language</th><th>Script</th><th>Quick (this device)</th><th>Natural (free)</th><th>Cloned</th></tr>";
+    t.innerHTML = h;
+    C.LANGS.forEach(function (L) {
+      var tr = document.createElement("tr"), nd = C.deviceVoicesFor(vs, L.code).length, pm = C.piperVoice(L.code, "male"), pf = C.piperVoice(L.code, "female");
+      var nat = L.code === "en" ? "Male and female" : !pm ? "Not yet" : (pm.exact && pf.exact ? "Male and female" : "One voice");
+      [L.native + (L.native === L.name ? "" : " (" + L.name + ")"), L.script, nd ? "Yes, " + nd + (nd === 1 ? " voice" : " voices") : (vs.length ? "Not on this device" : "Checking…"), nat, L.cloned ? "Yes" : "Not yet"].forEach(function (x, i) {
+        var td = document.createElement("td"); td.textContent = x; if (i === 0) td.className = "big"; tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
   }
   function speechVoices() { return window.speechSynthesis ? speechSynthesis.getVoices() : []; }
   if (window.speechSynthesis && "onvoiceschanged" in speechSynthesis) speechSynthesis.onvoiceschanged = function () { markVoice(); };
@@ -267,6 +335,7 @@
       var r = currentRange(), have = C.recordedPages(S.cloned.rec, r.from, r.to).length;
       note = have + " of " + (r.to - r.from + 1) + " chosen pages are recorded in this voice." + (have < r.to - r.from + 1 ? " Pages without a recording are skipped." : "");
     }
+    if (S.lang !== "en") note = "The cloned voice reads English only for now. For " + C.lang(S.lang).name + ", choose Male voice or Female voice.";
     $("clonedNote").textContent = note;
   }
 
@@ -278,8 +347,8 @@
       var ss = window.speechSynthesis;
       if (!ss) { done(false); return; }
       var u = new SpeechSynthesisUtterance(item.text);
-      var pick = C.pickDeviceVoice(speechVoices(), S.voice, S.accent);
-      if (pick) { u.voice = pick.voice; u.lang = pick.voice.lang; } else u.lang = "en-IN";
+      var pick = C.pickDeviceVoice(speechVoices(), S.voice, S.accent, S.lang);
+      if (pick) { u.voice = pick.voice; u.lang = pick.voice.lang; } else u.lang = S.lang === "en" ? "en-IN" : S.lang + "-IN";
       u.rate = S.rate;
       var fin = false, end = function (ok) { if (fin) return; fin = true; clearInterval(keep); done(ok); };
       u.onend = function () { end(true); };
@@ -355,8 +424,47 @@
     return loadKokoro().then(function (tts) { return tts.generate(text, { voice: C.naturalVoice(S.voice, S.accent) }); })
       .then(function (a) { return { samples: a.audio, rate: a.sampling_rate }; });
   }
+  /* ---- Piper voices for Indian languages ---- */
+  var piperLib = null, piperSessions = {};
+  function fetchCached(url, onPct) {
+    var cache = window.caches ? caches.open("listen-voices") : Promise.resolve(null);
+    return cache.then(function (c) {
+      return (c ? c.match(url) : Promise.resolve(null)).then(function (hit) {
+        if (hit) return hit.arrayBuffer();
+        return fetch(url).then(function (r) {
+          if (!r.ok) throw new Error("Could not download the voice (" + r.status + ").");
+          var total = +(r.headers.get("Content-Length") || 0);
+          if (!r.body || !r.body.getReader || !onPct) return r.arrayBuffer();
+          var rd = r.body.getReader(), parts = [], got = 0;
+          return (function pump() {
+            return rd.read().then(function (x) {
+              if (x.done) { var b = new Uint8Array(got), o = 0; parts.forEach(function (p) { b.set(p, o); o += p.length; }); return b.buffer; }
+              parts.push(x.value); got += x.value.length; if (total) onPct(Math.round(100 * got / total)); return pump();
+            });
+          })();
+        }).then(function (buf) { if (c) c.put(url, new Response(buf.slice(0))).catch(function () {}); return buf; });
+      });
+    });
+  }
+  function piperFloat(text) {
+    var L = C.lang(S.lang), v = C.piperVoice(S.lang, S.voice);
+    if (!v) return Promise.reject(new Error("There is no free natural voice for " + L.name + " yet. Choose Quick."));
+    var url = C.PIPER_BASE + v.path + ".onnx";
+    return (piperLib ? Promise.resolve(piperLib) : Loaders.piper().then(function (p) { piperLib = p; return p; })).then(function (P) {
+      var got = piperSessions[v.path] || (piperSessions[v.path] = Promise.all([
+        fetchCached(url + ".json").then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }),
+        fetchCached(url, function (p) { setWhere("Downloading the " + L.name + " voice: " + p + "%"); }).then(function (b) { return P.session(b); })
+      ]).catch(function (e) { delete piperSessions[v.path]; throw e; }));
+      return got.then(function (x) {
+        var cfg = x[0], sess = x[1];
+        return P.phonemize((cfg.espeak && cfg.espeak.voice) || L.espeak, text).then(function (ids) { return P.run(sess, ids, cfg); })
+          .then(function (data) { return { samples: data, rate: cfg.audio.sample_rate }; });
+      });
+    });
+  }
+  function naturalFloat(text) { return S.lang === "en" ? kokoroFloat(text) : piperFloat(text); }
   var Natural = Generator(function (item) {
-    return kokoroFloat(item.text).then(function (a) { return new Blob([C.encodeWav(a.samples, a.rate)], { type: "audio/wav" }); });
+    return naturalFloat(item.text).then(function (a) { return new Blob([C.encodeWav(a.samples, a.rate)], { type: "audio/wav" }); });
   });
   Natural.name = "natural";
 
@@ -375,7 +483,7 @@
 
   function chooseEngine() {
     if (S.voice === "cloned") {
-      if (!S.cloned) return null;
+      if (!S.cloned || S.lang !== "en") return null;
       return S.cloned.kind === "recorded" ? Recorded : Live;
     }
     return S.quality === "natural" ? Natural : Device;
@@ -591,7 +699,7 @@
         return mp3FromFloat(C.concatFloat(floats, Math.round(sr * 0.25)), sr).then(function (b) { done(b, b.type === "audio/mpeg" ? "mp3" : "wav"); });
       }
       msg.textContent = "Making sentence " + (k + 1) + " of " + items.length + "…";
-      var make = S.engine === Live ? cloneSpeak(items[k].text).then(function (a) { return { samples: a.samples, rate: a.sampleRate }; }) : kokoroFloat(items[k].text);
+      var make = S.engine === Live ? cloneSpeak(items[k].text).then(function (a) { return { samples: a.samples, rate: a.sampleRate }; }) : naturalFloat(items[k].text);
       make.then(function (a) { floats.push(a.samples); sr = a.rate; k++; next(); }).catch(fail);
     })();
   };
@@ -650,11 +758,44 @@
     return useCloned().then(function (t) { return t.speak(text, signal ? { signal: signal } : {}); });
   }
 
-  // Record from the microphone; stop() gives {wav, secs, heard, canHear}
-  function startRecording(onHeard) {
+  /* ---- studio recording: room check, level meter and AI noise removal ---- */
+  var rnn = null, rnnLoading = null;
+  function loadRnnoise() {
+    if (rnn) return Promise.resolve(rnn);
+    if (!rnnLoading) rnnLoading = Promise.resolve().then(Loaders.rnnoise).then(function (r) { rnn = r; return r; }).catch(function (e) { rnnLoading = null; throw e; });
+    return rnnLoading;
+  }
+  function cleanOn() { return $("cleanOn").checked; }
+  $("cleanOn").onchange = function () { LS.setItem("listen.clean", this.checked ? "1" : "0"); };
+  function micStream() {
     if (!navigator.mediaDevices || !window.MediaRecorder) return Promise.reject(new Error("This browser cannot record. Try Chrome or Safari."));
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
-      var mr = new MediaRecorder(stream), chunks = [], rec = null, heard = "";
+    // the browser's own noise and echo filters, then our AI clean-up afterwards
+    return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+  }
+  // Live level meter on a bar element; returns stop()
+  function meter(stream, barId, noteId) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !$(barId)) return function () {};
+    try {
+      var ac = new AC(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      var buf = new Float32Array(an.fftSize), raf = 0, loudFor = 0, peakHold = 0;
+      (function tick() {
+        an.getFloatTimeDomainData(buf);
+        var s = 0, pk = 0; for (var i = 0; i < buf.length; i++) { s += buf[i] * buf[i]; pk = Math.max(pk, Math.abs(buf[i])); }
+        var db = 10 * Math.log10(s / buf.length + 1e-12);
+        $(barId).style.width = Math.max(0, Math.min(100, (db + 60) * 100 / 54)) + "%";
+        peakHold = Math.max(pk, peakHold * 0.97);
+        if (noteId && $(noteId)) $(noteId).textContent = peakHold > 0.97 ? "Too loud: move a little further from the microphone." : (db > -42 ? "Good level." : "Speak up a little, or move closer to the microphone.");
+        raf = (window.requestAnimationFrame || setTimeout)(tick, 50);
+      })();
+      return function () { (window.cancelAnimationFrame || clearTimeout)(raf); $(barId).style.width = "0"; try { ac.close(); } catch (e) {} };
+    } catch (e) { return function () {}; }
+  }
+  // Record from the microphone; stop() gives {wav, raw, secs, clean, heard, canHear}
+  function startRecording(onHeard, barId, noteId) {
+    loadRnnoise().catch(function () {});
+    return micStream().then(function (stream) {
+      var mr = new MediaRecorder(stream), chunks = [], rec = null, heard = "", stopMeter = meter(stream, barId, noteId);
       mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       mr.start();
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -669,10 +810,10 @@
         stop: function () {
           return new Promise(function (res) {
             mr.onstop = function () {
-              stream.getTracks().forEach(function (t) { t.stop(); });
+              stopMeter(); stream.getTracks().forEach(function (t) { t.stop(); });
               var blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-              toWav(blob).then(function (w) { res({ wav: w.blob, secs: w.secs, heard: heard, canHear: !!rec }); })
-                .catch(function () { res({ wav: blob, secs: 0, heard: heard, canHear: !!rec }); });
+              toWav(blob).then(function (w) { res(Object.assign(w, { heard: heard, canHear: !!rec })); })
+                .catch(function () { res({ wav: blob, raw: blob, secs: 0, clean: null, heard: heard, canHear: !!rec }); });
             };
             if (rec) try { rec.stop(); } catch (e) {}
             mr.stop();
@@ -681,23 +822,72 @@
       };
     });
   }
-  // Any recording -> one channel, 24 kHz WAV (the voice model's own rate)
+  function renderMono(ab, rate) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var off = new OAC(1, Math.max(1, Math.ceil(ab.duration * rate)), rate);
+    var src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
+    return off.startRendering().then(function (out) { return out.getChannelData(0); });
+  }
+  function resample(samples, from, to) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var off = new OAC(1, Math.max(1, Math.ceil(samples.length * to / from)), to);
+    var b = off.createBuffer(1, samples.length, from); b.getChannelData(0).set(samples);
+    var src = off.createBufferSource(); src.buffer = b; src.connect(off.destination); src.start();
+    return off.startRendering().then(function (out) { return out.getChannelData(0); });
+  }
+  // Any recording -> studio clean-up at 48 kHz -> one channel, 24 kHz WAV (the voice model's own rate)
   function toWav(blob) {
     var AC = window.AudioContext || window.webkitAudioContext;
     return blob.arrayBuffer().then(function (buf) {
       var ac = new AC();
       return new Promise(function (res, rej) { ac.decodeAudioData(buf, res, rej); }).then(function (ab) {
         if (ac.close) ac.close();
-        var secs = ab.duration, target = 24000;
-        var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-        var off = new OAC(1, Math.max(1, Math.ceil(secs * target)), target);
-        var src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
-        return off.startRendering().then(function (out) {
-          return { blob: new Blob([C.encodeWav(out.getChannelData(0), target)], { type: "audio/wav" }), secs: secs };
+        var secs = ab.duration;
+        return renderMono(ab, 48000).then(function (s48) {
+          var rawP = resample(s48, 48000, 24000);
+          var cleanP = !cleanOn() ? Promise.resolve(null) : loadRnnoise().then(function (r) {
+            var st = r.createDenoiseState();
+            try { return C.studioClean(st, s48, 48000); } finally { st.destroy(); }
+          }).catch(function () { return { failed: true }; });
+          return Promise.all([rawP, cleanP]).then(function (x) {
+            var raw = new Blob([C.encodeWav(x[0], 24000)], { type: "audio/wav" }), c = x[1];
+            if (!c || c.failed) return { wav: raw, raw: raw, secs: secs, clean: c };
+            return resample(c.samples, 48000, 24000).then(function (s24) {
+              return { wav: new Blob([C.encodeWav(s24, 24000)], { type: "audio/wav" }), raw: raw, secs: s24.length / 24000,
+                clean: { removedDb: Math.round(c.removedDb), before: Math.round(c.noiseBefore), after: Math.round(c.noiseAfter) } };
+            });
+          });
         });
       });
     });
   }
+  function cleanNote(c) {
+    if (!c) return "Recorded as it is (studio clean-up is off).";
+    if (c.failed) return "The noise remover could not load, so this recording is kept as it is.";
+    return "Studio clean-up: background noise " + (c.removedDb >= 3 ? "made " + c.removedDb + " dB quieter" : "was already very low") + ", silence at the ends trimmed, volume levelled.";
+  }
+  // Listen to the room for 3 seconds
+  $("roomCheck").onclick = function () {
+    var btn = this; btn.disabled = true; $("roomState").textContent = "Stay silent for 3 seconds…";
+    micStream().then(function (stream) {
+      var stopM = meter(stream, "roomBar"), mr = new MediaRecorder(stream), chunks = [];
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.onstop = function () {
+        stopM(); stream.getTracks().forEach(function (t) { t.stop(); });
+        var AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+        new Blob(chunks).arrayBuffer().then(function (buf) { return new Promise(function (r, j) { ac.decodeAudioData(buf, r, j); }); })
+          .then(function (ab) { return renderMono(ab, 48000); })
+          .then(function (s) {
+            var db = C.speechDb(s, 48000), v = C.roomVerdict(db);
+            $("roomState").innerHTML = '<span class="' + (v.level === "quiet" ? "ok" : v.level === "noisy" ? "warn" : "") + '"></span>';
+            $("roomState").firstChild.textContent = "Room sound " + Math.round(db) + " dB. " + v.text;
+          })
+          .catch(function () { $("roomState").textContent = "The room check could not run on this browser."; })
+          .then(function () { btn.disabled = false; try { ac.close(); } catch (e) {} });
+      };
+      mr.start(); setTimeout(function () { mr.stop(); }, 3000);
+    }).catch(function (e) { btn.disabled = false; $("roomState").textContent = e.message || "The microphone could not be used."; });
+  };
   function wavPcm(blob) { return blob.arrayBuffer().then(function (b) { return C.decodeWav16(b); }); }
 
   var recCtl = null;
@@ -710,20 +900,20 @@
         recCtl = null; btn.disabled = false; btn.textContent = "Record again";
         var score = r.canHear ? C.consentMatch(consentLine(), r.heard) : null;
         $("ownVoice").checked = false;
-        ST.consent = { wav: r.wav, secs: r.secs, date: new Date().toISOString().slice(0, 10), name: $("spName").value.trim(), text: consentLine(), score: score };
+        ST.consent = { wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, date: new Date().toISOString().slice(0, 10), name: $("spName").value.trim(), text: consentLine(), score: score };
         DB.set("studio:consent", ST.consent);
         showConsent(); gate();
       });
       return;
     }
-    startRecording(function (t) { $("consentState").textContent = "Heard: " + t.slice(-80); }).then(function (ctl) {
+    startRecording(function (t) { $("consentState").textContent = "Heard: " + t.slice(-80); }, "consentBar", "consentLevel").then(function (ctl) {
       recCtl = ctl; btn.textContent = "Stop"; $("consentState").textContent = "Recording… read the line, then press Stop.";
     }).catch(function (e) { toast(e.message || "The microphone could not be used. Allow the microphone and try again."); });
   };
   function showConsent() {
     var c = ST.consent; if (!c) return;
     var a = $("consentAudio"); a.src = URL.createObjectURL(c.wav); a.classList.remove("hide");
-    $("consentState").textContent = "Consent recorded on " + c.date + (c.secs ? ", " + Math.round(c.secs) + " seconds" : "") + ".";
+    $("consentState").textContent = "Consent recorded on " + c.date + (c.secs ? ", " + Math.round(c.secs) + " seconds" : "") + ". " + cleanNote(c.clean);
     if (c.score === null || c.score === undefined) $("consentCheck").innerHTML = '<span class="note">This browser cannot check the spoken words. Listen back to make sure the whole line was read.</span>';
     else if (c.score >= C.CONSENT_PASS) $("consentCheck").innerHTML = '<span class="ok">The consent line was heard (' + Math.round(c.score * 100) + "% of the words).</span>";
     else $("consentCheck").innerHTML = '<span class="warn">Only ' + Math.round(c.score * 100) + "% of the consent words were heard. Please record it again, clearly and in full.</span>";
@@ -734,8 +924,8 @@
   }
   $("ownVoice").onchange = function () { if (ST.consent) { ST.consent.ticked = this.checked; DB.set("studio:consent", ST.consent); } gate(); };
 
-  function addSample(wav, secs, from) {
-    ST.samples.push({ wav: wav, secs: secs, at: Date.now(), from: from });
+  function addSample(r, from) {
+    ST.samples.push({ wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, at: Date.now(), from: from });
     DB.set("studio:samples", ST.samples); showSamples(); gate();
   }
   var sampleCtl = null;
@@ -743,17 +933,18 @@
     var btn = this;
     if (sampleCtl) {
       btn.disabled = true;
-      sampleCtl.stop().then(function (r) { sampleCtl = null; btn.disabled = false; btn.textContent = "Record another part"; addSample(r.wav, r.secs, "recorded"); });
+      sampleCtl.stop().then(function (r) { sampleCtl = null; btn.disabled = false; btn.textContent = "Record another part"; addSample(r, "recorded"); });
       return;
     }
     if (ST.samples.length >= 3) { toast("Three parts are enough. Delete one to record again."); return; }
-    startRecording(null).then(function (ctl) { sampleCtl = ctl; btn.textContent = "Stop"; $("sampleState").textContent = "Recording… read the passage, then press Stop."; })
+    startRecording(null, "sampleBar", "sampleLevel").then(function (ctl) { sampleCtl = ctl; btn.textContent = "Stop"; $("sampleState").textContent = "Recording… read the passage, then press Stop."; })
       .catch(function (e) { toast(e.message || "The microphone could not be used."); });
   };
   $("sampleFile").onchange = function () {
     var f = this.files && this.files[0]; this.value = ""; if (!f) return;
     if (ST.samples.length >= 3) { toast("Three parts are enough. Delete one first."); return; }
-    toWav(f).then(function (w) { addSample(w.blob, w.secs, "file"); })
+    $("sampleState").textContent = "Cleaning the recording…";
+    toWav(f).then(function (w) { addSample(w, "file"); })
       .catch(function () { toast("That audio file could not be read. Try an MP3, M4A or WAV file."); });
   };
   function totalSecs() { return ST.samples.reduce(function (a, s) { return a + (s.secs || 0); }, 0); }
@@ -765,7 +956,14 @@
       del.className = "btn ghost"; del.textContent = "Delete"; del.style.marginLeft = "8px";
       del.onclick = function () { ST.samples.splice(i, 1); DB.set("studio:samples", ST.samples); showSamples(); gate(); };
       li.appendChild(document.createTextNode("Part " + (i + 1) + (s.from === "file" ? " (added file" : " (recorded") + (s.secs ? ", " + Math.round(s.secs) + " s) " : ") ")));
-      li.appendChild(au); li.appendChild(del); ul.appendChild(li);
+      li.appendChild(au); li.appendChild(del);
+      var cn = document.createElement("div"); cn.className = "note"; cn.textContent = cleanNote(s.clean); li.appendChild(cn);
+      if (s.raw && s.raw !== s.wav && s.clean && !s.clean.failed) {
+        var dt = document.createElement("details"), sm = document.createElement("summary"), ra = document.createElement("audio");
+        sm.textContent = "Hear the original, before clean-up"; ra.controls = true; ra.src = URL.createObjectURL(s.raw); ra.style.maxWidth = "100%";
+        dt.appendChild(sm); dt.appendChild(ra); li.appendChild(dt);
+      }
+      ul.appendChild(li);
     });
     var t = totalSecs();
     $("sampleState").textContent = ST.samples.length ? "Recorded " + Math.round(t) + " seconds in all." + (t < MIN_SAMPLE_SECS ? " Please record at least " + MIN_SAMPLE_SECS + " seconds." : " That is enough.") : (consentOk() ? "Ready to record." : "Record your consent first.");
@@ -773,7 +971,11 @@
   $("saveRecs").onclick = function () {
     var name = C.slug($("spName").value || "voice"), files = [];
     if (ST.consent) files.push({ n: name + "-consent-" + ST.consent.date + ".wav", b: ST.consent.wav });
-    ST.samples.forEach(function (s, i) { files.push({ n: name + "-sample-" + (i + 1) + ".wav", b: s.wav }); });
+    if (ST.consent && ST.consent.raw && ST.consent.raw !== ST.consent.wav) files.push({ n: name + "-consent-original.wav", b: ST.consent.raw });
+    ST.samples.forEach(function (s, i) {
+      files.push({ n: name + "-sample-" + (i + 1) + ".wav", b: s.wav });
+      if (s.raw && s.raw !== s.wav) files.push({ n: name + "-sample-" + (i + 1) + "-original.wav", b: s.raw });
+    });
     loadScript(CDN.zip).then(function () {
       var z = new window.JSZip();
       files.forEach(function (f) { z.file(f.n, f.b); });
@@ -838,8 +1040,8 @@
     $("saveRecs").disabled = !ST.consent;
     $("makeVoice").disabled = !(ok && totalSecs() >= MIN_SAMPLE_SECS) || ST.making;
     if (!ST.making) {
-      if (!ok) $("makeState").textContent = "Record your consent first (step 2).";
-      else if (totalSecs() < MIN_SAMPLE_SECS) $("makeState").textContent = "Record at least " + MIN_SAMPLE_SECS + " seconds of sample (step 3).";
+      if (!ok) $("makeState").textContent = "Record your consent first (step 3).";
+      else if (totalSecs() < MIN_SAMPLE_SECS) $("makeState").textContent = "Record at least " + MIN_SAMPLE_SECS + " seconds of sample (step 4).";
       else if (/^Record /.test($("makeState").textContent)) $("makeState").textContent = "";
     }
     var v = studioVoice();
@@ -920,9 +1122,10 @@
   /* ---------- start ---------- */
   (function init() {
     try { var v = JSON.parse(LS.getItem("listen.voice") || "null"); if (v) { S.voice = v.voice || "male"; S.quality = v.quality || "device"; S.accent = v.accent || "indian"; } } catch (e) {}
-    $("accentSel").value = S.accent;
+    $("accentSel").value = S.accent; fillLangs();
     var r = parseFloat(LS.getItem("listen.rate")); if (r) { S.rate = r; $("rate").value = r; $("rateVal").textContent = r.toFixed(2) + "×"; }
     $("spName").value = LS.getItem("listen.spname") || ""; $("spGender").value = LS.getItem("listen.spgender") || "male";
+    $("cleanOn").checked = LS.getItem("listen.clean") !== "0";
     refreshConsent(); markVoice();
     Promise.all([DB.get("studio:consent"), DB.get("studio:samples")]).then(function (x) {
       if (x[0]) { ST.consent = x[0]; showConsent(); $("ownVoice").checked = !!x[0].ticked; }

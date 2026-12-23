@@ -27,7 +27,7 @@
       p = p.replace(/\n/g, " ").trim();
       if (!p) return;
       var buf = "";
-      var re = /[^.!?\u2026]+(?:[.!?\u2026]+["'\u201d\u2019)\]]*|$)/g, m;
+      var re = /[^.!?\u2026\u0964\u0965\u06d4]+(?:[.!?\u2026\u0964\u0965\u06d4]+["'\u201d\u2019)\]]*|$)/g, m;
       while ((m = re.exec(p))) {
         var piece = m[0];
         if (!piece.trim()) { if (m.index === re.lastIndex) re.lastIndex++; continue; }
@@ -180,10 +180,11 @@
     return "unknown";
   }
   var ACCENT_LANG = { indian: "en-IN", british: "en-GB", american: "en-US" };
-  function pickDeviceVoice(voices, gender, accent) {
-    var want = ACCENT_LANG[accent] || "en-IN";
-    var en = (voices || []).filter(function (v) { return /^en[-_]/i.test(v.lang || "") || /^en$/i.test(v.lang || ""); });
-    if (!en.length) en = voices || [];
+  function pickDeviceVoice(voices, gender, accent, code) {
+    code = code || "en";
+    var want = code === "en" ? (ACCENT_LANG[accent] || "en-IN") : code + "-IN";
+    var en = deviceVoicesFor(voices, code);
+    if (!en.length) { if (code !== "en") return null; en = voices || []; }
     function score(v) {
       var s = 0, lang = (v.lang || "").replace("_", "-");
       if (lang.toLowerCase() === want.toLowerCase()) s += 10;
@@ -198,6 +199,51 @@
     en.forEach(function (v) { var s = score(v); if (s > bs) { bs = s; best = v; } });
     if (!best) return null;
     return { voice: best, sure: voiceGender(best) === gender };
+  }
+
+  // Languages the app can read, with their scripts. Natural voices: Kokoro for English,
+  // Piper voices (rhasspy/piper-voices, MIT) for Indian languages; both free and run in the browser.
+  var PIPER_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+  var LANGS = [
+    { code: "en", name: "English", native: "English", script: "Latin", re: /[A-Za-z]/g, speech: "en", natural: "kokoro", cloned: true },
+    { code: "te", name: "Telugu", native: "తెలుగు", script: "Telugu", re: /[\u0C00-\u0C7F]/g, speech: "te", espeak: "te",
+      piper: { male: "te/te_IN/venkatesh/medium/te_IN-venkatesh-medium", female: "te/te_IN/padmavathi/medium/te_IN-padmavathi-medium" } },
+    { code: "hi", name: "Hindi", native: "हिन्दी", script: "Devanagari", re: /[\u0900-\u097F]/g, speech: "hi", espeak: "hi",
+      piper: { male: "hi/hi_IN/pratham/medium/hi_IN-pratham-medium", female: "hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium" } },
+    { code: "ml", name: "Malayalam", native: "മലയാളം", script: "Malayalam", re: /[\u0D00-\u0D7F]/g, speech: "ml", espeak: "ml",
+      piper: { male: "ml/ml_IN/arjun/medium/ml_IN-arjun-medium", female: "ml/ml_IN/meera/medium/ml_IN-meera-medium" } },
+    { code: "kn", name: "Kannada", native: "ಕನ್ನಡ", script: "Kannada", re: /[\u0C80-\u0CFF]/g, speech: "kn", espeak: "kn",
+      piper: { any: "kn/kn_IN/google/medium/kn_IN-google-medium" } },
+    { code: "mr", name: "Marathi", native: "मराठी", script: "Devanagari", re: /[\u0900-\u097F]/g, speech: "mr", espeak: "mr",
+      piper: { any: "mr/mr_IN/google/medium/mr_IN-google-medium" } },
+    { code: "gu", name: "Gujarati", native: "ગુજરાતી", script: "Gujarati", re: /[\u0A80-\u0AFF]/g, speech: "gu", espeak: "gu",
+      piper: { any: "gu/gu_IN/google/medium/gu_IN-google-medium" } },
+    { code: "bn", name: "Bengali", native: "বাংলা", script: "Bengali", re: /[\u0980-\u09FF]/g, speech: "bn", espeak: "bn",
+      piper: { any: "bn/bn_BD/google/medium/bn_BD-google-medium" } },
+    { code: "ta", name: "Tamil", native: "தமிழ்", script: "Tamil", re: /[\u0B80-\u0BFF]/g, speech: "ta" },
+    { code: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", script: "Gurmukhi", re: /[\u0A00-\u0A7F]/g, speech: "pa" },
+    { code: "or", name: "Odia", native: "ଓଡ଼ିଆ", script: "Odia", re: /[\u0B00-\u0B7F]/g, speech: "or" },
+    { code: "ur", name: "Urdu", native: "اردو", script: "Perso-Arabic (Nastaliq)", re: /[\u0600-\u06FF]/g, speech: "ur" }
+  ];
+  function lang(code) { for (var i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return LANGS[i]; return LANGS[0]; }
+  // Which language a text is written in, from its script. Hindi and Marathi share Devanagari: Hindi is assumed.
+  function detectLang(text) {
+    var t = String(text || "").slice(0, 20000), best = "en", bn = 0, seen = {};
+    LANGS.forEach(function (L) {
+      if (seen[L.script]) return; seen[L.script] = 1;
+      var m = t.match(L.re), n = m ? m.length : 0;
+      if (n > bn) { bn = n; best = L.code; }
+    });
+    return best;
+  }
+  function piperVoice(code, gender) {
+    var L = lang(code); if (!L.piper) return null;
+    var p = L.piper[gender] || L.piper.any, exact = !!L.piper[gender];
+    if (!p) p = L.piper.male || L.piper.female;
+    return { path: p, exact: exact, name: p.split("/")[2] };
+  }
+  function deviceVoicesFor(voices, code) {
+    return (voices || []).filter(function (v) { return String(v.lang || "").toLowerCase().replace("_", "-").split("-")[0] === code; });
   }
 
   // Natural voices (Kokoro, runs in the browser).
@@ -306,11 +352,74 @@
   // Two recordings of the same person give speaker vectors this close or closer.
   var SAME_SPEAKER = 0.4;
 
+  /* ---- studio clean-up: AI noise removal (RNNoise) and levelling ---- */
+  // RNNoise works on 48 kHz audio in frames of 480 samples, at 16-bit scale.
+  function denoise(state, samples, frameSize) {
+    var n = frameSize || 480, out = new Float32Array(samples.length), f = new Float32Array(n), vad = [];
+    for (var o = 0; o < samples.length; o += n) {
+      var len = Math.min(n, samples.length - o);
+      f.fill(0);
+      for (var i = 0; i < len; i++) f[i] = samples[o + i] * 32768;
+      vad.push(state.processFrame(f));
+      for (var j = 0; j < len; j++) out[o + j] = f[j] / 32768;
+    }
+    // RNNoise output comes out two frames (20 ms) late; shift it back so it lines up
+    var lag = Math.min(2 * n, out.length), shifted = new Float32Array(out.length);
+    shifted.set(out.subarray(lag));
+    return { samples: shifted, vad: vad.slice(2).concat([0, 0]) };
+  }
+  function frameDb(samples, sr, ms) {
+    var n = Math.max(1, Math.round(sr * (ms || 10) / 1000)), db = [];
+    for (var o = 0; o + n <= samples.length; o += n) {
+      var s = 0; for (var i = o; i < o + n; i++) s += samples[i] * samples[i];
+      db.push(10 * Math.log10(s / n + 1e-12));
+    }
+    return db;
+  }
+  function pct(arr, p) { if (!arr.length) return -120; var a = arr.slice().sort(function (x, y) { return x - y; }); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; }
+  // Background level: the quietest tenth of the recording, in dB (0 = loudest possible).
+  function noiseFloorDb(samples, sr) { return pct(frameDb(samples, sr, 20), 0.1); }
+  function speechDb(samples, sr) { return pct(frameDb(samples, sr, 20), 0.9); }
+  function roomVerdict(db) {
+    if (db < -60) return { level: "quiet", text: "The room is quiet. Good for recording." };
+    if (db < -45) return { level: "some", text: "There is a little background sound. The noise remover will clean it, but a quieter spot is better." };
+    return { level: "noisy", text: "The room is noisy. Turn off fans or the TV, close the window, or move away from traffic before recording." };
+  }
+  // Cut silence at the start and end, keeping a short lead-in.
+  function trimEnds(samples, sr, padSecs) {
+    var db = frameDb(samples, sr, 10), floor = pct(db, 0.1), loud = pct(db, 0.95);
+    var gate = Math.max(floor + 10, loud - 40), first = -1, last = -1;
+    for (var i = 0; i < db.length; i++) if (db[i] > gate) { if (first < 0) first = i; last = i; }
+    if (first < 0) return samples;
+    var per = Math.round(sr / 100), pad = Math.round((padSecs || 0.25) * sr);
+    var a = Math.max(0, first * per - pad), b = Math.min(samples.length, (last + 1) * per + pad);
+    return samples.slice(a, b);
+  }
+  // Even out the volume: loud parts of speech to about -16 dB, never clipping.
+  function level(samples, sr) {
+    var sp = speechDb(samples, sr), peak = 0;
+    for (var i = 0; i < samples.length; i++) { var v = Math.abs(samples[i]); if (v > peak) peak = v; }
+    if (!peak) return samples;
+    var g = Math.pow(10, (-16 - sp) / 20);
+    g = Math.min(g, 0.95 / peak, 20);
+    var out = new Float32Array(samples.length);
+    for (var j = 0; j < samples.length; j++) out[j] = samples[j] * g;
+    return out;
+  }
+  // The whole studio clean-up on 48 kHz audio. Returns cleaned samples and what changed.
+  function studioClean(state, samples, sr) {
+    var before = noiseFloorDb(samples, sr), sp0 = speechDb(samples, sr);
+    var d = state ? denoise(state, samples).samples : samples;
+    var after = noiseFloorDb(d, sr);
+    var t = trimEnds(d, sr, 0.25), lv = level(t, sr);
+    return { samples: lv, noiseBefore: before, noiseAfter: after, removedDb: Math.max(0, before - after), speechToNoiseBefore: sp0 - before, cut: (samples.length - t.length) / sr };
+  }
+
   function pad3(n) { return ("00" + n).slice(-3); }
   function slug(s) { return String(s || "book").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "book"; }
 
   var api = {
-    WORDS_PER_PAGE: WORDS_PER_PAGE, clean: clean, splitSentences: splitSentences, countWords: countWords,
+    WORDS_PER_PAGE: WORDS_PER_PAGE, LANGS: LANGS, lang: lang, detectLang: detectLang, piperVoice: piperVoice, deviceVoicesFor: deviceVoicesFor, PIPER_BASE: PIPER_BASE, clean: clean, splitSentences: splitSentences, countWords: countWords,
     paginate: paginate, isHeading: isHeading, detectChapters: detectChapters, bookFromText: bookFromText,
     clampRange: clampRange, buildQueue: buildQueue, charsInRange: charsInRange, minutesInRange: minutesInRange,
     voiceGender: voiceGender, pickDeviceVoice: pickDeviceVoice, naturalVoice: naturalVoice,
@@ -318,6 +427,8 @@
     savePos: savePos, loadPos: loadPos, queueIndexFor: queueIndexFor,
     consentText: consentText, consentMatch: consentMatch, CONSENT_PASS: CONSENT_PASS,
     encodeWav: encodeWav, concatFloat: concatFloat,
+    denoise: denoise, frameDb: frameDb, noiseFloorDb: noiseFloorDb, speechDb: speechDb, roomVerdict: roomVerdict,
+    trimEnds: trimEnds, level: level, studioClean: studioClean,
     decodeWav16: decodeWav16, clipPcm: clipPcm, cosine: cosine, SAME_SPEAKER: SAME_SPEAKER, pad3: pad3, slug: slug
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

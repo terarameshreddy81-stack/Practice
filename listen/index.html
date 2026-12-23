@@ -64,6 +64,7 @@ textarea{width:100%;min-height:120px}
 .list{margin:6px 0;padding-left:20px}
 .consent{font-size:19px;line-height:1.6;border-left:4px solid var(--gold);padding:8px 14px;background:var(--tint);border-radius:0 10px 10px 0}
 details summary{cursor:pointer;font-weight:700}
+.langs{border-collapse:collapse;margin-top:8px;font-size:15px;min-width:520px}.langs th,.langs td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.langs td.big{font-size:18px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;max-width:92vw}
 </style>
 </head>
@@ -110,7 +111,11 @@ details summary{cursor:pointer;font-weight:700}
     </div>
 
     <div class="card">
-      <h2><span class="step">3</span>Choose a voice</h2>
+      <h2><span class="step">3</span>Choose the language and voice</h2>
+      <div class="row" style="margin-bottom:10px">
+        <label class="inl">Language <select id="langSel"></select></label>
+        <span class="note" id="langNote"></span>
+      </div>
       <div class="opts" role="radiogroup" aria-label="Voice">
         <button class="opt" data-voice="male" aria-pressed="true">Male voice</button>
         <button class="opt" data-voice="female" aria-pressed="false">Female voice</button>
@@ -121,11 +126,15 @@ details summary{cursor:pointer;font-weight:700}
           <button class="opt" data-q="device" aria-pressed="true">Quick (this phone's voice)</button>
           <button class="opt" data-q="natural" aria-pressed="false">Natural (free, about 90 MB once)</button>
         </div>
-        <div class="row" style="margin-top:10px">
+        <div class="row" style="margin-top:10px" id="accentRow">
           <label class="inl">Accent <select id="accentSel"><option value="indian">Indian</option><option value="british">British</option><option value="american">American</option></select></label>
         </div>
         <p class="note" id="voiceNote"></p>
       </div>
+      <details style="margin-top:12px"><summary>Languages and scripts you can listen in</summary>
+        <div style="overflow-x:auto"><table class="langs" id="langTable"></table></div>
+        <p class="note">"This device" depends on the voices your phone or computer has; on Android you can add more in Settings, Text-to-speech. Natural voices are free and download once (about 64 MB for each Indian-language voice). The cloned voice reads English only for now.</p>
+      </details>
       <div id="clonedBox" class="hide" style="margin-top:12px">
         <div class="opts" id="clonedList"></div>
         <p class="note" id="clonedNote"></p>
@@ -169,29 +178,51 @@ details summary{cursor:pointer;font-weight:700}
   </div>
 
   <div class="card">
-    <h2><span class="step">2</span>Record your consent</h2>
+    <h2><span class="step">2</span>Studio recording</h2>
+    <p>Get studio-quality recordings at home. The app's AI noise remover takes out fans, traffic, hiss and room hum, trims the silence at the ends and evens out the volume. It is free and runs on this device.</p>
+    <label class="inl"><input type="checkbox" id="cleanOn" checked> Clean every recording with the AI noise remover</label>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="roomCheck">Check the room (3 seconds of silence)</button></div>
+    <div class="bar" style="margin-top:8px"><i id="roomBar"></i></div>
+    <p class="note" id="roomState"></p>
+    <details><summary>Tips for a clean recording</summary>
+      <ul class="list">
+        <li>Switch off fans, the air conditioner and the TV, and close windows and doors.</li>
+        <li>A small room with curtains, a bed or cupboards of clothes sounds better than a bare hall.</li>
+        <li>Hold the phone or microphone a hand's width (about 20 cm) from your mouth, a little to the side.</li>
+        <li>Keep the same distance and the same room for the consent and the sample.</li>
+        <li>Earphones with a microphone often record clearer speech than the phone's own microphone.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span>Record your consent</h2>
     <p>Press Record and read this aloud in your normal voice:</p>
     <p class="consent" id="consentLine"></p>
     <div class="row"><button class="btn rec" id="recConsent">Record</button><span id="consentState" class="note"></span></div>
+    <div class="bar" style="margin-top:8px"><i id="consentBar"></i></div>
+    <p class="note" id="consentLevel"></p>
     <audio id="consentAudio" controls class="hide" style="width:100%;margin-top:8px"></audio>
     <p class="note" id="consentCheck"></p>
     <label class="inl" style="margin-top:6px"><input type="checkbox" id="ownVoice"> This is my own voice, and I recorded it myself.</label>
   </div>
 
   <div class="card" id="sampleCard">
-    <h2><span class="step">3</span>Record a voice sample</h2>
+    <h2><span class="step">4</span>Record a voice sample</h2>
     <p>Read this passage, or a page from your own book, in the voice you want listeners to hear, in a quiet room. Half a minute is enough. You can record up to three parts.</p>
     <p class="consent" id="samplePassage">Every morning the old banyan tree near our college gate watched the students arrive. Some walked slowly, reading their notes; others ran, laughing, with their bags bouncing behind them. The tree had seen thousands of young people come and go. It knew that the quiet ones often had the biggest dreams, and that the noisy ones were usually kind. When the summer heat rose, they all came to sit in its shade. They argued about cricket, worried about examinations, and shared lunches of rice, curd and mango pickle. "Will I get a good job?" one boy asked his friend. "Only if you keep learning," she replied. "Nobody can take that away from you." The tree rustled its leaves, as if it agreed. Thirty years later, the same boy came back as a teacher, and he told that story to his own students under the very same branches.</p>
     <div class="row"><button class="btn rec" id="recSample" disabled>Record</button><span id="sampleState" class="note">Record your consent first.</span></div>
+    <div class="bar" style="margin-top:8px"><i id="sampleBar"></i></div>
+    <p class="note" id="sampleLevel"></p>
     <div class="row" style="margin-top:8px"><label class="inl">Or add a clear recording of the same voice <input type="file" id="sampleFile" accept="audio/*" disabled></label></div>
     <ul class="list" id="sampleList"></ul>
     <div class="row"><button class="btn ghost" id="saveRecs" disabled>Save my recordings to this device</button></div>
   </div>
 
   <div class="card">
-    <h2><span class="step">4</span>Make the cloned voice (free)</h2>
+    <h2><span class="step">5</span>Make the cloned voice (free)</h2>
     <p>The app's own AI model copies the voice from your recordings. It runs inside this browser, costs nothing, needs no account, and your recordings are not sent anywhere.</p>
-    <p class="note">Use a computer with Chrome or Edge. The model is about 1.5 GB and downloads once; after that it loads from this computer. It reads English only.</p>
+    <p class="note">Use a computer with Chrome or Edge. The model is about 1.5 GB and downloads once; after that it loads from this computer. The cloned voice reads English only for now; other languages use the natural voices on the Listen page.</p>
     <p class="note warn hide" id="phoneWarn">This looks like a phone. Phones usually do not have enough memory for the voice model, so a computer is better for this step.</p>
     <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><span class="note" id="makeState"></span></div>
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
@@ -200,7 +231,7 @@ details summary{cursor:pointer;font-weight:700}
   </div>
 
   <div class="card">
-    <h2><span class="step">5</span>Make a book's audio in your voice</h2>
+    <h2><span class="step">6</span>Make a book's audio in your voice</h2>
     <div class="row">
       <label class="inl">Book <select id="stBook"></select></label>
       <label class="inl">From page <input type="number" id="stFrom" min="1" value="1"></label>
