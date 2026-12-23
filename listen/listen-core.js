@@ -310,6 +310,22 @@
     hi: "हर सुबह हमारे कॉलेज के गेट के पास वाला पुराना बरगद का पेड़ छात्रों को आते हुए देखता था। कुछ अपने नोट्स पढ़ते हुए धीरे-धीरे चलते थे; दूसरे हँसते हुए दौड़ते थे, और उनके बस्ते पीछे उछलते रहते थे। पेड़ ने हज़ारों युवाओं को आते-जाते देखा था। वह जानता था कि चुप रहने वालों के सपने अक्सर सबसे बड़े होते हैं, और शोर मचाने वाले आमतौर पर दयालु होते हैं। जब गर्मी बढ़ती, तो सब उसकी छाँव में बैठने आते। वे क्रिकेट पर बहस करते, परीक्षाओं की चिंता करते, और चावल, दही और आम के अचार का खाना बाँटकर खाते। \"क्या मुझे अच्छी नौकरी मिलेगी?\" एक लड़के ने अपनी दोस्त से पूछा। \"तभी, अगर तुम सीखते रहोगे,\" उसने जवाब दिया। \"इसे तुमसे कोई नहीं छीन सकता।\" पेड़ ने अपने पत्ते सरसराए, मानो वह सहमत हो। तीस साल बाद, वही लड़का शिक्षक बनकर लौटा, और उसने उन्हीं डालियों के नीचे अपने छात्रों को वह कहानी सुनाई।"
   };
   function sampleText(code) { return SAMPLE_TEXT[code] || SAMPLE_TEXT.en; }
+  // IndicF5 (AI4Bharat) clones a voice in Indian languages from a short clip and its exact words.
+  var F5_LANGS = ["te", "hi"];
+  function f5Lang(code) { return F5_LANGS.indexOf(code) >= 0; }
+  // the short passage the author reads for IndicF5: the first two sentences of the sample (about 10 seconds)
+  function refLine(code) { return splitSentences(sampleText(code)).slice(0, 2).join(" "); }
+  // whole sentences, about max characters at a time, so each request stays short
+  function chunkText(text, max) {
+    max = max || 700;
+    var out = [], cur = "";
+    splitSentences(String(text).replace(/^#+\s*/gm, "")).forEach(function (s) {
+      if (cur && (cur + " " + s).length > max) { out.push(cur); cur = s; }
+      else cur = cur ? cur + " " + s : s;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
   function studioTextLang(code) { return STUDIO_TEXT_LANGS.indexOf(code) >= 0 ? code : "en"; }
   function normWords(s) {
     return String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter(function (w) { return w.length > 1; });
@@ -459,7 +475,7 @@
     voiceGender: voiceGender, pickDeviceVoice: pickDeviceVoice, naturalVoice: naturalVoice,
     recordedVoices: recordedVoices, recordedPages: recordedPages,
     savePos: savePos, loadPos: loadPos, queueIndexFor: queueIndexFor,
-    consentText: consentText, consentMatch: consentMatch, CONSENT_PASS: CONSENT_PASS, sampleText: sampleText, studioTextLang: studioTextLang, STUDIO_TEXT_LANGS: STUDIO_TEXT_LANGS,
+    consentText: consentText, consentMatch: consentMatch, CONSENT_PASS: CONSENT_PASS, sampleText: sampleText, studioTextLang: studioTextLang, F5_LANGS: F5_LANGS, f5Lang: f5Lang, refLine: refLine, chunkText: chunkText, STUDIO_TEXT_LANGS: STUDIO_TEXT_LANGS,
     encodeWav: encodeWav, concatFloat: concatFloat,
     denoise: denoise, frameDb: frameDb, noiseFloorDb: noiseFloorDb, speechDb: speechDb, roomVerdict: roomVerdict,
     trimEnds: trimEnds, level: level, studioClean: studioClean,

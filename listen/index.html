@@ -49,6 +49,7 @@ textarea{width:100%;min-height:120px}
 .btn.rec{background:var(--bad);color:#fff}
 .note{color:var(--soft);font-size:15px;margin:.4em 0}
 .ok{color:var(--good);font-weight:700}.warn{color:var(--bad);font-weight:700}
+.warnbox{border-left:4px solid var(--gold);background:var(--tint);padding:8px 12px;border-radius:0 10px 10px 0}
 .player{position:sticky;bottom:0;z-index:5}
 .controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .cbtn{width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-size:20px;cursor:pointer;display:grid;place-items:center}
@@ -235,7 +236,7 @@ details summary{cursor:pointer;font-weight:700}
   <div class="card">
     <h2><span class="step">5</span>Make the cloned voice (free)</h2>
     <p>The app's own AI model copies the voice from your recordings. It runs inside this browser, costs nothing, needs no account, and your recordings are not sent anywhere.</p>
-    <p class="note">A computer with Chrome or Edge works best. The voice model (Pocket TTS by Kyutai) is about 150 MB and the same-voice checker about 100 MB; both download once and then load from this device. The cloned voice reads English only for now; other languages use the natural voices on the Listen page.</p>
+    <p class="note">A computer with Chrome or Edge works best. The voice model (Pocket TTS by Kyutai) is about 150 MB and the same-voice checker about 100 MB; both download once and then load from this device. This model reads English. For Telugu and Hindi, use step 5b below.</p>
     <p class="note warn hide" id="phoneWarn">This looks like a phone. It may work, but a computer is faster for this step.</p>
     <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><button class="btn ghost hide" id="retryVoice">Try again</button><span class="note" id="makeState"></span></div>
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
@@ -246,9 +247,31 @@ details summary{cursor:pointer;font-weight:700}
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="testVoice" disabled>Hear my cloned voice</button><span class="note" id="voiceState"></span></div>
   </div>
 
+  <div class="card" id="f5Card">
+    <h2><span class="step">5b</span>Your cloned voice in Telugu and Hindi (IndicF5)</h2>
+    <p>For Telugu and Hindi books, the app uses <b>IndicF5</b>, a free voice-cloning model made by AI4Bharat at IIT Madras. It runs on Hugging Face's free computers, not on this device.</p>
+    <p class="note warnbox"><b>What is sent:</b> when you make this voice and when you make a book's audio, the short clip you record below, its line of text and each page's text go to the IndicF5 app on Hugging Face. Your consent recording and your other samples stay on this device. Use it only for your own voice: IndicF5's terms allow cloning only with the speaker's permission.</p>
+    <p class="note"><b>Free time:</b> Hugging Face gives about 2 minutes of computer time a day without an account and about 5 minutes with a free account. That is a few pages a day, so a whole book takes several days. When the day's time runs out, the app says so and keeps the pages already made.</p>
+    <details><summary>Use your free Hugging Face account (optional)</summary>
+      <p class="note">Make a free account at huggingface.co, then create an access token of the "Read" type in its settings and paste it here. It is kept only in this browser.</p>
+      <div class="row"><label class="inl">Access token <input type="password" id="hfToken" autocomplete="off" spellcheck="false" placeholder="hf_..."></label><button class="btn ghost" id="hfSave">Save</button><button class="btn ghost" id="hfForget">Remove</button></div>
+      <p class="note" id="hfState"></p>
+    </details>
+    <p class="note" id="f5Lang"></p>
+    <p class="consent" id="f5Line"></p>
+    <div class="row"><button class="btn rec" id="recF5" disabled>Record this passage</button><span class="note" id="f5State"></span></div>
+    <div class="bar" style="margin-top:8px"><i id="f5Bar"></i></div>
+    <p class="note" id="f5Level"></p>
+    <audio id="f5Audio" controls class="hide" style="width:100%;margin-top:8px"></audio>
+    <div class="row" style="margin-top:10px"><button class="btn" id="makeF5" disabled>Make my cloned voice</button><span class="note" id="f5Make"></span></div>
+    <canvas class="wave hide" id="f5Wave" aria-hidden="true"></canvas>
+    <p class="note" id="f5Check"></p>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="testF5" disabled>Hear my cloned voice</button><span class="note" id="f5VoiceState"></span></div>
+  </div>
+
   <div class="card">
     <h2><span class="step">6</span>Make a book's audio in your voice</h2>
-    <p class="note" id="stLang">Language: English (Latin script). The free cloned voice reads English only for now.</p>
+    <p class="note" id="stLang"></p>
     <div class="row">
       <label class="inl">Book <select id="stBook"></select></label>
       <label class="inl">From page <input type="number" id="stFrom" min="1" value="1"></label>
@@ -283,7 +306,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223i"></script>
-<script src="listen-app.js?v=20261223i"></script>
+<script src="listen-core.js?v=20261223j"></script>
+<script src="listen-app.js?v=20261223j"></script>
 </body>
 </html>

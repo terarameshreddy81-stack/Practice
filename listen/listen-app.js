@@ -392,7 +392,7 @@
   }
   $("langSel").onchange = function () {
     S.lang = this.value; LS.setItem("listen.lang", S.lang);
-    if (!LS.getItem("listen.splang")) { $("spLang").value = S.lang; refreshConsent(); showConsent(); showSamples(); gate(); }
+    if ($("spLang").value !== S.lang && !(recCtl || (F5 && F5.rec))) { $("spLang").value = S.lang; LS.setItem("listen.splang", S.lang); refreshConsent(); showConsent(); showSamples(); gate(); loadF5Clip(); }
     var ver = S.book && S.book.kind === "site" && S.book.lang !== S.lang ? versionIn(S.book, S.lang) : null;
     renderBooks(); fillStudioBooks();
     if (ver) { openBook(ver, true); return; }
@@ -425,8 +425,13 @@
   function renderCloned() {
     var box = $("clonedList"); box.innerHTML = ""; var prevLabel = S.cloned && S.cloned.label; S.cloned = null;
     var recs = C.recordedVoices(S.book).map(function (r) { return { kind: "recorded", rec: r, label: r.name + " (" + r.gender + ")" }; });
-    var live = studioVoice();
-    if (live) recs.push({ kind: "live", label: live.name + " (made on this device, read live)" });
+    if (S.lang === "en") {
+      var live = studioVoice();
+      if (live) recs.push({ kind: "live", label: live.name + " (made on this device, read live)" });
+    } else if (C.f5Lang(S.lang)) {
+      var lf = studioVoiceFor(S.lang);
+      if (lf) recs.push({ kind: "livef5", label: lf.name + " (" + C.lang(S.lang).name + ", made on this device with IndicF5)" });
+    }
     var sel = recs.filter(function (c) { return c.label === prevLabel; })[0] || recs[0] || null;
     recs.forEach(function (c, i) {
       var b = document.createElement("button"); b.className = "opt"; b.type = "button"; b.textContent = c.label;
@@ -442,7 +447,11 @@
       var r = currentRange(), have = C.recordedPages(S.cloned.rec, r.from, r.to).length;
       note = have + " of " + (r.to - r.from + 1) + " chosen pages are recorded in this voice." + (have < r.to - r.from + 1 ? " Pages without a recording are skipped." : "");
     }
-    if (S.lang !== "en") note = "The cloned voice reads English only for now. For " + C.lang(S.lang).name + ", choose Male voice or Female voice.";
+    var LN = C.lang(S.lang).name;
+    if (S.cloned && S.cloned.kind === "livef5") note = "In use: " + LN + " text, read by your " + LN + " cloned voice through IndicF5 on Hugging Face, a page at a time. Pages already made in My voice studio play straight away; others need the internet and use your free Hugging Face time.";
+    else if (S.cloned && S.cloned.kind === "live") note = "In use: English text, read by your cloned voice (Pocket TTS on this device).";
+    else if (!recs.length && C.f5Lang(S.lang)) note = "No " + LN + " cloned voice yet. In My voice studio choose " + LN + " as the recording language, record the consent, then make the voice in step 5b.";
+    else if (!recs.length && S.lang !== "en") note = "A cloned voice for " + LN + " is not ready yet. Choose Male voice or Female voice.";
     $("clonedNote").textContent = note;
   }
 
@@ -490,7 +499,8 @@
   }
 
   // Sentence audio made ahead of time, for engines that make audio files.
-  function Generator(makeBlob) {
+  function Generator(makeBlob, ahead) {
+    ahead = ahead === undefined ? 2 : ahead;
     var cache = {};
     function get(i) {
       if (!cache[i]) cache[i] = makeBlob(S.queue[i], i).catch(function (e) { delete cache[i]; throw e; });
@@ -501,7 +511,7 @@
         var tok = S.token;
         get(i).then(function (blob) {
           if (tok !== S.token) return;
-          for (var k = 1; k <= 2; k++) if (i + k < S.queue.length) get(i + k).catch(function () {});
+          for (var k = 1; k <= ahead; k++) if (i + k < S.queue.length) get(i + k).catch(function () {});
           playBlob(blob, done);
         }).catch(function (e) { if (tok === S.token) { toast(e.message || "The voice could not be made."); done("error"); } });
       },
@@ -584,6 +594,21 @@
   });
   Live.name = "live";
 
+  // Telugu and Hindi cloned voice made on this device with IndicF5: a page at a time,
+  // using pages already made in the studio when there are any, and keeping new ones.
+  var LiveF5 = Generator(function (item) {
+    var v = studioVoiceFor(S.lang), key = "page:" + (v && v.id) + ":" + S.book.id + ":" + item.page;
+    return DB.get(key).then(function (hit) {
+      if (hit) return hit;
+      setWhere("Asking IndicF5 on Hugging Face for page " + item.page + " in your " + C.lang(S.lang).name + " voice…");
+      return f5Ref(S.lang).then(function (ref) {
+        if (!ref) throw new Error("Make your " + C.lang(S.lang).name + " cloned voice in My voice studio first (step 5b).");
+        return f5Speak(item.text, ref);
+      }).then(function (a) { return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { DB.set(key, b); return b; });
+    });
+  }, 1);
+  LiveF5.name = "livef5";
+
   // Author's recorded pages (one audio file per page).
   var Recorded = {
     name: "recorded",
@@ -593,8 +618,10 @@
 
   function chooseEngine() {
     if (S.voice === "cloned") {
-      if (!S.cloned || S.lang !== "en") return null;
-      return S.cloned.kind === "recorded" ? Recorded : Live;
+      if (!S.cloned) return null;
+      if (S.cloned.kind === "recorded") return Recorded;
+      if (S.cloned.kind === "livef5") return C.f5Lang(S.lang) ? LiveF5 : null;
+      return S.lang === "en" ? Live : null;
     }
     return S.quality === "natural" ? Natural : Device;
   }
@@ -608,8 +635,10 @@
     S.engine = chooseEngine();
     if (S.engine === Recorded) {
       S.queue = C.recordedPages(S.cloned.rec, r.from, r.to).map(function (x, i) { return { page: x.page, si: 0, text: "", url: x.url }; });
+    } else if (S.engine === LiveF5) {
+      S.queue = []; for (var pq = r.from; pq <= r.to; pq++) S.queue.push({ page: pq, si: 0, text: S.book.pages[pq - 1].replace(/^#+\s*/gm, "") });
     } else S.queue = C.buildQueue(S.book, r.from, r.to);
-    if (Natural.reset) Natural.reset(); if (Live.reset) Live.reset();
+    if (Natural.reset) Natural.reset(); if (Live.reset) Live.reset(); if (LiveF5.reset) LiveF5.reset();
     S.idx = (at && !first && at.page >= r.from && at.page <= r.to) ? C.queueIndexFor(S.queue, at.page, at.si) : 0;
     renderReader(r);
     updateInfo(); highlight();
@@ -622,7 +651,7 @@
     S.queue.forEach(function (q, i) { (byPage[q.page] = byPage[q.page] || []).push(i); });
     for (var p = r.from; p <= r.to; p++) {
       var lab = document.createElement("span"); lab.className = "pg"; lab.textContent = "PAGE " + p; lab.id = "pg" + p; box.appendChild(lab);
-      if (S.engine === Recorded) {
+      if (S.engine === Recorded || S.engine === LiveF5) {
         var raw = document.createElement("p"); raw.className = "s"; raw.dataset.i = (byPage[p] || [""])[0];
         raw.textContent = S.book.pages[p - 1].replace(/^#+\s*/gm, "");
         if (!byPage[p]) { raw.style.opacity = ".5"; raw.title = "Not recorded"; raw.removeAttribute("data-i"); }
@@ -834,7 +863,13 @@
   /* =================== STUDIO =================== */
   var ST = { consent: null, samples: [], making: false };
   var MIN_SAMPLE_SECS = 10;
-  function studioVoice() { try { return JSON.parse(LS.getItem("listen.clonevoice") || "null"); } catch (e) { return null; } }
+  // the English voice (Pocket TTS) is listen.clonevoice; IndicF5 voices are listen.clonevoice.<lang>
+  function studioVoiceFor(code) {
+    var k = code && code !== "en" ? "listen.clonevoice." + code : "listen.clonevoice";
+    try { return JSON.parse(LS.getItem(k) || "null"); } catch (e) { return null; }
+  }
+  function studioVoice() { return studioVoiceFor("en"); }
+  function bookVoice() { return studioVoiceFor(stBook ? bookLang(stBook) : "en"); }
   function today() { return new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }); }
   // recording language for the consent line and the sample (follows the Listen language until changed here)
   function recLang() { return $("spLang").value || "en"; }
@@ -851,14 +886,15 @@
       (t === "en" ? "Read the consent line and the sample in English." : "Read the consent line and the sample below in " + L.name + " (" + L.script + " script).") :
       "The consent line and sample are not written in " + L.name + " yet, so they are shown in English for now.";
     $("mkLangNote").textContent = recLang() === "en" ? "" :
-      "Your recordings can be in " + L.name + ". The cloned voice made here copies how you sound, but for now it reads English text only. Reading " + L.name + " books in your cloned voice is not ready yet.";
+      (C.f5Lang(recLang()) ? "This step makes your English voice. For " + L.name + " books, use step 5b below after recording your consent in " + L.name + "." :
+      "Your recordings can be in " + L.name + ". The cloned voice made here copies how you sound, but it reads English text only. A cloned voice for " + L.name + " books is not ready yet.");
   }
   function fillSpLang() {
     var sel = $("spLang"); sel.innerHTML = "";
     C.LANGS.forEach(function (L) { sel.appendChild(new Option(L.native === L.name ? L.name : L.native + " (" + L.name + ")", L.code)); });
     sel.value = LS.getItem("listen.splang") || S.lang || "en";
   }
-  $("spLang").onchange = function () { LS.setItem("listen.splang", this.value); refreshConsent(); showConsent(); showSamples(); gate(); };
+  $("spLang").onchange = function () { LS.setItem("listen.splang", this.value); refreshConsent(); showConsent(); showSamples(); gate(); loadF5Clip(); fillStudioBooks(); };
   $("spName").oninput = function () { LS.setItem("listen.spname", this.value); refreshConsent(); gate(); };
   $("spGender").onchange = function () { LS.setItem("listen.spgender", this.value); refreshConsent(); };
   if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) $("phoneWarn").classList.remove("hide");
@@ -1274,7 +1310,8 @@
     }
     var v = studioVoice();
     $("testVoice").disabled = !v;
-    $("stMake").disabled = !v || ST.making;
+    $("stMake").disabled = !bookVoice() || ST.making;
+    if (typeof showF5 === "function") showF5();
   }
 
   /* ---- step 5: make a book's audio ---- */
@@ -1285,34 +1322,174 @@
     (S.mine || []).forEach(function (b) { stBooks.push(Object.assign({ kind: "mine" }, b)); });
     var first = -1;
     stBooks.forEach(function (b, i) {
-      var en = bookLang(b) === "en", L = C.lang(bookLang(b));
-      var o = new Option(b.title + " (" + b.pages + " pages)" + (en ? "" : " · " + L.name + ", not yet for the cloned voice"), i);
+      var bl = bookLang(b), en = bl === "en" || C.f5Lang(bl), L = C.lang(bl);
+      var o = new Option(b.title + " (" + b.pages + " pages)" + (bl === "en" ? "" : " · " + L.name + (en ? ", with IndicF5" : ", not yet for the cloned voice")), i);
       o.disabled = !en; sel.appendChild(o); if (en && first < 0) first = i;
     });
-    if (first >= 0) sel.value = first;
-    var Lc = C.lang(S.lang);
-    $("stLang").textContent = S.lang === "en" ? "Language: English (Latin script). The free cloned voice reads English only for now." :
-      "The free cloned voice reads English only for now, so only English books are listed here. " + Lc.name + " books are read aloud in Listen with the Male or Female voice.";
+    var want = stBooks.findIndex(function (b, i) { return !sel.options[i].disabled && bookLang(b) === textLang(); });
+    sel.value = want >= 0 ? want : first >= 0 ? first : 0;
+    $("stLang").textContent = "English books use your cloned voice from step 5. Telugu and Hindi books use your IndicF5 voice from step 5b. Other languages are not ready for a cloned voice yet.";
     stPick();
   }
   function stPick() {
     var b = stBooks[$("stBook").value]; if (!b) return;
     getBook(b).then(function (book) {
-      stBook = book; $("stFrom").max = $("stTo").max = book.pages.length; $("stFrom").value = 1; $("stTo").value = book.pages.length; stCost(); refreshPack();
+      stBook = book; book.lang = book.lang || bookLang(b); $("stFrom").max = $("stTo").max = book.pages.length; $("stFrom").value = 1; $("stTo").value = book.pages.length; stCost(); refreshPack(); gate();
     });
   }
+
+  /* ---- IndicF5 (AI4Bharat, MIT) on its free Hugging Face app, for Telugu and Hindi ---- */
+  var F5 = { space: "ai4bharat/IndicF5", api: "/synthesize_speech", conn: null, rec: null, clip: null };
+  function hfToken() { var t = LS.getItem("listen.hftoken") || ""; return /^hf_[A-Za-z0-9]{10,}$/.test(t) ? t : ""; }
+  function f5Connect() {
+    if (F5.conn) return F5.conn;
+    var load = window.ListenLoaders && window.ListenLoaders.gradio ? window.ListenLoaders.gradio() : import(new URL("vendor/gradio-client/index.min.js", location.href).href);
+    var tok = hfToken();
+    F5.conn = load.then(function (m) {
+      return m.Client.connect(F5.space, tok ? { hf_token: tok } : {}).then(function (c) { return { c: c, m: m }; });
+    });
+    F5.conn.catch(function () { F5.conn = null; });
+    return F5.conn;
+  }
+  function f5Error(e) {
+    var m = String((e && (e.message || e.title)) || e || "");
+    if (/quota|ZeroGPU|GPU task aborted|exceeded/i.test(m)) return "Today's free Hugging Face time is used up. It comes back 24 hours after you first used it today" + (hfToken() ? "." : ", or sooner with a free Hugging Face account (see above).");
+    if (/fetch|network|connect|sleep|building|paused|not found|404|503/i.test(m)) return "The IndicF5 app on Hugging Face is not answering right now. Please try again in a few minutes.";
+    return "IndicF5 could not make the audio: " + (m ? m.slice(0, 160) : "no reason given") + ".";
+  }
+  function decodeAny(buf) {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    return new Promise(function (res, rej) { ac.decodeAudioData(buf, res, rej); }).then(function (ab) {
+      var out = { samples: new Float32Array(ab.getChannelData(0)), sampleRate: ab.sampleRate }; if (ac.close) ac.close(); return out;
+    });
+  }
+  // one request: the text in the voice of the reference clip
+  function f5Once(text, ref, signal) {
+    return f5Connect().then(function (x) {
+      if (signal && signal.aborted) throw Object.assign(new Error("Stopped"), { name: "AbortError" });
+      return x.c.predict(F5.api, [text, x.m.handle_file(ref.wav), ref.text]);
+    }).then(function (res) {
+      var d = res && res.data && res.data[0];
+      var url = d && (d.url || (typeof d === "string" ? d : null));
+      if (!url) throw new Error("no audio came back");
+      var tok = hfToken();
+      return fetch(url, tok ? { headers: { Authorization: "Bearer " + tok } } : {}).then(function (r) { if (!r.ok) throw new Error("audio download " + r.status); return r.arrayBuffer(); });
+    }).then(decodeAny);
+  }
+  function f5Speak(text, ref, signal) {
+    var parts = C.chunkText(text, 700), outs = [], rate = 24000, chain = Promise.resolve();
+    parts.forEach(function (t) {
+      chain = chain.then(function () { return f5Once(t, ref, signal); }).then(function (a) { rate = a.sampleRate; outs.push(a.samples); outs.push(new Float32Array(Math.round(rate * 0.35))); });
+    });
+    return chain.then(function () { return { samples: C.concatFloat(outs), sampleRate: rate }; })
+      .catch(function (e) { if (e && e.name === "AbortError") throw e; throw new Error(f5Error(e)); });
+  }
+  function f5Ref(code) { return DB.get("studio:f5ref:" + code); }
+  function showF5() {
+    if (!F5) return;
+    var code = textLang(), L = C.lang(code), on = C.f5Lang(code);
+    $("f5Lang").textContent = on ? "Recording language: " + L.name + ". Read this passage in a calm, steady voice, then press Stop." :
+      "Choose Telugu or Hindi as the recording language in step 1 to use this step.";
+    $("f5Line").textContent = on ? C.refLine(code) : ""; $("f5Line").lang = code; $("f5Line").classList.toggle("hide", !on);
+    $("recF5").disabled = !(on && consentOk()) && !F5.rec;
+    if (on && !consentOk()) $("f5State").textContent = "Record your consent in " + L.name + " first (step 3).";
+    var v = on ? studioVoiceFor(code) : null;
+    $("testF5").disabled = !v;
+    $("f5VoiceState").textContent = v ? "Cloned " + L.name + " voice: " + v.name + ", consent recorded " + v.consent + "." : "";
+    $("makeF5").disabled = !(on && consentOk() && F5.clip && F5.clip.lang === code) || ST.making;
+    $("hfState").textContent = hfToken() ? "A Hugging Face token is saved in this browser." : "No token saved: the app uses the smaller free time for visitors.";
+  }
+  function loadF5Clip() {
+    var code = textLang(); F5.clip = null; $("f5Audio").classList.add("hide");
+    if (!C.f5Lang(code)) { showF5(); return Promise.resolve(); }
+    return DB.get("studio:f5clip:" + code).then(function (c) {
+      if (c) { F5.clip = c; $("f5Audio").src = URL.createObjectURL(c.wav); $("f5Audio").classList.remove("hide"); $("f5State").textContent = "Passage recorded, " + Math.round(c.secs) + " seconds."; }
+      showF5();
+    });
+  }
+  $("hfSave").onclick = function () {
+    var t = $("hfToken").value.trim();
+    if (!/^hf_[A-Za-z0-9]{10,}$/.test(t)) { $("hfState").textContent = "That does not look like a Hugging Face token. It starts with hf_."; return; }
+    LS.setItem("listen.hftoken", t); $("hfToken").value = ""; F5.conn = null; showF5();
+  };
+  $("hfForget").onclick = function () { LS.removeItem("listen.hftoken"); $("hfToken").value = ""; F5.conn = null; showF5(); };
+  $("recF5").onclick = function () {
+    var btn = this, code = textLang();
+    if (F5.rec) {
+      btn.disabled = true;
+      F5.rec.stop().then(function (r) {
+        F5.rec = null; btn.disabled = false; btn.textContent = "Record again";
+        if (r.secs < 4) { $("f5State").textContent = "That was only " + Math.round(r.secs) + " seconds. Please read the whole passage."; showF5(); return; }
+        if (r.secs > 15) { $("f5State").textContent = "That was " + Math.round(r.secs) + " seconds. Please read just this passage, without pauses at the start or end (15 seconds at most)."; showF5(); return; }
+        var score = r.canHear ? C.consentMatch(C.refLine(code), r.heard) : null;
+        if (score !== null && score < C.CONSENT_PASS) { $("f5State").textContent = "Only " + Math.round(score * 100) + "% of the words were heard. IndicF5 needs the exact words, so please read the passage again as written."; showF5(); return; }
+        F5.clip = { wav: r.wav, secs: r.secs, lang: code, text: C.refLine(code), at: Date.now() };
+        DB.set("studio:f5clip:" + code, F5.clip);
+        $("f5Audio").src = URL.createObjectURL(r.wav); $("f5Audio").classList.remove("hide");
+        $("f5State").textContent = "Passage recorded, " + Math.round(r.secs) + " seconds. " + cleanNote(r.clean);
+        showF5();
+      });
+      return;
+    }
+    startRecording(function (t) { $("f5State").textContent = "Heard: " + t.slice(-60); }, "f5Bar", "f5Level").then(function (ctl) {
+      F5.rec = ctl; btn.textContent = "Stop"; btn.disabled = false; $("f5State").textContent = "Recording… read the passage, then press Stop.";
+    }).catch(function (e) { toast(e.message || "The microphone could not be used. Allow the microphone and try again."); });
+  };
+  $("makeF5").onclick = function () {
+    var code = textLang(), L = C.lang(code), name = $("spName").value.trim(), g = $("spGender").value, clip = F5.clip;
+    if (!clip || !consentOk()) return;
+    ST.making = true; showF5(); gate();
+    var w = Wave("f5Wave"); w.start();
+    $("f5Make").textContent = "Checking that this passage is the same voice as your consent (the checker downloads about 100 MB the first time)…";
+    Promise.all([wavPcm(ST.consent.wav).then(function (p) { return C.clipPcm(p, 0.3, 12); }), wavPcm(clip.wav).then(function (p) { return C.clipPcm(p, 0, 12); })])
+      .then(function (pcs) { return Promise.all([speakerVector(pcs[0]), speakerVector(pcs[1])]); })
+      .then(function (vecs) {
+        var sim = C.cosine(vecs[0], vecs[1]);
+        $("f5Check").innerHTML = sim >= C.SAME_SPEAKER ? '<span class="ok">The passage matches the consent voice (' + sim.toFixed(2) + ").</span>"
+          : '<span class="warn">The passage does not sound like the person who read the consent line (' + sim.toFixed(2) + "). Record both in the same room, at the same distance.</span>";
+        if (sim < C.SAME_SPEAKER) throw new Error("Not the same voice, so no cloned voice was made.");
+        $("f5Make").textContent = "Sending the passage to IndicF5 on Hugging Face for a short test…";
+        var ref = { wav: clip.wav, text: clip.text };
+        return f5Speak(code === "te" ? "నమస్కారం. ఇది నా క్లోన్ చేసిన గొంతు." : "नमस्ते। यह मेरी क्लोन की गई आवाज़ है।", ref).then(function (a) {
+          var id = "f5-" + code + "-" + C.slug(name) + "-" + Date.now();
+          return DB.set("studio:f5ref:" + code, { id: id, wav: clip.wav, text: clip.text }).then(function () {
+            LS.setItem("listen.clonevoice." + code, JSON.stringify({ id: id, name: name, gender: g, lang: code, consent: ST.consent.date, match: Math.round(sim * 100) / 100, model: "IndicF5" }));
+            $("f5Make").innerHTML = '<span class="ok">Your ' + L.name + ' cloned voice is ready.</span>';
+            playBlob(new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }), function () {});
+          });
+        });
+      })
+      .catch(function (e) { $("f5Make").textContent = e.message || "The cloned voice could not be made."; })
+      .then(function () { w.stop(); ST.making = false; showF5(); gate(); fillStudioBooks(); });
+  };
+  $("testF5").onclick = function () {
+    var code = textLang(), btn = this; btn.disabled = true; $("f5VoiceState").textContent = "Asking IndicF5 for a short test…";
+    audio.src = SILENT; var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {});
+    f5Ref(code).then(function (ref) {
+      if (!ref) throw new Error("Make the cloned voice first.");
+      return f5Speak(code === "te" ? "నమస్కారం. నా పుస్తకాలకు స్వాగతం. హాయిగా వినండి." : "नमस्ते। मेरी किताबों में आपका स्वागत है। सुनने का आनंद लीजिए।", ref);
+    }).then(function (a) { playBlob(new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }), function () {}); showF5(); })
+      .catch(function (e) { $("f5VoiceState").textContent = e.message; })
+      .then(function () { btn.disabled = false; });
+  };
+
   function stCost() {
     if (!stBook) return;
     var r = C.clampRange(stBook, $("stFrom").value, $("stTo").value);
     var mins = C.minutesInRange(stBook, r.from, r.to);
+    if (C.f5Lang(bookLang(stBook))) {
+      var parts = 0; for (var q = r.from; q <= r.to; q++) parts += C.chunkText(stBook.pages[q - 1], 700).length;
+      $("stCost").textContent = "Pages " + r.from + " to " + r.to + ": about " + fmtMin(mins) + " of audio, sent to IndicF5 on Hugging Face in " + parts + (parts === 1 ? " part" : " parts") + ". It is free, but the free time each day covers only a few pages. If it runs out, the pages made so far are kept and you can go on the next day.";
+      return;
+    }
     $("stCost").textContent = "Pages " + r.from + " to " + r.to + ": about " + fmtMin(mins) + " of audio. Making it should take about " + C.fmtClock(estimateSecs("cloned", mins)) + " on this computer (a guess until it starts). It is free; it only uses this computer's time.";
   }
   $("stBook").onchange = stPick; $("stFrom").onchange = $("stTo").onchange = stCost;
-  function packKey(page) { var v = studioVoice(); return "page:" + (v && v.id) + ":" + stBook.id + ":" + page; }
+  function packKey(page) { var v = bookVoice(); return "page:" + (v && v.id) + ":" + stBook.id + ":" + page; }
   function refreshPack() {
     if (!stBook) return;
     DB.keys().then(function (ks) {
-      var v = studioVoice(), pre = "page:" + (v && v.id) + ":" + stBook.id + ":";
+      var v = bookVoice(), pre = "page:" + (v && v.id) + ":" + stBook.id + ":";
       var have = ks.filter(function (k) { return String(k).indexOf(pre) === 0; }).length;
       $("stPack").disabled = !have;
       $("stState").textContent = have ? have + " of " + stBook.pages.length + " pages of this book are made in your voice." : "";
@@ -1335,14 +1512,17 @@
         $("stState").textContent = "Making page " + page + " (" + (done + 1) + " of " + n + ")…";
         timer.progress(doneChars, "Page " + page + " of " + r.to);
         var text = stBook.pages[page - 1].replace(/^#+\s*/gm, "");
-        return cloneSpeak(text, stAbort && stAbort.signal).then(function (a) { timer.feed(a.samples); return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });
+        var useF5 = C.f5Lang(bookLang(stBook));
+        if (useF5 && /communicative\s+english|ksrm/i.test(stBook.title + " " + (stBook.author || ""))) throw new Error("This book is private to KSRM, so the app will not send its pages to Hugging Face.");
+        return (useF5 ? f5Ref(bookLang(stBook)).then(function (ref) { if (!ref) throw new Error("Make your " + C.lang(bookLang(stBook)).name + " cloned voice first (step 5b)."); return f5Speak(text, ref, stAbort && stAbort.signal); })
+          : cloneSpeak(text, stAbort && stAbort.signal)).then(function (a) { timer.feed(a.samples); return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });
       }).then(function () { doneChars += stBook.pages[page - 1].length; timer.progress(doneChars); done++; $("stBar").style.width = (100 * done / n) + "%"; p++; next(); })
         .catch(function (e) { timer.end((e && e.name === "AbortError" ? "Stopped" : "Stopped by a problem") + " after {t}."); ST.making = false; $("stStop").classList.add("hide"); $("stState").textContent = (e && e.name === "AbortError" ? "Stopped." : (e.message || "Something went wrong.")) + " Pages made so far are kept."; gate(); refreshPack(); });
     })();
   };
   $("stStop").onclick = function () { ST.making = false; if (stAbort) stAbort.abort(); };
   $("stPack").onclick = function () {
-    var v = studioVoice(); if (!v || !stBook) return;
+    var v = bookVoice(); if (!v || !stBook) return;
     var dirName = C.slug(v.name), btn = this;
     btn.disabled = true;
     var timer = ConvTimer("packTimer", 100, null, "packWave");
@@ -1358,6 +1538,7 @@
         });
       })(pg);
       return chain.then(function () {
+        list.model = v.model || "Pocket TTS"; list.lang = bookLang(stBook);
         z.file("voice.json", JSON.stringify({ book: stBook.id, title: stBook.title, audio: list }, null, 1));
         if (ST.consent) z.file("consent/" + dirName + "-consent-" + ST.consent.date + ".wav", ST.consent.wav);
         return z.generateAsync({ type: "blob" }, function (m) { timer.progress(30 + Math.round(0.7 * (m.percent || 0)), "Packing: " + Math.round(m.percent || 0) + "%"); });
@@ -1382,7 +1563,7 @@
     Promise.all([DB.get("studio:consent"), DB.get("studio:samples")]).then(function (x) {
       if (x[0]) { ST.consent = x[0]; showConsent(); $("ownVoice").checked = !!x[0].ticked; }
       if (x[1]) ST.samples = x[1];
-      showSamples(); showVoice(); gate();
+      showSamples(); showVoice(); gate(); loadF5Clip();
     });
     loadCatalog();
     showTab(location.hash === "#studio" ? "studio" : "listen");

@@ -1,0 +1,1 @@
+@gradio/client 2.9.0 (npm), dist/index.min.js, unchanged. LICENSE file from the package (package.json says ISC).
