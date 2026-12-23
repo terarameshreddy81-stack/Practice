@@ -1,0 +1,22 @@
+{
+ "books": [
+  {
+   "id": "aesop-fables",
+   "title": "Aesop's Fables (8 favourite fables)",
+   "author": "Aesop, retold in simple English",
+   "desc": "The Hare and the Tortoise, The Lion and the Mouse and six more short fables, each with its lesson.",
+   "pages": 9,
+   "file": "books/aesop-fables.json",
+   "voices": []
+  },
+  {
+   "id": "panchatantra-tales",
+   "title": "Panchatantra Tales (4 stories)",
+   "author": "Vishnu Sharma, retold in simple English",
+   "desc": "The Monkey and the Crocodile, The Lion and the Clever Rabbit and two more tales of wisdom.",
+   "pages": 6,
+   "file": "books/panchatantra-tales.json",
+   "voices": []
+  }
+ ]
+}

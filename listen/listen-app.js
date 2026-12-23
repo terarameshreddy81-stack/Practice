@@ -1,0 +1,938 @@
+/* Listen: Books Read Aloud. Page logic. Needs listen-core.js first. */
+(function () {
+  "use strict";
+  var C = window.ListenCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var LS = window.localStorage;
+  var GLOBAL_OF = {};
+  var CDN = {
+    kokoro: "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js",
+    mammoth: "https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js",
+    pdf: "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs",
+    pdfWorker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs",
+    lame: "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js",
+    zip: "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+    voxshot: "https://cdn.jsdelivr.net/npm/voxshot@0.3.0/dist/index.js",
+    transformers: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js"
+  };
+  GLOBAL_OF[CDN.lame] = "lamejs"; GLOBAL_OF[CDN.zip] = "JSZip"; GLOBAL_OF[CDN.mammoth] = "mammoth";
+  // tests can swap these
+  var Loaders = window.ListenLoaders || {
+    voxshot: function () { return import(CDN.voxshot); },
+    transformers: function () { return import(CDN.transformers); }
+  };
+  var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+
+  function toast(msg, ms) {
+    var t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, ms || 3500);
+  }
+  function loadScript(src) {
+    var g = GLOBAL_OF[src];
+    if (g && window[g]) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script"), t = setTimeout(function () { rej(new Error("Could not load " + src)); }, 30000);
+      s.src = src; s.onload = function () { clearTimeout(t); res(); };
+      s.onerror = function () { clearTimeout(t); rej(new Error("Could not load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function fmtMin(m) {
+    if (m < 1) return "under a minute";
+    if (m < 60) return Math.round(m) + " minutes";
+    var h = Math.floor(m / 60), r = Math.round(m % 60);
+    return h + (h === 1 ? " hour" : " hours") + (r ? " " + r + " minutes" : "");
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+
+  /* ---------- small IndexedDB store ---------- */
+  var DB = (function () {
+    var p = null;
+    function open() {
+      if (p) return p;
+      p = new Promise(function (res, rej) {
+        if (!window.indexedDB) return rej(new Error("no indexedDB"));
+        var r = indexedDB.open("listen-app", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error); };
+      });
+      return p;
+    }
+    function tx(mode, fn) {
+      return open().then(function (db) {
+        return new Promise(function (res, rej) {
+          var t = db.transaction("kv", mode), st = t.objectStore("kv"), out;
+          var rq = fn(st); if (rq) rq.onsuccess = function () { out = rq.result; };
+          t.oncomplete = function () { res(out); }; t.onerror = function () { rej(t.error); };
+        });
+      });
+    }
+    return {
+      get: function (k) { return tx("readonly", function (s) { return s.get(k); }).catch(function () { return undefined; }); },
+      set: function (k, v) { return tx("readwrite", function (s) { s.put(v, k); }).catch(function () {}); },
+      del: function (k) { return tx("readwrite", function (s) { s.delete(k); }).catch(function () {}); },
+      keys: function () { return tx("readonly", function (s) { return s.getAllKeys(); }).catch(function () { return []; }); }
+    };
+  })();
+
+  /* ---------- state ---------- */
+  var S = {
+    catalog: [], book: null, range: "all", voice: "male", quality: "device", accent: "indian",
+    rate: 1, queue: [], idx: 0, playing: false, engine: null, cloned: null, sleepAt: 0, token: 0
+  };
+  var audio = $("player");
+
+  /* ---------- books ---------- */
+  function loadCatalog() {
+    return fetch("books/catalog.json", { cache: "no-cache" }).then(function (r) { return r.json(); })
+      .then(function (c) { S.catalog = c.books || []; })
+      .catch(function () { S.catalog = []; })
+      .then(function () { return DB.get("mybooks"); })
+      .then(function (mine) { S.mine = mine || []; renderBooks(); fillStudioBooks(); });
+  }
+  function renderBooks() {
+    var box = $("bookList"); box.innerHTML = "";
+    var all = S.catalog.map(function (b) { return Object.assign({ kind: "site" }, b); })
+      .concat((S.mine || []).map(function (b) { return Object.assign({ kind: "mine" }, b); }));
+    if (!all.length) { box.innerHTML = '<p class="note">No books yet. Add your own file below.</p>'; return; }
+    all.forEach(function (b) {
+      var el = document.createElement("button"); el.className = "book"; el.type = "button";
+      el.setAttribute("aria-pressed", S.book && S.book.id === b.id ? "true" : "false");
+      el.dataset.id = b.id;
+      var voices = (b.voices || []).map(function (v) { return v.name; }).join(", ");
+      el.innerHTML = "<b></b><small class=a></small><span class=d></span><small class=p></small>";
+      el.querySelector("b").textContent = b.title;
+      el.querySelector(".a").textContent = b.author || (b.kind === "mine" ? "On this device" : "");
+      el.querySelector(".d").textContent = b.desc || "";
+      el.querySelector(".p").textContent = b.pages + " pages" + (voices ? " · cloned voice: " + voices : "") + (b.kind === "mine" ? " · on this device" : "");
+      el.onclick = function () { openBook(b); };
+      box.appendChild(el);
+    });
+  }
+  function getBook(b) {
+    if (b.kind === "mine") return DB.get("book:" + b.id);
+    return fetch(b.file, { cache: "no-cache" }).then(function (r) { return r.json(); });
+  }
+  function openBook(b) {
+    stop();
+    return getBook(b).then(function (book) {
+      if (!book) { toast("That book could not be opened."); return; }
+      S.book = book; S.book.kind = b.kind;
+      Array.prototype.forEach.call(document.querySelectorAll(".book"), function (el) {
+        el.setAttribute("aria-pressed", el.dataset.id === book.id ? "true" : "false");
+      });
+      $("setup").classList.remove("hide"); $("playerBar").classList.remove("hide");
+      $("bookInfo").textContent = book.title + (book.author ? " · " + book.author : "") + " · " + book.pages.length + " pages";
+      $("fromPg").max = $("toPg").max = book.pages.length;
+      $("fromPg").value = 1; $("toPg").value = book.pages.length;
+      var cs = $("chapSel"); cs.innerHTML = "";
+      if (book.chapters && book.chapters.length > 1) {
+        $("chapBox").classList.remove("hide");
+        cs.appendChild(new Option("a chapter…", ""));
+        book.chapters.forEach(function (c) { cs.appendChild(new Option(c.title + " (page " + c.page + ")", c.page)); });
+      } else $("chapBox").classList.add("hide");
+      setRange("all");
+      renderCloned();
+      rebuild(true);
+      $("setup").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  /* ---------- own files ---------- */
+  function readFile(file) {
+    var name = file.name || "My book", ext = (name.split(".").pop() || "").toLowerCase();
+    var title = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+    if (ext === "pdf") {
+      return import(CDN.pdf).then(function (pdfjs) {
+        pdfjs.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
+        return file.arrayBuffer().then(function (buf) { return pdfjs.getDocument({ data: buf }).promise; });
+      }).then(function (doc) {
+        var pages = [], chain = Promise.resolve();
+        for (var i = 1; i <= doc.numPages; i++) (function (n) {
+          chain = chain.then(function () { return doc.getPage(n); }).then(function (pg) { return pg.getTextContent(); })
+            .then(function (tc) {
+              var t = "", lastY = null;
+              tc.items.forEach(function (it) {
+                var y = it.transform ? it.transform[5] : null;
+                if (lastY !== null && y !== null && Math.abs(y - lastY) > 14) t += "\n\n";
+                else if (lastY !== null && Math.abs(y - lastY) > 2) t += " ";
+                t += it.str; lastY = y; if (it.hasEOL) t += " ";
+              });
+              pages.push(C.clean(t).replace(/(\w)-\s+(\w)/g, "$1$2"));
+            });
+        })(i);
+        return chain.then(function () {
+          // keep the book's own page numbers, even for blank pages
+          return C.bookFromText("my-" + Date.now(), title, "", "", { pages: pages.map(function (p) { return p || "(This page has no text.)"; }), source: "pdf" });
+        });
+      });
+    }
+    if (ext === "docx") {
+      return loadScript(CDN.mammoth).then(function () { return file.arrayBuffer(); })
+        .then(function (buf) { return window.mammoth.extractRawText({ arrayBuffer: buf }); })
+        .then(function (r) { return C.bookFromText("my-" + Date.now(), title, "", r.value, { source: "docx" }); });
+    }
+    return file.text().then(function (t) { return C.bookFromText("my-" + Date.now(), title, "", t, { source: "text" }); });
+  }
+  $("fileIn").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    $("fileMsg").textContent = "Reading " + f.name + "…";
+    readFile(f).then(function (book) {
+      if (!book.pages.length || !book.pages.join("").trim()) throw new Error("No text found in that file.");
+      var meta = { id: book.id, title: book.title, author: "", pages: book.pages.length, desc: "" };
+      S.mine = (S.mine || []).concat([meta]);
+      return DB.set("book:" + book.id, book).then(function () { return DB.set("mybooks", S.mine); })
+        .then(function () { $("fileMsg").textContent = "Added " + book.title + " (" + book.pages.length + " pages)."; renderBooks(); fillStudioBooks(); return openBook(Object.assign({ kind: "mine" }, meta)); });
+    }).catch(function (e) {
+      $("fileMsg").textContent = "Sorry, that file could not be read. " + (e && e.message ? e.message : "") + " A scanned PDF has pictures of pages instead of text, so it cannot be read aloud.";
+    });
+  };
+
+  /* ---------- range ---------- */
+  function setRange(kind) {
+    S.range = kind;
+    $("rangeAll").setAttribute("aria-pressed", kind === "all"); $("rangeSome").setAttribute("aria-pressed", kind === "some");
+    $("rangeBox").classList.toggle("hide", kind !== "some");
+  }
+  function currentRange() {
+    if (!S.book) return { from: 1, to: 1 };
+    if (S.range === "all") return { from: 1, to: S.book.pages.length };
+    return C.clampRange(S.book, $("fromPg").value, $("toPg").value);
+  }
+  $("rangeAll").onclick = function () { setRange("all"); rebuild(); };
+  $("rangeSome").onclick = function () { setRange("some"); rebuild(); };
+  $("fromPg").onchange = $("toPg").onchange = function () { var r = currentRange(); $("fromPg").value = r.from; $("toPg").value = r.to; rebuild(); };
+  $("chapSel").onchange = function () {
+    if (!this.value) return;
+    setRange("some"); $("fromPg").value = this.value; $("toPg").value = S.book.pages.length; rebuild(); this.value = "";
+  };
+
+  /* ---------- voice choice ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) {
+    b.onclick = function () { S.voice = b.dataset.voice; markVoice(); rebuild(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-q]"), function (b) {
+    b.onclick = function () { S.quality = b.dataset.q; markVoice(); rebuild(); };
+  });
+  $("accentSel").onchange = function () { S.accent = this.value; markVoice(); rebuild(); };
+  $("rate").oninput = function () {
+    S.rate = parseFloat(this.value); $("rateVal").textContent = S.rate.toFixed(2) + "×";
+    audio.playbackRate = S.rate; LS.setItem("listen.rate", S.rate); updateInfo();
+  };
+  function markVoice() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) { b.setAttribute("aria-pressed", b.dataset.voice === S.voice); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-q]"), function (b) { b.setAttribute("aria-pressed", b.dataset.q === S.quality); });
+    $("stockBox").classList.toggle("hide", S.voice === "cloned");
+    $("clonedBox").classList.toggle("hide", S.voice !== "cloned");
+    var n = "";
+    if (S.voice !== "cloned") {
+      if (S.quality === "device") {
+        var pick = C.pickDeviceVoice(speechVoices(), S.voice, S.accent);
+        if (!pick) n = "This device has no reading voice. Choose Natural instead.";
+        else n = "Voice: " + pick.voice.name + (pick.sure ? "" : " (this device did not say whether it is male or female)") + ". Quick voices cannot be saved as a file.";
+      } else {
+        n = "Voice: " + (S.voice === "male" ? "George (British male)" : "Emma (British female)");
+        if (S.accent === "american") n = "Voice: " + (S.voice === "male" ? "Michael (American male)" : "Heart (American female)");
+        if (S.accent === "indian") n += ". The natural voices have no Indian accent yet, so a British one is used";
+        n += ". The first time, about 90 MB is downloaded; after that it works faster.";
+      }
+    }
+    $("voiceNote").textContent = n;
+    LS.setItem("listen.voice", JSON.stringify({ voice: S.voice, quality: S.quality, accent: S.accent }));
+  }
+  function speechVoices() { return window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+  if (window.speechSynthesis && "onvoiceschanged" in speechSynthesis) speechSynthesis.onvoiceschanged = function () { markVoice(); };
+
+  function renderCloned() {
+    var box = $("clonedList"); box.innerHTML = ""; var prevLabel = S.cloned && S.cloned.label; S.cloned = null;
+    var recs = C.recordedVoices(S.book).map(function (r) { return { kind: "recorded", rec: r, label: r.name + " (" + r.gender + ")" }; });
+    var live = studioVoice();
+    if (live) recs.push({ kind: "live", label: live.name + " (made on this device, read live)" });
+    var sel = recs.filter(function (c) { return c.label === prevLabel; })[0] || recs[0] || null;
+    recs.forEach(function (c, i) {
+      var b = document.createElement("button"); b.className = "opt"; b.type = "button"; b.textContent = c.label;
+      b.setAttribute("aria-pressed", c === sel); b.onclick = function () {
+        S.cloned = c; Array.prototype.forEach.call(box.children, function (x) { x.setAttribute("aria-pressed", x === b); }); rebuild();
+      };
+      box.appendChild(b);
+    });
+    S.cloned = sel;
+    var note = "";
+    if (!recs.length) note = "No cloned voice has been made for this book yet. The author can make one in My voice studio.";
+    else if (S.cloned.kind === "recorded") {
+      var r = currentRange(), have = C.recordedPages(S.cloned.rec, r.from, r.to).length;
+      note = have + " of " + (r.to - r.from + 1) + " chosen pages are recorded in this voice." + (have < r.to - r.from + 1 ? " Pages without a recording are skipped." : "");
+    }
+    $("clonedNote").textContent = note;
+  }
+
+  /* ---------- engines ---------- */
+  // Each engine: say(item, done) starts speaking now and calls done(ok) at the end; stop().
+  var Device = {
+    name: "device",
+    say: function (item, done) {
+      var ss = window.speechSynthesis;
+      if (!ss) { done(false); return; }
+      var u = new SpeechSynthesisUtterance(item.text);
+      var pick = C.pickDeviceVoice(speechVoices(), S.voice, S.accent);
+      if (pick) { u.voice = pick.voice; u.lang = pick.voice.lang; } else u.lang = "en-IN";
+      u.rate = S.rate;
+      var fin = false, end = function (ok) { if (fin) return; fin = true; clearInterval(keep); done(ok); };
+      u.onend = function () { end(true); };
+      u.onerror = function (e) {
+        var er = e && e.error;
+        if (er === "interrupted" || er === "canceled") return end(false);
+        toast(er === "not-allowed" ? "Press play again to start the voice." : "This device's voice stopped (" + (er || "error") + "). Try Natural.");
+        end("error");
+      };
+      // desktop Chrome's online voices stop after about 15 s unless nudged; Android must not be nudged
+      var keep = (!/Android/i.test(navigator.userAgent) && pick && !pick.voice.localService) ?
+        setInterval(function () { if (ss.speaking && !ss.paused) { ss.pause(); ss.resume(); } }, 10000) : 0;
+      ss.speak(u);
+    },
+    stop: function () { if (window.speechSynthesis) speechSynthesis.cancel(); }
+  };
+
+  function playBlob(blob, done) {
+    var url = URL.createObjectURL(blob), fin = false;
+    function end(ok) { if (fin) return; fin = true; audio.onended = audio.onerror = null; URL.revokeObjectURL(url); done(ok); }
+    audio.onended = function () { end(true); }; audio.onerror = function () { end(false); };
+    audio.src = url; audio.playbackRate = S.rate;
+    var p = audio.play(); if (p && p.catch) p.catch(function () { end(false); });
+  }
+  function playUrl(url, done, startAt) {
+    var fin = false;
+    function end(ok) { if (fin) return; fin = true; audio.onended = audio.onerror = null; done(ok); }
+    audio.onended = function () { end(true); }; audio.onerror = function () { end(false); };
+    audio.src = url; audio.playbackRate = S.rate;
+    if (startAt) audio.addEventListener("loadedmetadata", function f() { audio.removeEventListener("loadedmetadata", f); try { audio.currentTime = startAt; } catch (e) {} });
+    var p = audio.play(); if (p && p.catch) p.catch(function () { end(false); });
+  }
+
+  // Sentence audio made ahead of time, for engines that make audio files.
+  function Generator(makeBlob) {
+    var cache = {};
+    function get(i) {
+      if (!cache[i]) cache[i] = makeBlob(S.queue[i], i).catch(function (e) { delete cache[i]; throw e; });
+      return cache[i];
+    }
+    return {
+      say: function (item, done, i) {
+        var tok = S.token;
+        get(i).then(function (blob) {
+          if (tok !== S.token) return;
+          for (var k = 1; k <= 2; k++) if (i + k < S.queue.length) get(i + k).catch(function () {});
+          playBlob(blob, done);
+        }).catch(function (e) { if (tok === S.token) { toast(e.message || "The voice could not be made."); done("error"); } });
+      },
+      stop: function () { audio.pause(); audio.onended = audio.onerror = null; },
+      reset: function () { cache = {}; }
+    };
+  }
+
+  var kokoro = null, kokoroLoading = null;
+  function loadKokoro() {
+    if (kokoro) return Promise.resolve(kokoro);
+    if (kokoroLoading) return kokoroLoading;
+    setWhere("Downloading the natural voice (about 90 MB, only the first time)…");
+    kokoroLoading = import(CDN.kokoro).then(function (m) {
+      var seen = {};
+      return m.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
+        dtype: "q8", device: "wasm",
+        progress_callback: function (p) {
+          if (p && p.status === "progress" && p.total > 1e6) { seen[p.file] = p; var l = 0, t = 0; Object.keys(seen).forEach(function (k) { l += seen[k].loaded; t += seen[k].total; }); setWhere("Downloading the natural voice: " + Math.round(100 * l / t) + "%"); }
+        }
+      });
+    }).then(function (tts) { kokoro = tts; return tts; })
+      .catch(function (e) { kokoroLoading = null; throw new Error("The natural voice could not be downloaded. Check the internet, or choose Quick."); });
+    return kokoroLoading;
+  }
+  function kokoroFloat(text) {
+    return loadKokoro().then(function (tts) { return tts.generate(text, { voice: C.naturalVoice(S.voice, S.accent) }); })
+      .then(function (a) { return { samples: a.audio, rate: a.sampling_rate }; });
+  }
+  var Natural = Generator(function (item) {
+    return kokoroFloat(item.text).then(function (a) { return new Blob([C.encodeWav(a.samples, a.rate)], { type: "audio/wav" }); });
+  });
+  Natural.name = "natural";
+
+  // Cloned voice made on this device, read live by the app's own AI model.
+  var Live = Generator(function (item) {
+    return cloneSpeak(item.text).then(function (a) { return new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }); });
+  });
+  Live.name = "live";
+
+  // Author's recorded pages (one audio file per page).
+  var Recorded = {
+    name: "recorded",
+    say: function (item, done) { playUrl(item.url, done, item.startAt); item.startAt = 0; },
+    stop: function () { audio.pause(); audio.onended = audio.onerror = null; }
+  };
+
+  function chooseEngine() {
+    if (S.voice === "cloned") {
+      if (!S.cloned) return null;
+      return S.cloned.kind === "recorded" ? Recorded : Live;
+    }
+    return S.quality === "natural" ? Natural : Device;
+  }
+
+  /* ---------- queue and reader ---------- */
+  function rebuild(first) {
+    if (!S.book) return;
+    var was = S.playing, at = S.queue[S.idx]; stop();
+    var r = currentRange();
+    if (S.voice === "cloned") renderCloned();
+    S.engine = chooseEngine();
+    if (S.engine === Recorded) {
+      S.queue = C.recordedPages(S.cloned.rec, r.from, r.to).map(function (x, i) { return { page: x.page, si: 0, text: "", url: x.url }; });
+    } else S.queue = C.buildQueue(S.book, r.from, r.to);
+    if (Natural.reset) Natural.reset(); if (Live.reset) Live.reset();
+    S.idx = (at && !first && at.page >= r.from && at.page <= r.to) ? C.queueIndexFor(S.queue, at.page, at.si) : 0;
+    renderReader(r);
+    updateInfo(); highlight();
+    showResume(first);
+    if (was && !first) play();
+  }
+  function renderReader(r) {
+    var box = $("reader"); box.innerHTML = "";
+    var byPage = {};
+    S.queue.forEach(function (q, i) { (byPage[q.page] = byPage[q.page] || []).push(i); });
+    for (var p = r.from; p <= r.to; p++) {
+      var lab = document.createElement("span"); lab.className = "pg"; lab.textContent = "PAGE " + p; lab.id = "pg" + p; box.appendChild(lab);
+      if (S.engine === Recorded) {
+        var raw = document.createElement("p"); raw.className = "s"; raw.dataset.i = (byPage[p] || [""])[0];
+        raw.textContent = S.book.pages[p - 1].replace(/^#+\s*/gm, "");
+        if (!byPage[p]) { raw.style.opacity = ".5"; raw.title = "Not recorded"; raw.removeAttribute("data-i"); }
+        box.appendChild(raw); continue;
+      }
+      var para = document.createElement("p");
+      (byPage[p] || []).forEach(function (i) {
+        var q = S.queue[i];
+        if (C.isHeading(q.text)) { if (para.childNodes.length) box.appendChild(para); para = document.createElement("p"); var h = document.createElement("h3"); h.className = "s"; h.dataset.i = i; h.textContent = q.text; box.appendChild(h); return; }
+        var s = document.createElement("span"); s.className = "s"; s.dataset.i = i; s.textContent = q.text + " ";
+        para.appendChild(s);
+      });
+      if (para.childNodes.length) box.appendChild(para);
+    }
+    box.onclick = function (e) {
+      var t = e.target.closest(".s"); if (!t || t.dataset.i === undefined || t.dataset.i === "") return;
+      jump(parseInt(t.dataset.i, 10), true);
+    };
+  }
+  function highlight() {
+    var on = document.querySelector("#reader .s.on"); if (on) on.classList.remove("on");
+    var el = document.querySelector('#reader .s[data-i="' + S.idx + '"]');
+    if (el) { el.classList.add("on"); var box = $("reader"); var top = el.offsetTop - box.offsetTop - box.clientHeight / 3; box.scrollTo({ top: Math.max(0, top), behavior: "smooth" }); }
+  }
+  function updateInfo() {
+    if (!S.book) return;
+    var r = currentRange(), pages = r.to - r.from + 1;
+    $("rangeInfo").textContent = (S.range === "all" ? "The whole book, " : "Pages " + r.from + " to " + r.to + ", ") +
+      pages + (pages === 1 ? " page" : " pages") + ", about " + fmtMin(C.minutesInRange(S.book, r.from, r.to, S.rate)) + " of listening.";
+    setWhere();
+  }
+  function setWhere(msg) {
+    var q = S.queue[S.idx];
+    $("progBar").style.width = S.queue.length ? (100 * S.idx / S.queue.length) + "%" : "0";
+    if (msg) { $("whereText").textContent = msg; return; }
+    if (!S.book) return;
+    if (!S.queue.length) { $("whereText").textContent = S.voice === "cloned" ? "No recorded pages in this range." : "Nothing to read on these pages."; return; }
+    var ch = chapterOf(q.page);
+    $("whereText").textContent = (S.playing ? "Reading page " : "Ready: page ") + q.page + " of " + S.book.pages.length + (ch ? " · " + ch : "");
+  }
+  function chapterOf(page) {
+    var c = null; (S.book.chapters || []).forEach(function (x) { if (x.page <= page) c = x.title; }); return c;
+  }
+
+  /* ---------- playing ---------- */
+  function play() {
+    if (!S.engine) { toast(S.voice === "cloned" ? "No cloned voice is ready for this book yet." : "No voice available."); return; }
+    if (!S.queue.length) return;
+    if (S.idx >= S.queue.length) S.idx = 0;
+    // let iPhone play audio that is made a moment later
+    if (S.engine !== Device) { audio.src = SILENT; var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {}); }
+    var mins = parseInt($("sleepSel").value, 10);
+    S.sleepAt = mins ? Date.now() + mins * 60000 : 0;
+    S.playing = true; S.token++; setPlayIcon(); hideResume(); step();
+  }
+  function step() {
+    if (!S.playing) return;
+    if (S.idx >= S.queue.length) { S.playing = false; setPlayIcon(); setWhere("Finished. " + (S.range === "all" ? "That is the end of the book." : "That is the end of the pages you chose.")); clearPos(); return; }
+    if (S.sleepAt && Date.now() > S.sleepAt) { pause(); setWhere("Stopped by the timer. Press play to go on."); return; }
+    var tok = S.token, i = S.idx, item = S.queue[i];
+    highlight(); setWhere(); savePos(); mediaMeta(item);
+    S.engine.say(item, function (ok) {
+      if (tok !== S.token || !S.playing) return;
+      if (ok === "error") { pause(); return; }
+      S.idx = i + 1; step();
+    }, i);
+  }
+  function pause() {
+    S.playing = false; S.token++;
+    if (S.engine === Recorded && S.queue[S.idx]) S.queue[S.idx].startAt = audio.currentTime || 0;
+    if (S.engine) S.engine.stop();
+    setPlayIcon(); savePos(); setWhere();
+  }
+  function stop() { if (S.playing) pause(); }
+  function jump(i, keepPlaying) {
+    var was = S.playing; pause();
+    S.idx = Math.max(0, Math.min(S.queue.length - 1, i));
+    highlight(); setWhere(); savePos();
+    if (was || keepPlaying) play();
+  }
+  function pageStart(dir) {
+    if (!S.queue.length) return;
+    var cur = S.queue[S.idx].page, i = S.idx;
+    if (dir < 0) {
+      // first go to the start of this page, then to the page before
+      var startThis = S.queue.findIndex(function (q) { return q.page === cur; });
+      if (S.idx > startThis) i = startThis;
+      else { var prevPg = S.queue.slice(0, startThis).reverse()[0]; i = prevPg ? S.queue.findIndex(function (q) { return q.page === prevPg.page; }) : 0; }
+    } else {
+      var nx = S.queue.findIndex(function (q) { return q.page > cur; });
+      if (nx < 0) return;
+      i = nx;
+    }
+    jump(i);
+  }
+  function setPlayIcon() {
+    $("playBtn").textContent = S.playing ? "⏸" : "▶";
+    $("playBtn").setAttribute("aria-label", S.playing ? "Pause" : "Play");
+    if (navigator.mediaSession) navigator.mediaSession.playbackState = S.playing ? "playing" : "paused";
+  }
+  $("playBtn").onclick = function () { if (S.playing) pause(); else play(); };
+  $("prevS").onclick = function () { jump(S.idx - 1); };
+  $("nextS").onclick = function () { jump(S.idx + 1); };
+  $("prevPg").onclick = function () { pageStart(-1); };
+  $("nextPg").onclick = function () { pageStart(1); };
+  document.addEventListener("keydown", function (e) {
+    if (e.target.matches("input,select,textarea") || $("viewListen").classList.contains("hide")) return;
+    if (e.code === "Space") { e.preventDefault(); $("playBtn").click(); }
+  });
+  function mediaMeta(item) {
+    if (!navigator.mediaSession || !window.MediaMetadata) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: S.book.title + " · page " + item.page, artist: S.book.author || "Listen" });
+      navigator.mediaSession.setActionHandler("play", play);
+      navigator.mediaSession.setActionHandler("pause", pause);
+      navigator.mediaSession.setActionHandler("nexttrack", function () { pageStart(1); });
+      navigator.mediaSession.setActionHandler("previoustrack", function () { pageStart(-1); });
+    } catch (e) {}
+  }
+
+  /* ---------- resume ---------- */
+  function posId() { return S.book.id; }
+  function savePos() {
+    if (!S.book || !S.queue[S.idx]) return;
+    var r = currentRange(), q = S.queue[S.idx];
+    C.savePos(LS, posId(), { page: q.page, si: q.si, range: S.range, from: r.from, to: r.to, startAt: q.startAt || 0 });
+  }
+  function clearPos() { try { LS.removeItem("listen.pos." + posId()); } catch (e) {} }
+  var pendingPos = null;
+  function showResume(first) {
+    pendingPos = null; $("resumeCard").classList.add("hide");
+    if (!first) return;
+    var p = C.loadPos(LS, posId()); if (!p) return;
+    if (p.page === 1 && !p.si) return;
+    pendingPos = p;
+    $("resumeText").textContent = "You stopped at page " + p.page + (chapterOf(p.page) ? " (" + chapterOf(p.page) + ")" : "") + ".";
+    $("resumeCard").classList.remove("hide");
+  }
+  function hideResume() { $("resumeCard").classList.add("hide"); }
+  $("resumeBtn").onclick = function () {
+    var p = pendingPos; if (!p) return;
+    if (p.range === "some") { setRange("some"); $("fromPg").value = p.from; $("toPg").value = p.to; }
+    else setRange("all");
+    rebuild();
+    S.idx = C.queueIndexFor(S.queue, p.page, p.si);
+    if (S.engine === Recorded && S.queue[S.idx]) S.queue[S.idx].startAt = p.startAt || 0;
+    highlight(); play();
+  };
+  $("restartBtn").onclick = function () { clearPos(); hideResume(); S.idx = 0; highlight(); play(); };
+
+  /* ---------- save as a file ---------- */
+  var dlBusy = false;
+  function mp3FromFloat(samples, rate) {
+    return loadScript(CDN.lame).then(function () {
+      var enc = new window.lamejs.Mp3Encoder(1, rate, 64), out = [], block = 1152, i16 = new Int16Array(samples.length);
+      for (var i = 0; i < samples.length; i++) { var s = Math.max(-1, Math.min(1, samples[i])); i16[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+      for (var j = 0; j < i16.length; j += block) { var b = enc.encodeBuffer(i16.subarray(j, j + block)); if (b.length) out.push(new Uint8Array(b)); }
+      var e = enc.flush(); if (e.length) out.push(new Uint8Array(e));
+      return new Blob(out, { type: "audio/mpeg" });
+    }).catch(function () { return new Blob([C.encodeWav(samples, rate)], { type: "audio/wav" }); });
+  }
+  $("dlBtn").onclick = function () {
+    if (!S.book) return;
+    if (dlBusy) { dlBusy = false; return; }
+    var r = currentRange(), base = C.slug(S.book.title) + "-pages-" + r.from + "-" + r.to, msg = $("dlMsg");
+    if (S.engine === Device) { msg.textContent = "The quick voice cannot be saved. Choose Natural or Cloned voice to save a file."; return; }
+    var pages = r.to - r.from + 1;
+    if (S.engine !== Recorded && pages > 40 && !confirm("Making " + pages + " pages of audio on this device can take a long time. Go on?")) return;
+    dlBusy = true; $("dlBtn").textContent = "Stop saving";
+    var done = function (blob, ext) { dlBusy = false; $("dlBtn").textContent = "Save as an audio file"; if (blob) { saveBlob(blob, base + "." + ext); msg.textContent = "Saved " + base + "." + ext; } };
+    var fail = function (e) { dlBusy = false; $("dlBtn").textContent = "Save as an audio file"; msg.textContent = e.message || "Could not save the audio."; };
+    var items = S.queue.slice(), parts = [], k = 0;
+    if (S.engine === Recorded) {
+      var chain = Promise.resolve();
+      items.forEach(function (it, n) { chain = chain.then(function () { if (!dlBusy) throw new Error("Stopped."); msg.textContent = "Collecting page " + it.page + "…"; return fetch(it.url).then(function (x) { return x.blob(); }).then(function (b) { parts.push(b); }); }); });
+      chain.then(function () { done(new Blob(parts, { type: "audio/mpeg" }), "mp3"); }).catch(fail);
+      return;
+    }
+    var floats = [], sr = 24000;
+    (function next() {
+      if (!dlBusy) return fail(new Error("Stopped."));
+      if (k >= items.length) {
+        msg.textContent = "Packing the file…";
+        return mp3FromFloat(C.concatFloat(floats, Math.round(sr * 0.25)), sr).then(function (b) { done(b, b.type === "audio/mpeg" ? "mp3" : "wav"); });
+      }
+      msg.textContent = "Making sentence " + (k + 1) + " of " + items.length + "…";
+      var make = S.engine === Live ? cloneSpeak(items[k].text).then(function (a) { return { samples: a.samples, rate: a.sampleRate }; }) : kokoroFloat(items[k].text);
+      make.then(function (a) { floats.push(a.samples); sr = a.rate; k++; next(); }).catch(fail);
+    })();
+  };
+
+  /* ---------- tabs ---------- */
+  function showTab(which) {
+    $("tabListen").setAttribute("aria-selected", which === "listen"); $("tabStudio").setAttribute("aria-selected", which === "studio");
+    $("viewListen").classList.toggle("hide", which !== "listen"); $("viewStudio").classList.toggle("hide", which !== "studio");
+    $("playerBar").classList.toggle("hide", which !== "listen" || !S.book);
+    if (which === "studio") stop();
+    if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which);
+  }
+  $("tabListen").onclick = function () { showTab("listen"); if (S.book) renderCloned(); };
+  $("tabStudio").onclick = function () { showTab("studio"); };
+
+  /* =================== STUDIO =================== */
+  var ST = { consent: null, samples: [], making: false };
+  var MIN_SAMPLE_SECS = 10;
+  function studioVoice() { try { return JSON.parse(LS.getItem("listen.clonevoice") || "null"); } catch (e) { return null; } }
+  function today() { return new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }); }
+  function consentLine() { return C.consentText($("spName").value.trim(), today()); }
+  function refreshConsent() { $("consentLine").textContent = consentLine(); }
+  $("spName").oninput = function () { LS.setItem("listen.spname", this.value); refreshConsent(); gate(); };
+  $("spGender").onchange = function () { LS.setItem("listen.spgender", this.value); };
+  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) $("phoneWarn").classList.remove("hide");
+
+  /* ---- the voice model (Chatterbox through VoxShot, runs in this browser) ---- */
+  var vox = null, voxLoading = null, voxVoice = null;
+  function loadVox(onPct) {
+    if (vox) return Promise.resolve(vox);
+    if (voxLoading) return voxLoading;
+    var files = {};
+    voxLoading = Loaders.voxshot().then(function (V) {
+      var engine = new V.ChatterboxEngine({
+        loadModule: Loaders.transformers,
+        onProgress: function (p) {
+          if (!p || p.status !== "progress" || !p.total) return;
+          files[p.file || p.name] = p; var l = 0, t = 0;
+          Object.keys(files).forEach(function (k) { l += files[k].loaded || 0; t += files[k].total || 0; });
+          if (onPct && t) onPct(Math.min(100, Math.round(100 * l / t)), t);
+        }
+      });
+      return V.VoxShot.create({ engine: engine, device: "auto", minChunkLength: 20 });
+    }).then(function (t) { vox = t; return t; })
+      .catch(function (e) { voxLoading = null; throw new Error("The voice model could not be loaded on this device. " + (e && e.message ? e.message : "")); });
+    return voxLoading;
+  }
+  function useCloned() {
+    var v = studioVoice(); if (!v) return Promise.reject(new Error("Make your cloned voice in My voice studio first."));
+    return loadVox(function (p) { setWhere("Loading the voice model: " + p + "%"); }).then(function (t) {
+      if (voxVoice === v.id) return t;
+      return t.useVoice(v.id).then(function () { voxVoice = v.id; return t; });
+    });
+  }
+  function cloneSpeak(text, signal) {
+    return useCloned().then(function (t) { return t.speak(text, signal ? { signal: signal } : {}); });
+  }
+
+  // Record from the microphone; stop() gives {wav, secs, heard, canHear}
+  function startRecording(onHeard) {
+    if (!navigator.mediaDevices || !window.MediaRecorder) return Promise.reject(new Error("This browser cannot record. Try Chrome or Safari."));
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
+      var mr = new MediaRecorder(stream), chunks = [], rec = null, heard = "";
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.start();
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (onHeard && SR) {
+        try {
+          rec = new SR(); rec.lang = "en-IN"; rec.continuous = true; rec.interimResults = true;
+          rec.onresult = function (ev) { var t = ""; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + " "; heard = t; onHeard(t); };
+          rec.onerror = function () {}; rec.start();
+        } catch (e) { rec = null; }
+      }
+      return {
+        stop: function () {
+          return new Promise(function (res) {
+            mr.onstop = function () {
+              stream.getTracks().forEach(function (t) { t.stop(); });
+              var blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+              toWav(blob).then(function (w) { res({ wav: w.blob, secs: w.secs, heard: heard, canHear: !!rec }); })
+                .catch(function () { res({ wav: blob, secs: 0, heard: heard, canHear: !!rec }); });
+            };
+            if (rec) try { rec.stop(); } catch (e) {}
+            mr.stop();
+          });
+        }
+      };
+    });
+  }
+  // Any recording -> one channel, 24 kHz WAV (the voice model's own rate)
+  function toWav(blob) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    return blob.arrayBuffer().then(function (buf) {
+      var ac = new AC();
+      return new Promise(function (res, rej) { ac.decodeAudioData(buf, res, rej); }).then(function (ab) {
+        if (ac.close) ac.close();
+        var secs = ab.duration, target = 24000;
+        var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        var off = new OAC(1, Math.max(1, Math.ceil(secs * target)), target);
+        var src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
+        return off.startRendering().then(function (out) {
+          return { blob: new Blob([C.encodeWav(out.getChannelData(0), target)], { type: "audio/wav" }), secs: secs };
+        });
+      });
+    });
+  }
+  function wavPcm(blob) { return blob.arrayBuffer().then(function (b) { return C.decodeWav16(b); }); }
+
+  var recCtl = null;
+  $("recConsent").onclick = function () {
+    var btn = this;
+    if (!$("spName").value.trim()) { toast("Please type your full name first."); $("spName").focus(); return; }
+    if (recCtl) {
+      btn.disabled = true;
+      recCtl.stop().then(function (r) {
+        recCtl = null; btn.disabled = false; btn.textContent = "Record again";
+        var score = r.canHear ? C.consentMatch(consentLine(), r.heard) : null;
+        $("ownVoice").checked = false;
+        ST.consent = { wav: r.wav, secs: r.secs, date: new Date().toISOString().slice(0, 10), name: $("spName").value.trim(), text: consentLine(), score: score };
+        DB.set("studio:consent", ST.consent);
+        showConsent(); gate();
+      });
+      return;
+    }
+    startRecording(function (t) { $("consentState").textContent = "Heard: " + t.slice(-80); }).then(function (ctl) {
+      recCtl = ctl; btn.textContent = "Stop"; $("consentState").textContent = "Recording… read the line, then press Stop.";
+    }).catch(function (e) { toast(e.message || "The microphone could not be used. Allow the microphone and try again."); });
+  };
+  function showConsent() {
+    var c = ST.consent; if (!c) return;
+    var a = $("consentAudio"); a.src = URL.createObjectURL(c.wav); a.classList.remove("hide");
+    $("consentState").textContent = "Consent recorded on " + c.date + (c.secs ? ", " + Math.round(c.secs) + " seconds" : "") + ".";
+    if (c.score === null || c.score === undefined) $("consentCheck").innerHTML = '<span class="note">This browser cannot check the spoken words. Listen back to make sure the whole line was read.</span>';
+    else if (c.score >= C.CONSENT_PASS) $("consentCheck").innerHTML = '<span class="ok">The consent line was heard (' + Math.round(c.score * 100) + "% of the words).</span>";
+    else $("consentCheck").innerHTML = '<span class="warn">Only ' + Math.round(c.score * 100) + "% of the consent words were heard. Please record it again, clearly and in full.</span>";
+  }
+  function consentOk() {
+    var c = ST.consent;
+    return !!(c && $("ownVoice").checked && (c.score === null || c.score === undefined || c.score >= C.CONSENT_PASS) && c.name === $("spName").value.trim());
+  }
+  $("ownVoice").onchange = function () { if (ST.consent) { ST.consent.ticked = this.checked; DB.set("studio:consent", ST.consent); } gate(); };
+
+  function addSample(wav, secs, from) {
+    ST.samples.push({ wav: wav, secs: secs, at: Date.now(), from: from });
+    DB.set("studio:samples", ST.samples); showSamples(); gate();
+  }
+  var sampleCtl = null;
+  $("recSample").onclick = function () {
+    var btn = this;
+    if (sampleCtl) {
+      btn.disabled = true;
+      sampleCtl.stop().then(function (r) { sampleCtl = null; btn.disabled = false; btn.textContent = "Record another part"; addSample(r.wav, r.secs, "recorded"); });
+      return;
+    }
+    if (ST.samples.length >= 3) { toast("Three parts are enough. Delete one to record again."); return; }
+    startRecording(null).then(function (ctl) { sampleCtl = ctl; btn.textContent = "Stop"; $("sampleState").textContent = "Recording… read the passage, then press Stop."; })
+      .catch(function (e) { toast(e.message || "The microphone could not be used."); });
+  };
+  $("sampleFile").onchange = function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    if (ST.samples.length >= 3) { toast("Three parts are enough. Delete one first."); return; }
+    toWav(f).then(function (w) { addSample(w.blob, w.secs, "file"); })
+      .catch(function () { toast("That audio file could not be read. Try an MP3, M4A or WAV file."); });
+  };
+  function totalSecs() { return ST.samples.reduce(function (a, s) { return a + (s.secs || 0); }, 0); }
+  function showSamples() {
+    var ul = $("sampleList"); ul.innerHTML = "";
+    ST.samples.forEach(function (s, i) {
+      var li = document.createElement("li"), au = document.createElement("audio"), del = document.createElement("button");
+      au.controls = true; au.src = URL.createObjectURL(s.wav); au.style.maxWidth = "100%";
+      del.className = "btn ghost"; del.textContent = "Delete"; del.style.marginLeft = "8px";
+      del.onclick = function () { ST.samples.splice(i, 1); DB.set("studio:samples", ST.samples); showSamples(); gate(); };
+      li.appendChild(document.createTextNode("Part " + (i + 1) + (s.from === "file" ? " (added file" : " (recorded") + (s.secs ? ", " + Math.round(s.secs) + " s) " : ") ")));
+      li.appendChild(au); li.appendChild(del); ul.appendChild(li);
+    });
+    var t = totalSecs();
+    $("sampleState").textContent = ST.samples.length ? "Recorded " + Math.round(t) + " seconds in all." + (t < MIN_SAMPLE_SECS ? " Please record at least " + MIN_SAMPLE_SECS + " seconds." : " That is enough.") : (consentOk() ? "Ready to record." : "Record your consent first.");
+  }
+  $("saveRecs").onclick = function () {
+    var name = C.slug($("spName").value || "voice"), files = [];
+    if (ST.consent) files.push({ n: name + "-consent-" + ST.consent.date + ".wav", b: ST.consent.wav });
+    ST.samples.forEach(function (s, i) { files.push({ n: name + "-sample-" + (i + 1) + ".wav", b: s.wav }); });
+    loadScript(CDN.zip).then(function () {
+      var z = new window.JSZip();
+      files.forEach(function (f) { z.file(f.n, f.b); });
+      z.file("consent.txt", "Name: " + (ST.consent && ST.consent.name) + "\nDate: " + (ST.consent && ST.consent.date) + "\nConsent line read aloud:\n" + (ST.consent && ST.consent.text) + "\n");
+      return z.generateAsync({ type: "blob" }).then(function (b) { saveBlob(b, name + "-voice-recordings.zip"); });
+    }).catch(function () { files.forEach(function (f) { saveBlob(f.b, f.n); }); });
+  };
+
+  // The voice is copied from the longest sample, cut to 12 seconds (the model uses 5 to 15).
+  function bestSample() {
+    var s = ST.samples.slice().sort(function (a, b) { return (b.secs || 0) - (a.secs || 0); })[0];
+    return wavPcm(s.wav).then(function (p) { return C.clipPcm(p, 0.3, 12); });
+  }
+  $("makeVoice").onclick = function () {
+    if (!consentOk() || totalSecs() < MIN_SAMPLE_SECS) return;
+    var btn = this, name = $("spName").value.trim(), g = $("spGender").value;
+    btn.disabled = true; ST.making = true;
+    $("makeState").textContent = "Loading the voice model…";
+    loadVox(function (p, total) { $("loadBar").style.width = p + "%"; $("makeState").textContent = "Downloading the voice model: " + p + "% of " + Math.round(total / 1e6) + " MB (only the first time)…"; })
+      .then(function (t) {
+        $("loadBar").style.width = "100%";
+        $("makeState").textContent = "Checking that the sample is the same voice as the consent…";
+        return wavPcm(ST.consent.wav).then(function (cp) { return t.cloneVoice(C.clipPcm(cp, 0.3, 12)); })
+          .then(function (cv) {
+            return bestSample().then(function (sp) { return t.cloneVoice(sp); }).then(function (sv) {
+              var sim = C.cosine(cv.vector, sv.vector);
+              $("speakerCheck").innerHTML = sim >= C.SAME_SPEAKER
+                ? '<span class="ok">The sample matches the consent voice (' + sim.toFixed(2) + ").</span>"
+                : '<span class="warn">The sample does not sound like the person who read the consent line (' + sim.toFixed(2) + "). Only the person who gave consent can be cloned. If this is wrong, record the sample here, in the same room as the consent.</span>";
+              if (sim < C.SAME_SPEAKER) throw new Error("Not the same voice, so no cloned voice was made.");
+              var id = "voice-" + C.slug(name) + "-" + Date.now();
+              return t.saveVoice(id).then(function () {
+                voxVoice = id;
+                LS.setItem("listen.clonevoice", JSON.stringify({ id: id, name: name, gender: g, consent: ST.consent.date, match: Math.round(sim * 100) / 100, model: "Chatterbox" }));
+                $("makeState").innerHTML = '<span class="ok">Your cloned voice is ready. Press "Hear my cloned voice".</span>';
+                showVoice();
+              });
+            });
+          });
+      })
+      .catch(function (e) { $("makeState").textContent = e.message || "The cloned voice could not be made."; })
+      .then(function () { ST.making = false; gate(); });
+  };
+  function showVoice() {
+    var v = studioVoice();
+    $("voiceState").textContent = v ? "Cloned voice: " + v.name + " (" + v.gender + "), consent recorded " + v.consent + "." : "";
+  }
+  $("testVoice").onclick = function () {
+    var btn = this; btn.disabled = true; $("voiceState").textContent = "Making a short test…";
+    audio.src = SILENT; var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {});
+    cloneSpeak("Hello. This is my cloned voice. Welcome to my books, and happy listening.")
+      .then(function (a) { playBlob(new Blob([C.encodeWav(a.samples, a.sampleRate)], { type: "audio/wav" }), function () {}); showVoice(); })
+      .catch(function (e) { $("voiceState").textContent = e.message; })
+      .then(function () { btn.disabled = false; });
+  };
+
+  function gate() {
+    var ok = consentOk();
+    $("recSample").disabled = !ok && !sampleCtl;
+    $("sampleFile").disabled = !ok;
+    if (!ST.samples.length) $("sampleState").textContent = ok ? "Ready to record." : (ST.consent ? "Tick the box above to go on." : "Record your consent first.");
+    $("saveRecs").disabled = !ST.consent;
+    $("makeVoice").disabled = !(ok && totalSecs() >= MIN_SAMPLE_SECS) || ST.making;
+    if (!ST.making) {
+      if (!ok) $("makeState").textContent = "Record your consent first (step 2).";
+      else if (totalSecs() < MIN_SAMPLE_SECS) $("makeState").textContent = "Record at least " + MIN_SAMPLE_SECS + " seconds of sample (step 3).";
+      else if (/^Record /.test($("makeState").textContent)) $("makeState").textContent = "";
+    }
+    var v = studioVoice();
+    $("testVoice").disabled = !v;
+    $("stMake").disabled = !v || ST.making;
+  }
+
+  /* ---- step 5: make a book's audio ---- */
+  var stBooks = [], stBook = null, stAbort = null;
+  function fillStudioBooks() {
+    var sel = $("stBook"); sel.innerHTML = ""; stBooks = [];
+    S.catalog.forEach(function (b) { stBooks.push(Object.assign({ kind: "site" }, b)); });
+    (S.mine || []).forEach(function (b) { stBooks.push(Object.assign({ kind: "mine" }, b)); });
+    stBooks.forEach(function (b, i) { sel.appendChild(new Option(b.title + " (" + b.pages + " pages)", i)); });
+    stPick();
+  }
+  function stPick() {
+    var b = stBooks[$("stBook").value]; if (!b) return;
+    getBook(b).then(function (book) {
+      stBook = book; $("stFrom").max = $("stTo").max = book.pages.length; $("stFrom").value = 1; $("stTo").value = book.pages.length; stCost(); refreshPack();
+    });
+  }
+  function stCost() {
+    if (!stBook) return;
+    var r = C.clampRange(stBook, $("stFrom").value, $("stTo").value);
+    $("stCost").textContent = "Pages " + r.from + " to " + r.to + ": about " + fmtMin(C.minutesInRange(stBook, r.from, r.to)) + " of audio. It is free; it only uses this computer's time.";
+  }
+  $("stBook").onchange = stPick; $("stFrom").onchange = $("stTo").onchange = stCost;
+  function packKey(page) { var v = studioVoice(); return "page:" + (v && v.id) + ":" + stBook.id + ":" + page; }
+  function refreshPack() {
+    if (!stBook) return;
+    DB.keys().then(function (ks) {
+      var v = studioVoice(), pre = "page:" + (v && v.id) + ":" + stBook.id + ":";
+      var have = ks.filter(function (k) { return String(k).indexOf(pre) === 0; }).length;
+      $("stPack").disabled = !have;
+      $("stState").textContent = have ? have + " of " + stBook.pages.length + " pages of this book are made in your voice." : "";
+    });
+  }
+  $("stMake").onclick = function () {
+    var r = C.clampRange(stBook, $("stFrom").value, $("stTo").value), p = r.from, n = r.to - r.from + 1, done = 0;
+    ST.making = true; gate(); $("stStop").classList.remove("hide");
+    stAbort = window.AbortController ? new AbortController() : null;
+    var t0 = Date.now();
+    (function next() {
+      if (!ST.making || p > r.to) { ST.making = false; $("stStop").classList.add("hide"); gate(); refreshPack(); return; }
+      var page = p, k = packKey(page);
+      DB.get(k).then(function (hit) {
+        if (hit) return;
+        var left = done ? " About " + fmtMin((Date.now() - t0) / 60000 / done * (n - done)) + " left." : "";
+        $("stState").textContent = "Making page " + page + " (" + (done + 1) + " of " + n + ")…" + left;
+        var text = stBook.pages[page - 1].replace(/^#+\s*/gm, "");
+        return cloneSpeak(text, stAbort && stAbort.signal).then(function (a) { return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });
+      }).then(function () { done++; $("stBar").style.width = (100 * done / n) + "%"; p++; next(); })
+        .catch(function (e) { ST.making = false; $("stStop").classList.add("hide"); $("stState").textContent = (e && e.name === "AbortError" ? "Stopped." : (e.message || "Something went wrong.")) + " Pages made so far are kept."; gate(); refreshPack(); });
+    })();
+  };
+  $("stStop").onclick = function () { ST.making = false; if (stAbort) stAbort.abort(); };
+  $("stPack").onclick = function () {
+    var v = studioVoice(); if (!v || !stBook) return;
+    var dirName = C.slug(v.name);
+    loadScript(CDN.zip).then(function () {
+      var z = new window.JSZip(), list = { name: v.name, gender: v.gender, kind: "cloned", consent: v.consent, made: new Date().toISOString().slice(0, 10), pages: {} }, chain = Promise.resolve();
+      for (var pg = 1; pg <= stBook.pages.length; pg++) (function (page) {
+        chain = chain.then(function () { return DB.get(packKey(page)); }).then(function (b) {
+          if (!b) return;
+          var fn = "audio/" + stBook.id + "/" + dirName + "/p" + C.pad3(page) + (b.type === "audio/wav" ? ".wav" : ".mp3");
+          z.file(fn, b); list.pages[String(page)] = fn;
+        });
+      })(pg);
+      return chain.then(function () {
+        z.file("voice.json", JSON.stringify({ book: stBook.id, title: stBook.title, audio: list }, null, 1));
+        if (ST.consent) z.file("consent/" + dirName + "-consent-" + ST.consent.date + ".wav", ST.consent.wav);
+        return z.generateAsync({ type: "blob" });
+      }).then(function (b) { saveBlob(b, stBook.id + "-" + dirName + "-audiobook.zip"); });
+    }).catch(function () { toast("The pack could not be made on this browser."); });
+  };
+
+  /* ---------- start ---------- */
+  (function init() {
+    try { var v = JSON.parse(LS.getItem("listen.voice") || "null"); if (v) { S.voice = v.voice || "male"; S.quality = v.quality || "device"; S.accent = v.accent || "indian"; } } catch (e) {}
+    $("accentSel").value = S.accent;
+    var r = parseFloat(LS.getItem("listen.rate")); if (r) { S.rate = r; $("rate").value = r; $("rateVal").textContent = r.toFixed(2) + "×"; }
+    $("spName").value = LS.getItem("listen.spname") || ""; $("spGender").value = LS.getItem("listen.spgender") || "male";
+    refreshConsent(); markVoice();
+    Promise.all([DB.get("studio:consent"), DB.get("studio:samples")]).then(function (x) {
+      if (x[0]) { ST.consent = x[0]; showConsent(); $("ownVoice").checked = !!x[0].ticked; }
+      if (x[1]) ST.samples = x[1];
+      showSamples(); showVoice(); gate();
+    });
+    loadCatalog();
+    showTab(location.hash === "#studio" ? "studio" : "listen");
+    window.addEventListener("pagehide", function () { if (S.playing) savePos(); });
+  })();
+
+  window.ListenApp = { S: S, ST: ST, openBook: openBook, play: play, pause: pause, jump: jump, rebuild: rebuild, setRange: setRange, readFile: readFile, gate: gate, consentOk: consentOk, DB: DB };
+})();

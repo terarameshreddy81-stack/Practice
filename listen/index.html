@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen: Books Read Aloud</title>
+<meta name="description" content="Choose a book, choose the pages, choose a male, female or cloned voice, and listen. For listeners who would rather hear a book than read it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#170a0d);--paper:light-dark(#ffffff,#22121a);--ink:light-dark(#2a0f14,#f3e9dc);--soft:light-dark(#6e5a5d,#bba8a6);--accent:light-dark(#8c1427,#e8b04b);--onaccent:light-dark(#ffffff,#1a0b0e);--gold:light-dark(#b8891f,#e8b04b);--bandgold:#f0cf7a;--line:light-dark(#ecdcc8,#3a2228);--tint:light-dark(#f8efe0,#2c1820);--good:light-dark(#0f7a3d,#5fd08c);--bad:light-dark(#b3261e,#ff8a80);--hl:light-dark(#fde7a6,#5a3d10)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.12;margin:0;text-wrap:balance}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+.band{background:radial-gradient(120% 140% at 0% 0%,#a01b33 0%,#6e0c1c 55%,#4a0812 100%);color:#fff8ea;border-bottom:4px solid var(--bandgold);padding-block:clamp(18px,3vw,32px)}
+.eyebrow{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:13px;letter-spacing:.06em;color:var(--bandgold)}
+h1{font-size:clamp(28px,5vw,44px)}
+.band p{margin:.4em 0 0;max-width:46em;opacity:.92}
+.tabs{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.tab{border:2px solid var(--bandgold);background:transparent;color:#fff8ea;border-radius:999px;padding:8px 18px;font:inherit;font-weight:700;cursor:pointer}
+.tab[aria-selected=true]{background:var(--bandgold);color:#4a0812}
+main{padding-block:22px 60px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.4vw,22px);margin-bottom:16px;box-shadow:0 1px 0 var(--line)}
+.card h2{font-size:clamp(19px,2.6vw,24px);margin-bottom:10px}
+.step{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--onaccent);font:700 15px/1 "Atkinson Hyperlegible",sans-serif;margin-right:8px;vertical-align:2px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.book{text-align:left;border:2px solid var(--line);background:var(--tint);border-radius:14px;padding:14px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.book[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.book b{font-size:17px}.book small{color:var(--soft)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+label.inl{display:inline-flex;gap:6px;align-items:center}
+input[type=number]{width:5.5em}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{width:100%;min-height:120px}
+.btn{border:0;background:var(--accent);color:var(--onaccent);border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.rec{background:var(--bad);color:#fff}
+.note{color:var(--soft);font-size:15px;margin:.4em 0}
+.ok{color:var(--good);font-weight:700}.warn{color:var(--bad);font-weight:700}
+.player{position:sticky;bottom:0;z-index:5}
+.controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.cbtn{width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-size:20px;cursor:pointer;display:grid;place-items:center}
+.cbtn.big{width:72px;height:72px;background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-size:28px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.where{text-align:center;font-weight:700;margin-top:6px}
+.reader{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--tint);line-height:1.75;font-size:18px}
+.reader h3{font-size:18px;margin:6px 0}
+.reader .s{cursor:pointer;border-radius:4px}
+.reader .s.on{background:var(--hl);box-shadow:0 0 0 2px var(--hl)}
+.pg{font:700 12px/1 "Atkinson Hyperlegible",sans-serif;color:var(--soft);display:block;margin:14px 0 6px;letter-spacing:.05em}
+.hide{display:none!important}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--tint)}
+.list{margin:6px 0;padding-left:20px}
+.consent{font-size:19px;line-height:1.6;border-left:4px solid var(--gold);padding:8px 14px;background:var(--tint);border-radius:0 10px 10px 0}
+details summary{cursor:pointer;font-weight:700}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;max-width:92vw}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="eyebrow"><a href="../" style="color:inherit;text-decoration:none">&larr; WISDOM &amp; WORDS PRACTICE HUB</a></div>
+  <h1>Listen: Books Read Aloud</h1>
+  <p>Choose a book, choose the pages, choose a voice, and listen. It remembers where you stopped.</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabListen" aria-selected="true">Listen</button>
+    <button class="tab" role="tab" id="tabStudio" aria-selected="false">My voice studio</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+<!-- ============ LISTEN ============ -->
+<section id="viewListen">
+  <div class="card">
+    <h2><span class="step">1</span>Choose a book</h2>
+    <div class="books" id="bookList"><p class="note">Loading the books…</p></div>
+    <details style="margin-top:12px"><summary>Listen to my own file</summary>
+      <p class="note">A Word file (.docx), PDF or text file. It stays on this phone or computer and is not sent anywhere.</p>
+      <input type="file" id="fileIn" accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      <p class="note" id="fileMsg"></p>
+    </details>
+  </div>
+
+  <div id="setup" class="hide">
+    <div class="card">
+      <h2><span class="step">2</span>Choose the pages</h2>
+      <p id="bookInfo" class="note"></p>
+      <div class="opts" role="radiogroup" aria-label="Pages">
+        <button class="opt" id="rangeAll" aria-pressed="true">The whole book</button>
+        <button class="opt" id="rangeSome" aria-pressed="false">Some pages</button>
+      </div>
+      <div id="rangeBox" class="row hide" style="margin-top:10px">
+        <label class="inl">From page <input type="number" id="fromPg" min="1" value="1"></label>
+        <label class="inl">to page <input type="number" id="toPg" min="1" value="1"></label>
+      </div>
+      <div id="chapBox" class="row hide" style="margin-top:10px">
+        <label class="inl">Or start at <select id="chapSel"></select></label>
+      </div>
+      <p class="note" id="rangeInfo"></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">3</span>Choose a voice</h2>
+      <div class="opts" role="radiogroup" aria-label="Voice">
+        <button class="opt" data-voice="male" aria-pressed="true">Male voice</button>
+        <button class="opt" data-voice="female" aria-pressed="false">Female voice</button>
+        <button class="opt" data-voice="cloned" aria-pressed="false">Cloned voice</button>
+      </div>
+      <div id="stockBox" style="margin-top:12px">
+        <div class="opts" role="radiogroup" aria-label="Voice quality">
+          <button class="opt" data-q="device" aria-pressed="true">Quick (this phone's voice)</button>
+          <button class="opt" data-q="natural" aria-pressed="false">Natural (free, about 90 MB once)</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="inl">Accent <select id="accentSel"><option value="indian">Indian</option><option value="british">British</option><option value="american">American</option></select></label>
+        </div>
+        <p class="note" id="voiceNote"></p>
+      </div>
+      <div id="clonedBox" class="hide" style="margin-top:12px">
+        <div class="opts" id="clonedList"></div>
+        <p class="note" id="clonedNote"></p>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="inl">Speed <input type="range" id="rate" min="0.6" max="2" step="0.05" value="1"> <span id="rateVal">1.00×</span></label>
+        <label class="inl">Stop after <select id="sleepSel"><option value="0">the last page</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
+      </div>
+    </div>
+
+    <div class="card hide" id="resumeCard">
+      <p style="margin:0"><b id="resumeText"></b></p>
+      <div class="row" style="margin-top:8px"><button class="btn" id="resumeBtn">Continue</button><button class="btn ghost" id="restartBtn">Start from the beginning</button></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">4</span>Listen</h2>
+      <div class="reader" id="reader" aria-live="off"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="dlBtn">Save as an audio file</button>
+        <span class="note" id="dlMsg"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STUDIO ============ -->
+<section id="viewStudio" class="hide">
+  <div class="card">
+    <h2>Your own voice, read by the app</h2>
+    <p>Here an author records their own voice, the app's AI makes a copy of it (a "cloned voice"), and the app reads the author's books in that voice. Listeners then choose <b>Cloned voice</b> on the Listen page.</p>
+    <p class="note">Only clone your own voice, or the voice of someone who records their own consent here. Everything you record stays on this device until you choose to send it.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">1</span>Who is speaking?</h2>
+    <div class="row">
+      <label class="inl">Your full name <input id="spName" autocomplete="name" placeholder="Your name"></label>
+      <label class="inl">Voice <select id="spGender"><option value="male">Male</option><option value="female">Female</option></select></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>Record your consent</h2>
+    <p>Press Record and read this aloud in your normal voice:</p>
+    <p class="consent" id="consentLine"></p>
+    <div class="row"><button class="btn rec" id="recConsent">Record</button><span id="consentState" class="note"></span></div>
+    <audio id="consentAudio" controls class="hide" style="width:100%;margin-top:8px"></audio>
+    <p class="note" id="consentCheck"></p>
+    <label class="inl" style="margin-top:6px"><input type="checkbox" id="ownVoice"> This is my own voice, and I recorded it myself.</label>
+  </div>
+
+  <div class="card" id="sampleCard">
+    <h2><span class="step">3</span>Record a voice sample</h2>
+    <p>Read this passage, or a page from your own book, in the voice you want listeners to hear, in a quiet room. Half a minute is enough. You can record up to three parts.</p>
+    <p class="consent" id="samplePassage">Every morning the old banyan tree near our college gate watched the students arrive. Some walked slowly, reading their notes; others ran, laughing, with their bags bouncing behind them. The tree had seen thousands of young people come and go. It knew that the quiet ones often had the biggest dreams, and that the noisy ones were usually kind. When the summer heat rose, they all came to sit in its shade. They argued about cricket, worried about examinations, and shared lunches of rice, curd and mango pickle. "Will I get a good job?" one boy asked his friend. "Only if you keep learning," she replied. "Nobody can take that away from you." The tree rustled its leaves, as if it agreed. Thirty years later, the same boy came back as a teacher, and he told that story to his own students under the very same branches.</p>
+    <div class="row"><button class="btn rec" id="recSample" disabled>Record</button><span id="sampleState" class="note">Record your consent first.</span></div>
+    <div class="row" style="margin-top:8px"><label class="inl">Or add a clear recording of the same voice <input type="file" id="sampleFile" accept="audio/*" disabled></label></div>
+    <ul class="list" id="sampleList"></ul>
+    <div class="row"><button class="btn ghost" id="saveRecs" disabled>Save my recordings to this device</button></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">4</span>Make the cloned voice (free)</h2>
+    <p>The app's own AI model copies the voice from your recordings. It runs inside this browser, costs nothing, needs no account, and your recordings are not sent anywhere.</p>
+    <p class="note">Use a computer with Chrome or Edge. The model is about 1.5 GB and downloads once; after that it loads from this computer. It reads English only.</p>
+    <p class="note warn hide" id="phoneWarn">This looks like a phone. Phones usually do not have enough memory for the voice model, so a computer is better for this step.</p>
+    <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><span class="note" id="makeState"></span></div>
+    <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
+    <p class="note" id="speakerCheck"></p>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="testVoice" disabled>Hear my cloned voice</button><span class="note" id="voiceState"></span></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">5</span>Make a book's audio in your voice</h2>
+    <div class="row">
+      <label class="inl">Book <select id="stBook"></select></label>
+      <label class="inl">From page <input type="number" id="stFrom" min="1" value="1"></label>
+      <label class="inl">to <input type="number" id="stTo" min="1" value="1"></label>
+    </div>
+    <p class="note" id="stCost"></p>
+    <div class="row"><button class="btn" id="stMake" disabled>Make the audio</button><button class="btn ghost hide" id="stStop">Stop</button><span class="note" id="stState"></span></div>
+    <div class="bar" style="margin-top:8px"><i id="stBar"></i></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="stPack" disabled>Download the audiobook pack</button></div>
+    <p class="note">Each page takes about as long to make as it takes to hear, or longer on a computer without a graphics card. You can stop and go on later; finished pages are kept. The pack holds one audio file per page. Once it is added to the website, listeners can choose your cloned voice for that book on any phone.</p>
+  </div>
+</section>
+</main>
+
+<div class="card player hide" id="playerBar" style="border-radius:16px 16px 0 0;margin:0">
+  <div class="wrap" style="padding:0">
+    <div class="bar"><i id="progBar"></i></div>
+    <div class="controls">
+      <button class="cbtn" id="prevPg" title="Previous page" aria-label="Previous page">⏮</button>
+      <button class="cbtn" id="prevS" title="Back one sentence" aria-label="Back one sentence">↺</button>
+      <button class="cbtn big" id="playBtn" title="Play" aria-label="Play">▶</button>
+      <button class="cbtn" id="nextS" title="Next sentence" aria-label="Next sentence">↻</button>
+      <button class="cbtn" id="nextPg" title="Next page" aria-label="Next page">⏭</button>
+    </div>
+    <div class="where" id="whereText"></div>
+  </div>
+</div>
+<audio id="player" preload="auto"></audio>
+
+<script src="listen-core.js"></script>
+<script src="listen-app.js"></script>
+</body>
+</html>
