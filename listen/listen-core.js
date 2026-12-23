@@ -415,6 +415,18 @@
     return { samples: lv, noiseBefore: before, noiseAfter: after, removedDb: Math.max(0, before - after), speechToNoiseBefore: sp0 - before, cut: (samples.length - t.length) / sr };
   }
 
+  // Timer text: 75 -> "1:15", 3675 -> "1:01:15".
+  function fmtClock(secs) {
+    secs = Math.max(0, Math.round(secs));
+    var h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60;
+    return (h ? h + ":" + ("0" + m).slice(-2) : m) + ":" + ("0" + s).slice(-2);
+  }
+  // Time left, from how fast the work has gone so far; before any progress, from an estimate.
+  function etaSecs(elapsed, done, total, estimate) {
+    if (done > 0 && elapsed > 2) return elapsed / done * Math.max(0, total - done);
+    return estimate ? Math.max(0, estimate - elapsed) : null;
+  }
+
   function pad3(n) { return ("00" + n).slice(-3); }
   function slug(s) { return String(s || "book").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "book"; }
 
@@ -429,6 +441,7 @@
     encodeWav: encodeWav, concatFloat: concatFloat,
     denoise: denoise, frameDb: frameDb, noiseFloorDb: noiseFloorDb, speechDb: speechDb, roomVerdict: roomVerdict,
     trimEnds: trimEnds, level: level, studioClean: studioClean,
+    fmtClock: fmtClock, etaSecs: etaSecs,
     decodeWav16: decodeWav16, clipPcm: clipPcm, cosine: cosine, SAME_SPEAKER: SAME_SPEAKER, pad3: pad3, slug: slug
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
