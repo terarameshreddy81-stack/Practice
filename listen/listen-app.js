@@ -728,28 +728,83 @@
 
   /* ---- the voice model (Chatterbox through VoxShot, runs in this browser) ---- */
   var vox = null, voxLoading = null, voxVoice = null;
-  function loadVox(onPct) {
+  // Load the voice model with clear stages, a watchdog for a stopped download, and a clean retry.
+  var voxWorker = null, voxState = { stage: "idle" };
+  var STALL_MS = window.LISTEN_STALL_MS || 90000, PREP_MS = window.LISTEN_PREP_MS || 480000;
+  function resetVox() {
+    if (voxWorker) { try { voxWorker.terminate(); } catch (e) {} voxWorker = null; }
+    vox = null; voxLoading = null; voxVoice = null;
+  }
+  function loadVox(onStatus) {
     if (vox) return Promise.resolve(vox);
     if (voxLoading) return voxLoading;
-    var files = {};
-    voxLoading = Loaders.voxshot().then(function (V) {
-      var engine = new V.ChatterboxEngine({
-        loadModule: Loaders.transformers,
-        onProgress: function (p) {
-          if (!p || p.status !== "progress" || !p.total) return;
-          files[p.file || p.name] = p; var l = 0, t = 0;
-          Object.keys(files).forEach(function (k) { l += files[k].loaded || 0; t += files[k].total || 0; });
-          if (onPct && t) onPct(Math.min(100, Math.round(100 * l / t)), t);
-        }
-      });
+    var files = {}, last = Date.now(), started = Date.now(), plan = "", fellBack = "", workerErr = null;
+    function report(extra) {
+      var l = 0, t = 0, open = 0;
+      Object.keys(files).forEach(function (k) { var f = files[k]; l += f.loaded || 0; t += f.total || 0; if (!f.done) open++; });
+      var st = { mb: Math.round(l / 1e6), totalMb: Math.round(t / 1e6), pct: t ? Math.min(100, Math.round(100 * l / t)) : 0, open: open, secs: Math.round((Date.now() - started) / 1000), plan: plan, fellBack: fellBack };
+      st.stage = extra || (open ? "download" : (t ? "prepare" : "start"));
+      voxState = st; if (onStatus) onStatus(st);
+    }
+    function onProgress(p) {
+      if (!p) return;
+      last = Date.now();
+      var k = p.file || p.name;
+      if (p.status === "load-start") plan = p.plan || "";
+      else if (p.status === "load-fallback") { fellBack = p.reason || "the fast version did not start"; plan = ""; files = {}; }
+      else if (p.status === "load-ready") return;
+      else if (k && (p.status === "initiate" || p.status === "download")) files[k] = files[k] || { loaded: 0, total: 0 };
+      else if (k && p.status === "progress") { files[k] = files[k] || {}; files[k].loaded = p.loaded || 0; files[k].total = p.total || files[k].total || 0; if (p.total && p.loaded >= p.total) files[k].done = true; }
+      else if (k && p.status === "done") { files[k] = files[k] || { loaded: 0, total: 0 }; files[k].done = true; if (files[k].total) files[k].loaded = files[k].total; }
+      report();
+    }
+    var timer, failWatch = new Promise(function (_, rej) {
+      timer = setInterval(function () {
+        var quiet = Date.now() - last;
+        report();
+        if (workerErr) rej(new Error(workerErr));
+        if (voxState.stage === "download" && quiet > STALL_MS) rej(Object.assign(new Error("stalled"), { code: "DOWNLOAD_STALLED" }));
+        if (voxState.stage !== "download" && quiet > PREP_MS) rej(Object.assign(new Error("slow"), { code: "PREPARE_SLOW" }));
+      }, 1000);
+    });
+    var load = Loaders.voxshot().then(function (V) {
+      var engine;
+      if (window.Worker && V.WorkerSynthesisEngine && !window.LISTEN_NO_WORKER) {
+        // run the model in its own worker, so the page stays responsive and memory is freed on retry
+        var src = 'import { ChatterboxEngine, exposeEngine } from "' + CDN.voxshot + '";\n' +
+          'let serve;\nconst engine = new ChatterboxEngine({ loadModule: () => import("' + CDN.transformers + '"), stallTimeoutMs: 0, onProgress: (p) => serve && serve.emitProgress(p) });\n' +
+          'serve = exposeEngine(engine, self);\n';
+        voxWorker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" });
+        voxWorker.onerror = function (ev) { workerErr = "The voice model stopped" + (ev && ev.message ? " (" + ev.message + ")" : "") + "."; };
+        engine = new V.WorkerSynthesisEngine(voxWorker, { onProgress: onProgress });
+      } else {
+        engine = new V.ChatterboxEngine({ loadModule: Loaders.transformers, stallTimeoutMs: 0, onProgress: onProgress });
+      }
       return V.VoxShot.create({ engine: engine, device: "auto", minChunkLength: 20 });
-    }).then(function (t) { vox = t; return t; })
-      .catch(function (e) { voxLoading = null; throw new Error("The voice model could not be loaded on this device. " + (e && e.message ? e.message : "")); });
+    });
+    voxLoading = Promise.race([load, failWatch]).then(function (t) { clearInterval(timer); vox = t; report("ready"); return t; })
+      .catch(function (e) {
+        clearInterval(timer); var st = voxState; resetVox();
+        if (workerErr) window.LISTEN_NO_WORKER = true; // next try runs the model on the page itself
+        var msg;
+        if (e && e.code === "DOWNLOAD_STALLED") msg = "The download stopped at " + st.pct + "% (" + st.mb + " of " + st.totalMb + " MB). The internet may have dropped. Press Try again: the parts already downloaded are kept, so it goes on from there.";
+        else if (e && e.code === "PREPARE_SLOW") msg = "The model downloaded, but this computer is taking too long to get it ready. It may be short of memory. Close other tabs and programs, then press Try again. A computer with 8 GB of memory or more works best.";
+        else if (e && /memory|allocat|out of range|OOM/i.test(e.message || "")) msg = "This computer ran out of memory while loading the voice model. Close other tabs and programs, then press Try again.";
+        else msg = "The voice model could not be loaded. " + (e && e.message ? e.message : "") + " Press Try again.";
+        var err = new Error(msg); err.retry = true; throw err;
+      });
     return voxLoading;
+  }
+  function voxStatusText(st) {
+    if (st.stage === "start") return "Starting the voice model…";
+    if (st.stage === "download") return "Downloading the voice model: " + st.pct + "% (" + st.mb + " of " + st.totalMb + " MB). The first time only." + (st.fellBack ? " Your graphics card could not run the fast version, so the app is using the slower one." : "");
+    if (st.stage === "prepare") return "Downloaded. Now getting the model ready on this computer (" + st.secs + " s). This can take 1 to 3 minutes and the bar stays full. Please keep this tab open.";
+    if (st.stage === "ready") return "The voice model is ready.";
+    return "";
   }
   function useCloned() {
     var v = studioVoice(); if (!v) return Promise.reject(new Error("Make your cloned voice in My voice studio first."));
-    return loadVox(function (p) { setWhere("Loading the voice model: " + p + "%"); }).then(function (t) {
+    return loadVox(function (st) { setWhere(voxStatusText(st)); }).then(function (t) {
       if (voxVoice === v.id) return t;
       return t.useVoice(v.id).then(function () { voxVoice = v.id; return t; });
     });
@@ -994,7 +1049,9 @@
     var btn = this, name = $("spName").value.trim(), g = $("spGender").value;
     btn.disabled = true; ST.making = true;
     $("makeState").textContent = "Loading the voice model…";
-    loadVox(function (p, total) { $("loadBar").style.width = p + "%"; $("makeState").textContent = "Downloading the voice model: " + p + "% of " + Math.round(total / 1e6) + " MB (only the first time)…"; })
+    $("retryVoice").classList.add("hide");
+    checkComputer();
+    loadVox(function (st) { $("loadBar").style.width = (st.stage === "prepare" || st.stage === "ready" ? 100 : st.pct) + "%"; $("makeState").textContent = voxStatusText(st); })
       .then(function (t) {
         $("loadBar").style.width = "100%";
         $("makeState").textContent = "Checking that the sample is the same voice as the consent…";
@@ -1016,9 +1073,28 @@
             });
           });
       })
-      .catch(function (e) { $("makeState").textContent = e.message || "The cloned voice could not be made."; })
+      .catch(function (e) {
+        $("makeState").textContent = e.message || "The cloned voice could not be made.";
+        if (e && e.retry) $("retryVoice").classList.remove("hide");
+      })
       .then(function () { ST.making = false; gate(); });
   };
+  $("retryVoice").onclick = function () { resetVox(); $("makeVoice").disabled = false; $("makeVoice").click(); };
+  // What this computer has, shown before the big download
+  function checkComputer() {
+    var bits = [], gpu = !!navigator.gpu, mem = navigator.deviceMemory;
+    bits.push(gpu ? "fast graphics (WebGPU) available" : "no WebGPU, so the slower mode is used");
+    if (mem) bits.push("about " + mem + " GB of memory" + (mem < 8 ? " (8 GB or more works best)" : ""));
+    var p = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    p.then(function (est) {
+      if (est && est.quota) {
+        var free = (est.quota - (est.usage || 0)) / 1e9;
+        bits.push(free.toFixed(1) + " GB free for downloads" + (free < 2.5 ? ": the model needs about 2 GB, so free some disk space first" : ""));
+      }
+      $("computerNote").textContent = "This computer: " + bits.join(", ") + ".";
+    }).catch(function () { $("computerNote").textContent = "This computer: " + bits.join(", ") + "."; });
+  }
   function showVoice() {
     var v = studioVoice();
     $("voiceState").textContent = v ? "Cloned voice: " + v.name + " (" + v.gender + "), consent recorded " + v.consent + "." : "";

@@ -224,8 +224,9 @@ details summary{cursor:pointer;font-weight:700}
     <p>The app's own AI model copies the voice from your recordings. It runs inside this browser, costs nothing, needs no account, and your recordings are not sent anywhere.</p>
     <p class="note">Use a computer with Chrome or Edge. The model is about 1.5 GB and downloads once; after that it loads from this computer. The cloned voice reads English only for now; other languages use the natural voices on the Listen page.</p>
     <p class="note warn hide" id="phoneWarn">This looks like a phone. Phones usually do not have enough memory for the voice model, so a computer is better for this step.</p>
-    <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><span class="note" id="makeState"></span></div>
+    <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><button class="btn ghost hide" id="retryVoice">Try again</button><span class="note" id="makeState"></span></div>
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
+    <p class="note" id="computerNote"></p>
     <p class="note" id="speakerCheck"></p>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="testVoice" disabled>Hear my cloned voice</button><span class="note" id="voiceState"></span></div>
   </div>
@@ -261,7 +262,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js"></script>
-<script src="listen-app.js"></script>
+<script src="listen-core.js?v=20261223c"></script>
+<script src="listen-app.js?v=20261223c"></script>
 </body>
 </html>
