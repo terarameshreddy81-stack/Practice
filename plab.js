@@ -44,7 +44,7 @@ function readCfg(){
  const q=new URLSearchParams(location.search).get("e");if(!q)return null;
  const c=b64d(q);if(!c||c.v!==1||!/^[A-Z0-9]{6}$/.test(c.id||""))return{bad:true};
  const n=x=>okN(+x)?+x:5;
- return{exam:true,id:c.id,t:tidy(c.t,60)||"Phonetics lab",k:c.k==="E"?"E":"I",a:n(c.a),b:n(c.b),c:n(c.c),s:c.s?1:0,r:clamp(+c.r||2,1,3),w:c.w?1:0,o:clamp(+c.o||0,0,100),h:String(c.h||""),q:c.q?1:0,l:c.l==="en-GB"?"en-GB":"en-IN"};
+ return{exam:true,id:c.id,t:tidy(c.t,60)||"Phonetics lab",k:c.k==="E"?"E":"I",a:n(c.a),b:n(c.b),c:n(c.c),s:c.s?1:0,r:clamp(+c.r||2,1,3),w:c.w?1:0,o:clamp(+c.o||0,0,100),h:String(c.h||""),q:c.q?1:0,p:c.p===0?0:1,l:c.l==="en-GB"?"en-GB":"en-IN"};
 }
 const kindName=c=>c.exam?(c.k==="E"?"External":"Internal"):"Practice";
 const total=c=>c.a+c.b+c.c;
@@ -64,9 +64,10 @@ function makeSet(c,who){
 /* ---------- saved attempts (on this device) ---------- */
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){S={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let cfg=readCfg(),at=null,view="home",busy=false;
-function attemptFor(c){return c&&c.exam?S["x:"+c.id]:S.practice}
-function putAttempt(a){if(a.cfg.exam)S["x:"+a.cfg.id]=a;else S.practice=a;save()}
+let cfg=readCfg(),at=null,view="home",busy=false,who=null,editing=false;
+const keyOf=(c,roll)=>(c&&c.exam?"x:"+c.id:"p")+":"+String(roll||"").trim().toLowerCase();
+function attemptFor(c){return who?S[keyOf(c,who.roll)]:null}
+function putAttempt(a){S[keyOf(a.cfg,a.roll)]=a;save()}
 
 /* recordings: kept in this browser (IndexedDB) so the examiner can play them after a reload */
 const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,no)=>{try{const q=indexedDB.open("wwplx",1);q.onupgradeneeded=()=>q.result.createObjectStore("rec");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}}));
@@ -137,6 +138,11 @@ const css=document.createElement("style");css.textContent=`
 .lxrub th{background:var(--tint)}
 .lxlink{width:100%;font-size:14px;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--tint);color:var(--ink);word-break:break-all;min-height:46px}
 .lxsig{display:none}
+.lxwho{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:12px;font-size:15px}
+.lxwhob{display:flex;gap:8px}
+.lxwho .mini{min-height:40px;padding:4px 12px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:700;font-size:14px}
+.lxlog select,.lxlog input{min-height:48px;font-size:17px}
+.lxlog input[hidden]{display:none}
 #plx input.pin{-webkit-text-security:disc;letter-spacing:.2em}
 @media(max-width:600px){.lxtbl .hide-s{display:none}.lxset>div{grid-template-columns:minmax(0,1fr)}}
 @media print{body *{visibility:hidden}#lxSheet,#lxSheet *{visibility:visible}#lxSheet{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}
@@ -170,10 +176,40 @@ function listen(lang,onState){return new Promise(async done=>{
 })}
 
 /* ---------- drawing ---------- */
-function shell(inner){root.innerHTML=`<a class="back" href="index.html">&larr; All sections</a><h2 id="plxH">Phonetics Lab Exam</h2>${inner}`}
+function shell(inner,bar){root.innerHTML=`${bar?whoBar():""}<a class="back" href="index.html">&larr; All sections</a><h2 id="plxH">Phonetics Lab Exam</h2>${inner}`}
 const segs=(id,val,opts)=>`<span class="lxseg" role="group" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(val)}">${esc(l)}</button>`).join("")}</span>`;
 const segVal=id=>{const b=root.querySelector(`#${id} button[aria-pressed=true]`);return b?b.dataset.v:null};
-const nameFields=()=>`<div class="fgrid"><div class="fld"><label for="ph_name">Full name</label><input id="ph_name" autocomplete="name" maxlength="50"></div><div class="fld"><label for="ph_roll">Roll number</label><input id="ph_roll" autocomplete="off" maxlength="20"></div></div>`;
+/* ---------- student login: name, roll number, branch, year, email ID, college ---------- */
+const LKEY="wwplx-login",PKEY="ww-student",YEARS=["I","II","III","IV"],BRANCHES=["CSE","CSE (AI & ML)","CSE (Data Science)","CSE (Cyber Security)","AI & DS","IT","ECE","EEE","Mechanical","Civil","Chemical"];
+const okMail=s=>/^[^\s@|]+@[^\s@|]+\.[a-z]{2,}$/i.test(String(s||"").trim());
+const getJ=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const loginOk=v=>!!v&&tidy(v.name,50).length>=2&&tidy(v.roll,20).length>=1&&tidy(v.branch,40).length>=2&&YEARS.includes(v.year)&&okMail(v.email)&&tidy(v.college,80).length>=3;
+who=getJ(LKEY);if(!loginOk(who))who=null;
+function loginBox(){
+ const v=who||getJ(PKEY)||{},br=tidy(v.branch,40),known=BRANCHES.includes(br);
+ return`<div class="lxp" id="lgBox"><h3>${who?"Change your details":"Student login"}</h3><p class="small">${who?"Correct anything that's wrong, then save.":"Log in with your details before you start. They go on your result sheet and to your teacher with your marks."}</p>
+ <div class="fgrid lxlog">
+  <div class="fld"><label for="lgName">Name of the student</label><input id="lgName" autocomplete="name" maxlength="50" value="${esc(v.name||"")}"></div>
+  <div class="fld"><label for="lgRoll">Roll number</label><input id="lgRoll" autocomplete="off" autocapitalize="characters" maxlength="20" value="${esc(v.roll||"")}"></div>
+  <div class="fld"><label for="lgBr">Branch</label><select id="lgBr"><option value="">Choose your branch</option>${BRANCHES.map(b=>`<option${b===br?" selected":""}>${esc(b)}</option>`).join("")}<option value="__other"${br&&!known?" selected":""}>Other (write it below)</option></select><input id="lgBrO" maxlength="40" placeholder="Write your branch" aria-label="Your branch" value="${esc(br&&!known?br:"")}"${br&&!known?"":" hidden"}></div>
+  <div class="fld"><label for="lgYr">Year</label><select id="lgYr"><option value="">Choose your year</option>${YEARS.map(y=>`<option value="${y}"${v.year===y?" selected":""}>Year ${y}</option>`).join("")}</select></div>
+  <div class="fld"><label for="lgMail">Email ID</label><input id="lgMail" type="email" autocomplete="email" maxlength="80" value="${esc(v.email||"")}"></div>
+  <div class="fld"><label for="lgCol">Name of the college</label><input id="lgCol" autocomplete="organization" maxlength="80" value="${esc(v.college||"")}"></div>
+ </div>
+ <div class="lxfoot"><button type="button" class="btn" id="lgGo">${who?"Save my details":"Log in"}</button>${who?`<button type="button" class="btn alt" id="lgCancel">Cancel</button>`:""}<span class="lxwarn" id="lgErr" role="alert"></span></div></div>`}
+function whoBar(){if(!who)return"";return`<div class="lxwho"><span>Logged in: <b>${esc(who.name)}</b> · Roll ${esc(who.roll)} · ${esc(who.branch)}, Year ${esc(who.year)} · ${esc(who.college)} · ${esc(who.email)}</span><span class="lxwhob"><button type="button" class="mini" id="lgEdit">Change details</button><button type="button" class="mini" id="lgOut">Log out</button></span></div>`}
+function redraw(){if(view==="intro")drawIntro();else drawHome()}
+root.addEventListener("change",e=>{if(e.target.id==="lgBr"){const o=$("#lgBrO");o.hidden=e.target.value!=="__other";if(!o.hidden)o.focus()}});
+root.addEventListener("click",e=>{const id=e.target.id;
+ if(id==="lgGo"){const bs=$("#lgBr").value,v={name:tidy($("#lgName").value,50),roll:tidy($("#lgRoll").value,20),branch:bs==="__other"?tidy($("#lgBrO").value,40):tidy(bs,40),year:$("#lgYr").value,email:String($("#lgMail").value||"").trim().toLowerCase().slice(0,80),college:tidy($("#lgCol").value,80)};
+  const bad=v.name.length<2?["lgName","Write your full name."]:!v.roll?["lgRoll","Write your roll number."]:v.branch.length<2?[bs==="__other"?"lgBrO":"lgBr","Choose your branch."]:!YEARS.includes(v.year)?["lgYr","Choose your year."]:!okMail(v.email)?["lgMail","This email ID doesn't look right. It should be like name@gmail.com."]:v.college.length<3?["lgCol","Write your college's name."]:null;
+  if(bad){$("#lgErr").textContent=bad[1];const f=$("#"+bad[0]);if(f)f.focus();return}
+  who=v;editing=false;try{localStorage.setItem(LKEY,JSON.stringify(v));localStorage.setItem(PKEY,JSON.stringify(Object.assign(getJ(PKEY)||{},v)))}catch(x){}
+  if(view==="intro"){const old=attemptFor(cfg);if(old){at=old;return go()}}redraw();return}
+ if(id==="lgEdit"){editing=true;redraw();const b=$("#lgBox");if(b&&b.scrollIntoView)b.scrollIntoView({block:"start"});return}
+ if(id==="lgCancel"){editing=false;redraw();return}
+ if(id==="lgOut"){who=null;editing=false;at=null;try{localStorage.removeItem(LKEY);localStorage.removeItem(PKEY)}catch(x){}redraw();return}
+});
 function rubric(c){
  const rows=[];
  if(c.a)rows.push(["A. Reading phonetic transcription aloud",c.a,`You see a word written in phonetic symbols (British English) and say it. 1 mark when the word is said clearly enough to be heard as that word: every sound in the right order. ${c.r} ${c.r>1?"tries":"try"} per word. Checked by the browser's speech recognition; the examiner can listen and change the mark.`]);
@@ -189,15 +225,17 @@ function hearNote(){const m=mode();
 
 /* home: practice choice + examiner set-up */
 function drawHome(){
- view="home";const p=S.practice;
- shell(`<p class="sub">A marked lab test from the SPEAK SMART list of 100 words: read phonetic transcriptions aloud, mark word stress, and mark intonation. One mark for each right answer. Teachers can set it up as an internal or external lab exam and send students the link.</p>
- <div class="lxp"><h3>Practise the lab test</h3><p class="small">Choose how many items you want in each part.</p>
+ view="home";const p=attemptFor({exam:false});
+ const pc=p&&p.base?p.base:{a:5,b:5,c:5},opt=[[0,"Leave out"],[5,"5"],[10,"10"]];
+ shell(`<p class="sub">A marked lab test from the SPEAK SMART list of 100 words: read phonetic transcriptions aloud, mark word stress, and mark intonation. One mark for each right answer. Take one part, two or all three: your result covers just the parts you take. Teachers can set it up as an internal or external lab exam and send students the link.</p>
+ ${!who||editing?loginBox():""}
+ <div class="lxp"><h3>Practise the lab test</h3><p class="small">Choose the parts you want and how many items in each. For example, take only Part A, or Parts A and B.</p>
  <div class="lxset">
-  <div><b>A. Read the phonetic transcription aloud</b>${segs("prA",p&&p.cfg?p.cfg.a:5,[[5,"5"],[10,"10"]])}</div>
-  <div><b>B. Mark the stressed syllable</b>${segs("prB",p&&p.cfg?p.cfg.b:5,[[5,"5"],[10,"10"]])}</div>
-  <div><b>C. Mark the intonation</b>${segs("prC",p&&p.cfg?p.cfg.c:5,[[5,"5"],[10,"10"]])}</div>
+  <div><b>A. Read the phonetic transcription aloud</b>${segs("prA",pc.a,opt)}</div>
+  <div><b>B. Mark the stressed syllable</b>${segs("prB",pc.b,opt)}</div>
+  <div><b>C. Mark the intonation</b>${segs("prC",pc.c,opt)}</div>
  </div>
- <div class="lxfoot"><button type="button" class="btn" id="prGo">Start a practice test</button>${p&&p.fin?`<button type="button" class="btn alt" id="prLast">See my last result</button>`:p?`<button type="button" class="btn alt" id="prLast">Carry on with my test</button>`:""}</div>
+ <div class="lxfoot"><button type="button" class="btn" id="prGo">Start a practice test</button>${p&&p.fin?`<button type="button" class="btn alt" id="prLast">See my last result</button>`:p?`<button type="button" class="btn alt" id="prLast">Carry on with my test</button>`:""}<span class="lxwarn" id="prErr" role="alert"></span></div>
  <p class="small">${esc(hearNote())}</p></div>
  <details class="lxp" id="exSet"><summary><b>For examiners: set up a lab exam</b></summary>
  <p class="small" style="margin-top:8px">Choose the parts and items, then share the exam link with your students (WhatsApp, the class group, or on the board). Each student gets different words from the 100, unless you choose the same set for everyone. Students can't send their marks until you've checked their pronunciation marks with your PIN, if you choose that.</p>
@@ -207,6 +245,7 @@ function drawHome(){
   <div><b>A. Phonetic transcriptions to read aloud</b>${segs("exA",10,[[0,"None"],[5,"5"],[10,"10"]])}</div>
   <div><b>B. Words for stress marking</b>${segs("exB",10,[[0,"None"],[5,"5"],[10,"10"]])}</div>
   <div><b>C. Sentences for intonation</b>${segs("exC",10,[[0,"None"],[5,"5"],[10,"10"]])}</div>
+  <div><b>Students choose which parts to take</b>${segs("exPc",1,[[1,"Yes"],[0,"No, all parts"]])}<small>Yes: a student can take Part A only, A and B, or all three, and is marked out of the parts taken.</small></div>
   <div><b>Questions</b>${segs("exS",0,[[0,"Different for each student"],[1,"Same for everyone"]])}<small>Different sets make copying harder. Every set has the same number of items and marks.</small></div>
   <div><b>Tries for each spoken word</b>${segs("exR",2,[[1,"1"],[2,"2"],[3,"3"]])}</div>
   <div><b>Show the word with its transcription</b>${segs("exW",0,[[0,"No"],[1,"Yes"]])}<small>No: students read the symbols only, which tests transcription. Yes: easier, it tests pronunciation only.</small></div>
@@ -217,21 +256,23 @@ function drawHome(){
  </div>
  <div class="lxfoot"><button type="button" class="btn" id="exGo">Make the exam link</button><span class="lxwarn" id="exErr" role="alert"></span></div>
  <div id="exOut"></div></details>
- <div class="lxp"><h3>How the marks work</h3>${rubric({a:5,b:5,c:5,r:2,o:0})}<p class="small" style="margin-top:8px">Parts B and C are marked exactly. Part A uses the speech recognition built into the browser (Google's in Chrome, Apple's in Safari): your voice goes to that service to be turned into words, and the mark is given when it hears the right word. It understands Indian accents well and forgives small slips, so it is a fair check that the word is clear, not a judge of perfect British sounds or of stress. Noise, speaking very softly, or a word said too fast can lose a mark that was earned; that is why the examiner can listen and change it.</p></div>`);
+ <div class="lxp"><h3>How the marks work</h3>${rubric({a:5,b:5,c:5,r:2,o:0})}<p class="small" style="margin-top:8px">Parts B and C are marked exactly. Part A uses the speech recognition built into the browser (Google's in Chrome, Apple's in Safari): your voice goes to that service to be turned into words, and the mark is given when it hears the right word. It understands Indian accents well and forgives small slips, so it is a fair check that the word is clear, not a judge of perfect British sounds or of stress. Noise, speaking very softly, or a word said too fast can lose a mark that was earned; that is why the examiner can listen and change it.</p></div>`,true);
 }
 function examLink(o){return location.origin+location.pathname+"?e="+b64e(o)}
 root.addEventListener("click",e=>{
  const sb=e.target.closest(".lxseg button");if(sb){sb.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===sb)));return}
  const id=e.target.id;
- if(id==="prGo"){const c={exam:false,id:newId(),t:"Practice",k:"P",a:+segVal("prA"),b:+segVal("prB"),c:+segVal("prC"),s:0,r:2,w:0,o:0,h:"",q:0,l:"en-IN"};startAttempt(c);return}
- if(id==="prLast"){at=S.practice;cfg=at.cfg;go();return}
+ if(id==="prGo"){if(!who){$("#prErr").textContent="Log in first.";const f=$("#lgName");if(f)f.focus();return}
+  const c={exam:false,id:newId(),t:"Practice",k:"P",a:+segVal("prA"),b:+segVal("prB"),c:+segVal("prC"),s:0,r:2,w:0,o:0,h:"",q:0,p:1,l:"en-IN"};
+  if(!c.a&&!c.b&&!c.c){$("#prErr").textContent="Choose at least one part.";return}startAttempt(c,{a:c.a,b:c.b,c:c.c});return}
+ if(id==="prLast"){at=attemptFor({exam:false});if(at){cfg=at.cfg;go()}return}
  if(id==="exGo"){
   const pin=$("#exP").value.trim(),a=+segVal("exA"),b=+segVal("exB"),c=+segVal("exC"),o=clamp(Math.round(+$("#exO").value||0),0,100);
   const er=$("#exErr");er.textContent="";
   if(!a&&!b&&!c){er.textContent="Choose at least one part.";return}
   if(!/^\d{4,8}$/.test(pin)){er.textContent="Choose a PIN of 4 to 8 digits.";$("#exP").focus();return}
   const exid=newId(),t=tidy($("#exT").value,60)||"Phonetics lab";
-  const o2={v:1,id:exid,t,k:segVal("exK"),a,b,c,s:+segVal("exS"),r:+segVal("exR"),w:+segVal("exW"),o,h:pinHash(pin,exid),q:+segVal("exQ"),l:segVal("exL")};
+  const o2={v:1,id:exid,t,k:segVal("exK"),a,b,c,s:+segVal("exS"),r:+segVal("exR"),w:+segVal("exW"),o,h:pinHash(pin,exid),q:+segVal("exQ"),p:+segVal("exPc"),l:segVal("exL")};
   const url=examLink(o2),msg=`${t} (${o2.k==="E"?"External":"Internal"} lab exam): open this link on your phone, fill in your details and start when the examiner says.\n${url}`;
   $("#exOut").innerHTML=`<div class="lxp"><h3>Exam link ready</h3><p>Exam code <b>${exid}</b> · ${a+b+c} marks · ${o2.k==="E"?"External":"Internal"}</p><textarea class="lxlink" id="exUrl" readonly rows="3">${esc(url)}</textarea>
   <div class="lxfoot"><button type="button" class="btn" id="exCopy">Copy the link</button><a class="btn alt" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><a class="btn alt" href="${esc(url)}" target="_blank" rel="noopener">Open it</a></div><p class="small" id="exCopied" role="status"></p>
@@ -242,35 +283,38 @@ root.addEventListener("click",e=>{
 
 /* exam intro */
 function drawIntro(){
- view="intro";const c=cfg,old=attemptFor(c);
- shell(`<div class="lxp"><h3>${esc(c.t)}</h3><p><b>${kindName(c)} lab exam</b> · ${total(c)} marks · exam code ${esc(c.id)}</p>${rubric(c)}</div>
- <div class="lxp"><h3>Before you start</h3>${nameFields()}<ul class="small" style="margin:12px 0 0;padding-left:20px">
+ view="intro";const c=cfg,old=attemptFor(c),opt=n=>[[0,"Leave out"],[n,"Take ("+n+" marks)"]];
+ const choose=who&&!editing&&!old&&c.p&&[c.a,c.b,c.c].filter(Boolean).length>1;
+ shell(`<div class="lxp"><h3>${esc(c.t)}</h3><p><b>${kindName(c)} lab exam</b> · up to ${total(c)} marks · exam code ${esc(c.id)}</p>${rubric(c)}</div>
+ ${!who||editing?loginBox():`<div class="lxp"><h3>${old?(old.fin?"Your result is ready":"Carry on with your exam"):"Before you start"}</h3>
+ ${choose?`<p>Choose the parts you want to take. You are marked out of the parts you take.</p><div class="lxset">
+  ${c.a?`<div><b>A. Read the phonetic transcription aloud</b>${segs("tkA",c.a,opt(c.a))}</div>`:""}
+  ${c.b?`<div><b>B. Mark the stressed syllable</b>${segs("tkB",c.b,opt(c.b))}</div>`:""}
+  ${c.c?`<div><b>C. Mark the intonation</b>${segs("tkC",c.c,opt(c.c))}</div>`:""}</div>`:""}
+ ${old?"":`<ul class="small" style="margin:12px 0 0;padding-left:20px">
  ${c.a?`<li>Part A needs the microphone. Sit in a quiet place, hold the phone 20 to 30 cm from your mouth, tap <b>Say it</b>, say the word once clearly, and wait for the result.</li><li>${esc(hearNote())}</li>`:""}
- <li>Each part is locked when you submit it. You can't go back.</li><li>Your answers stay on this device until you send your marks.</li></ul>
- <div class="lxfoot"><button type="button" class="btn" id="inGo">${old?(old.fin?"See my result":"Carry on with my exam"):"Start the exam"}</button><span class="lxwarn" id="inErr" role="alert"></span></div></div>`);
- fillName();
+ <li>Each part is locked when you submit it. After each part you can go on to the next, or finish and see your result.</li><li>Your answers stay on this device until you send your marks.</li></ul>`}
+ <div class="lxfoot"><button type="button" class="btn" id="inGo">${old?(old.fin?"See my result":"Carry on with my exam"):"Start the exam"}</button><span class="lxwarn" id="inErr" role="alert"></span></div></div>`}`,true);
 }
-function fillName(){const P=window.WWProfile,v=P?P.get():{};const n=$("#ph_name"),r=$("#ph_roll");if(n&&!n.value)n.value=v.name||"";if(r&&!r.value)r.value=v.roll||""}
 root.addEventListener("click",e=>{if(e.target.id!=="inGo")return;
+ if(!who){$("#inErr").textContent="Log in first.";return}
  const old=attemptFor(cfg);if(old){at=old;go();return}
- const nm=tidy($("#ph_name").value,50),rl=tidy($("#ph_roll").value,20),P=window.WWProfile,v=P?P.get():{};
- if(nm.length<2){$("#inErr").textContent="Write your full name first.";$("#ph_name").focus();return}
- if(P&&!P.complete(v)){$("#inErr").textContent="Fill in your details first.";P.open();return}
- if(!rl&&!v.email){$("#inErr").textContent="Write your roll number first.";$("#ph_roll").focus();return}
- startAttempt(cfg,nm,rl);
+ const c=cfg,tk=k=>{const v=segVal("tk"+k.toUpperCase());return v==null?c[k]:+v};
+ const take={a:tk("a"),b:tk("b"),c:tk("c")};
+ if(!take.a&&!take.b&&!take.c){$("#inErr").textContent="Choose at least one part.";return}
+ startAttempt(c,take);
 });
 
-function startAttempt(c,nm,rl){
- const P=window.WWProfile,v=P?P.get():{};nm=nm||tidy(($("#ph_name")||{}).value||v.name,50);rl=rl||tidy(($("#ph_roll")||{}).value||v.roll,20);
- const set=makeSet(c,rl||v.email||nm);
- at={uid:c.id+"-"+Date.now().toString(36),cfg:c,name:nm,roll:rl,set,part:c.a?"A":c.b?"B":"C",started:Date.now(),fin:0,
-  A:set.A.map(()=>({tries:0,heard:[],ok:null,rec:false,ro:false,ex:null})),B:set.B.map(()=>null),C:set.C.map(()=>null),done:{A:!c.a,B:!c.b,C:!c.c},exam:null,sent:false};
- cfg=c;putAttempt(at);go();
+function startAttempt(c,take){
+ const e=Object.assign({},c,take),set=makeSet(e,who.roll||who.email);
+ at={uid:c.id+"-"+Date.now().toString(36),cfg:e,base:{a:c.a,b:c.b,c:c.c},name:who.name,roll:who.roll,who:Object.assign({},who),set,part:e.a?"A":e.b?"B":"C",started:Date.now(),fin:0,
+  A:set.A.map(()=>({tries:0,heard:[],ok:null,rec:false,ro:false,ex:null})),B:set.B.map(()=>null),C:set.C.map(()=>null),done:{A:!e.a,B:!e.b,C:!e.c},exam:null,sent:false};
+ cfg=c;putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go();
 }
-function go(){if(!at)return drawHome();if(at.fin)return drawResult();({A:drawA,B:drawB,C:drawC})[at.part]()}
+function go(){if(!at)return cfg&&cfg.exam?drawIntro():drawHome();if(at.fin)return drawResult();({A:drawA,B:drawB,C:drawC,M:drawMid})[at.part]()}
 function prog(){const c=at.cfg,L=[["A","A. Say it",c.a],["B","B. Stress",c.b],["C","C. Intonation",c.c],["R","Result",1]].filter(x=>x[2]);
  return`<div class="lxprog" aria-label="Parts">${L.map(([k,l])=>`<span class="${k===at.part?"on":at.done[k]||(k==="R"&&at.fin)?"done":""}">${esc(l)}</span>`).join("")}</div>`}
-function head(){return`<p class="small" style="margin:6px 0 0">${esc(kindName(at.cfg))}${at.cfg.exam?" · "+esc(at.cfg.t):""} · ${esc(at.name||"")}${at.roll?" · "+esc(at.roll):""}</p>`+prog()}
+function head(){return`<p class="small" style="margin:6px 0 0">${esc(kindName(at.cfg))}${at.cfg.exam?" · "+esc(at.cfg.t):""} · ${esc(at.name||"")}${at.roll?" · Roll "+esc(at.roll):""}</p>`+prog()}
 
 /* Part A */
 function aState(i){const x=at.A[i];if(x.ok===true)return["ok","✓ Heard as the right word: 1 mark."];
@@ -315,8 +359,23 @@ function submitPart(k,left,errEl,next){
  if(left>0&&confirmK!==k){confirmK=k;errEl.textContent=`${left} not answered yet. Tap Submit again to submit anyway; those get 0.`;return}
  confirmK=null;at.done[k]=true;
  if(k==="A")at.A.forEach(x=>{if(x.ok===null&&!x.ro)x.ok=false});
- at.part=next();if(at.part==="R"){at.fin=Date.now()}putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go();
+ const nx=next();if(nx==="R"){at.part="R";at.fin=Date.now()}else{at.part="M";at.next=nx}putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go();
 }
+const PN={A:"Part A: reading transcription aloud",B:"Part B: word stress",C:"Part C: intonation"};
+function drawMid(){
+ const M=marks(),c=at.cfg,nx=at.next,lines=[];
+ if(at.done.A&&c.a)lines.push(`<div><b>A. Reading transcription aloud</b><span>${M.sa}/${c.a}</span>${M.wait?`<small>${M.wait} waiting for the examiner's mark.</small>`:""}</div>`);
+ if(at.done.B&&c.b)lines.push(`<div><b>B. Word stress</b><span>${M.sb}/${c.b}</span></div>`);
+ const left=["A","B","C"].filter(k=>!at.done[k]&&c[k.toLowerCase()]);
+ shell(head()+`<div class="lxp"><h3>Part ${{A:"A",B:"B",C:"C"}[["A","B","C"].filter(k=>at.done[k]&&c[k.toLowerCase()]).pop()]} submitted</h3><p>Your marks so far:</p><div class="lxparts">${lines.join("")}</div>
+ <p style="margin-top:14px">You can go on to ${left.map(k=>esc(PN[k])).join(", then ")}, or finish now and get your result for the parts you've done.</p>
+ <div class="lxfoot"><button type="button" class="btn" id="mGo">Go on to ${esc(PN[nx])} (${c[nx.toLowerCase()]} marks)</button><button type="button" class="btn alt" id="mFin">Finish and see my result</button></div></div>`);
+}
+root.addEventListener("click",e=>{if(!at||at.part!=="M")return;
+ if(e.target.id==="mGo"){at.part=at.next;delete at.next;putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go();return}
+ if(e.target.id==="mFin"){["A","B","C"].forEach(K=>{const k=K.toLowerCase();if(!at.done[K]){at.cfg[k]=0;at.set[K]=[];at[K]=[];at.done[K]=true}});
+  at.part="R";delete at.next;at.fin=Date.now();putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go()}
+});
 const nextAfter=k=>()=>{const c=at.cfg;if(k==="A")return c.b?"B":c.c?"C":"R";if(k==="B")return c.c?"C":"R";return"R"};
 root.addEventListener("click",e=>{if(e.target.id!=="aGo")return;if(busy)return;submitPart("A",at.A.filter(x=>!aDone(x)).length,$("#aErr"),nextAfter("A"))});
 
@@ -354,20 +413,21 @@ function formLink(){
  const a=at,M=marks(),c=a.cfg,d=dayNo(),nm=tidy(a.name,50),sc=clamp(M.score,0,99),of=M.of;
  const wrongA=a.set.A.filter((_,i)=>M.A[i].v===0).map(i=>D.WORDS[i][0]),wrongB=a.set.B.filter((_,i)=>!M.B[i]).map(i=>D.WORDS[i][0]),wrongC=a.set.C.filter((_,i)=>!M.C[i]).length;
  const ex=a.exam?`examiner ${tidy(a.exam.name,30)} checked, ${a.exam.changed} changed`:"not checked by examiner";
- const det=[`ID ${c.id}`,c.a?`Pronunciation ${M.sa}/${c.a}${wrongA.length?" (missed "+wrongA.join(", ")+")":""}${M.wait?", "+M.wait+" not marked":""}`:"",c.b?`Stress ${M.sb}/${c.b}${wrongB.length?" (missed "+wrongB.join(", ")+")":""}`:"",c.c?`Intonation ${M.sc}/${c.c}${wrongC?" ("+wrongC+" wrong)":""}`:"",`${M.pc}% ${M.band}`,c.o?`lab marks ${M.scaled}/${c.o}`:"",ex,`time ${Math.max(1,Math.round(((a.fin||Date.now())-a.started)/60000))} min`,`rules ${RULES}`].filter(Boolean).join("; ");
+ const det=[`ID ${c.id}`,`parts taken ${["a","b","c"].filter(k=>c[k]).map(k=>k.toUpperCase()).join("+")}`,c.a?`Pronunciation ${M.sa}/${c.a}${wrongA.length?" (missed "+wrongA.join(", ")+")":""}${M.wait?", "+M.wait+" not marked":""}`:"",c.b?`Stress ${M.sb}/${c.b}${wrongB.length?" (missed "+wrongB.join(", ")+")":""}`:"",c.c?`Intonation ${M.sc}/${c.c}${wrongC?" ("+wrongC+" wrong)":""}`:"",`${M.pc}% ${M.band}`,c.o?`lab marks ${M.scaled}/${c.o}`:"",ex,`time ${Math.max(1,Math.round(((a.fin||Date.now())-a.started)/60000))} min`,`rules ${RULES}`].filter(Boolean).join("; ");
  const test=c.exam?`Phonetics Lab Exam: ${kindName(c)} · ${tidy(c.t,50)}`:"Phonetics Lab Exam: Practice";
- const v={test,day:String(d),name:nm,roll:tidy(a.roll,20),score:String(sc),of:String(of),wrong:det.slice(0,480),code:`PLX|${d}|${nm}|${sc}/${of}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|phon-lab")}`};
+ const w=a.who||{},packed=[tidy(a.roll,20),String(w.email||"").trim(),tidy(w.college,80),tidy(w.branch,40),YEARS.includes(w.year)?w.year:""].join(" | ");
+ const v={test,day:String(d),name:nm,roll:w.email?packed:tidy(a.roll,20),score:String(sc),of:String(of),wrong:det.slice(0,480),code:`PLX|${d}|${nm}|${sc}/${of}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|phon-lab")}`};
  const q=new URLSearchParams();for(const k in v)q.append("entry."+G.FORM.e[k],v[k]);q.append("submit","Submit");return G.FORM.url+"?"+q.toString();
 }
 
 /* ---------- result, examiner check, sending ---------- */
 let exOpen=false,exDraft=null;
 function drawResult(){
- view="result";const a=at,c=a.cfg,M=marks(),mustCheck=c.exam&&(c.q||M.wait>0)&&!a.exam,canSend=!mustCheck&&String(a.name).trim().length>1;
+ view="result";const a=at,c=a.cfg,M=marks(),mustCheck=c.exam&&c.a>0&&(c.q||M.wait>0)&&!a.exam,canSend=!mustCheck&&String(a.name).trim().length>1;
  const mk=(v,wait)=>wait?`<span class="lxwt">Examiner</span>`:v?`<span class="lxok">1</span>`:`<span class="lxno">0</span>`;
  const when=new Date(a.fin||Date.now());
  shell(head()+`<div class="lxcard" id="lxSheet">
- <div class="lxtop"><div class="lxbig">${M.score}<small> / ${M.of}</small></div><div><h3>${esc(c.exam?c.t:"Practice test")}</h3><p style="margin:4px 0 0"><b>${esc(a.name||"")}</b>${a.roll?" · "+esc(a.roll):""}</p><p class="small" style="margin:2px 0 0">${kindName(c)} · ${when.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})} · code ${esc(c.id)} · ${M.pc}% · <b>${esc(M.band)}</b>${M.scaled!=null?` · Lab marks <b>${M.scaled} / ${c.o}</b>`:""}</p></div></div>
+ <div class="lxtop"><div class="lxbig">${M.score}<small> / ${M.of}</small></div><div><h3>${esc(c.exam?c.t:"Practice test")}</h3><p style="margin:4px 0 0"><b>${esc(a.name||"")}</b>${a.roll?" · Roll "+esc(a.roll):""}</p>${a.who?`<p class="small" style="margin:2px 0 0">${esc(a.who.branch)}, Year ${esc(a.who.year)} · ${esc(a.who.college)} · ${esc(a.who.email)}</p>`:""}<p class="small" style="margin:2px 0 0">${kindName(c)} · Parts taken: ${["a","b","c"].filter(k=>c[k]).map(k=>k.toUpperCase()).join(", ")} · ${when.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})} · code ${esc(c.id)} · ${M.pc}% · <b>${esc(M.band)}</b>${M.scaled!=null?` · Lab marks <b>${M.scaled} / ${c.o}</b>`:""}</p></div></div>
  <div class="lxparts">${c.a?`<div><b>A. Reading transcription aloud</b><span>${M.sa}/${c.a}</span><small>${M.wait?(c.exam?`${M.wait} waiting for the examiner. `:`${M.wait} recorded but not marked: this browser can't check speech. `):""}${a.exam?`Checked by ${esc(a.exam.name)}${a.exam.changed?`, ${a.exam.changed} mark${a.exam.changed>1?"s":""} changed`:""}.`:"Marked by the browser's speech recognition."}</small></div>`:""}
  ${c.b?`<div><b>B. Word stress</b><span>${M.sb}/${c.b}</span><small>Marked exactly.</small></div>`:""}${c.c?`<div><b>C. Intonation</b><span>${M.sc}/${c.c}</span><small>Marked exactly.</small></div>`:""}</div>
  ${c.a?`<h4 class="phgrp" style="margin-top:18px">A. Reading transcription aloud</h4><table class="lxtbl"><thead><tr><th>Transcription</th><th>Word</th><th class="hide-s">Heard</th><th>Mark</th><th class="noprint"></th></tr></thead><tbody>${a.set.A.map((wi,i)=>{const w=D.WORDS[wi],x=a.A[i];return`<tr><td class="ipa">/${esc(w[1])}/</td><td>${esc(wlabel(w))}</td><td class="hide-s">${x.heard.length?x.heard.map(h=>"“"+esc(h)+"”").join(", "):x.rec?"recorded":"–"}</td><td class="m" id="am${i}">${mk(M.A[i].v,M.A[i].wait)}${x.ex!=null&&x.ex!==(x.ok===true?1:x.ok===false?0:null)?` <small class="small">examiner</small>`:""}</td><td class="noprint"><button type="button" class="lxplay" data-hear="${esc(w[0])}" aria-label="Hear ${esc(w[0])}">🔊</button></td></tr>`}).join("")}</tbody></table>`:""}
@@ -375,7 +435,7 @@ function drawResult(){
  ${c.c?`<h4 class="phgrp" style="margin-top:18px">C. Intonation</h4><table class="lxtbl"><thead><tr><th>Sentence</th><th>Yours</th><th>Right</th><th>Mark</th></tr></thead><tbody>${a.set.C.map((si,i)=>{const s=D.INTO[si],k=a.C[i];return`<tr><td>${nuc(s[0])}<br><small class="small">${esc(s[2])}${M.C[i]?"":" "+esc(TN[s[1]].why)}</small></td><td>${k?TN[k].a+" "+esc(TN[k].n):"–"}</td><td>${TN[s[1]].a} ${esc(TN[s[1]].n)}</td><td class="m">${mk(M.C[i])}</td></tr>`}).join("")}</tbody></table>`:""}
  <div class="lxsig"><p class="small">Marking: ${esc("1 mark per item. Part A judged by browser speech recognition, checked by the examiner; Parts B and C against the answer key.")}</p><div><span>Student's signature</span><span>Examiner's signature${a.exam?": "+esc(a.exam.name):""}</span><span>Date</span></div></div>
  ${c.exam&&c.a?`<div class="noprint">${drawExam()}</div>`:""}
- <div class="lxfoot noprint">${canSend?`<a class="btn" id="lxSend" href="${esc(formLink())}" target="_blank" rel="noopener">Send my marks to the teacher</a>`:""}<button type="button" class="btn alt" id="lxPrint">Print the result sheet</button>${c.exam?"":`<button type="button" class="btn alt" id="lxNew">Start a new practice test</button>`}</div>
+ <div class="lxfoot noprint">${c.exam?`<button type="button" class="btn alt" id="lxOut">Log out for the next student</button>`:""}${canSend?`<a class="btn" id="lxSend" href="${esc(formLink())}" target="_blank" rel="noopener">Send my marks to the teacher</a>`:""}<button type="button" class="btn alt" id="lxPrint">Print the result sheet</button>${c.exam?"":`<button type="button" class="btn alt" id="lxNew">Start a new practice test</button>`}</div>
  <p class="small noprint" id="lxSent" role="status">${mustCheck?"Your examiner checks your pronunciation marks first. Then you can send your marks.":M.wait?`${M.wait} spoken answer${M.wait>1?"s are":" is"} waiting for the examiner's mark. Then you can send your marks.`:a.sent?"✓ Sent to your teacher's results sheet.":""}</p>
  </div>`);
 }
@@ -402,9 +462,10 @@ root.addEventListener("click",async e=>{
   let ch=0;at.A.forEach((x,i)=>{const was=x.ok===true?1:x.ok===false?0:null;if(was!==exDraft[i])ch++;x.ex=exDraft[i]});
   at.exam={name:at._xn||"Examiner",at:Date.now(),changed:ch};delete at._xn;at.sent=false;exOpen=false;putAttempt(at);drawResult();return}
  if(id==="xRetake"){if(!retakeArm){retakeArm=true;e.target.textContent="Tap again: this student's answers will be cleared";return}
-  retakeArm=false;at.A.forEach((_,i)=>IDB.del(recKey(at,i)));delete S["x:"+at.cfg.id];save();exOpen=false;at=null;drawIntro();return}
+  retakeArm=false;at.A.forEach((_,i)=>IDB.del(recKey(at,i)));delete S[keyOf(at.cfg,at.roll)];save();exOpen=false;at=null;drawIntro();return}
  if(id==="lxPrint"){try{window.print()}catch(x){}return}
- if(id==="lxNew"){drawHome();return}
+ if(id==="lxNew"){at=null;drawHome();return}
+ if(id==="lxOut"){who=null;at=null;exOpen=false;try{localStorage.removeItem(LKEY);localStorage.removeItem(PKEY)}catch(x){}drawIntro();return}
  if(id==="lxSend"){at.sent=true;putAttempt(at);setTimeout(()=>{const s=$("#lxSent");if(s)s.textContent="✓ Sent to your teacher's results sheet."},300)}
  const hb=e.target.closest("[data-hear]");if(hb&&window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(hb.dataset.hear);u.lang="en-GB";u.rate=.9;speechSynthesis.speak(u)}catch(x){}}
 });
@@ -416,5 +477,5 @@ function start(){
  drawHome();
 }
 start();
-window.WWLab={makeSet,heardOk,marks,readCfg,b64e,b64d,pinHash,formLink:()=>formLink(),get at(){return at},mode,dayNo};
+window.WWLab={get who(){return who},makeSet,heardOk,marks,readCfg,b64e,b64d,pinHash,formLink:()=>formLink(),get at(){return at},mode,dayNo};
 }
