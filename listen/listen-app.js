@@ -12,7 +12,6 @@
     pdfWorker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs",
     lame: "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js",
     zip: "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
-    voxshot: "https://cdn.jsdelivr.net/npm/voxshot@0.3.0/dist/index.js",
     transformers: "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js",
     rnnoise: "https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js",
     ort: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js",
@@ -23,8 +22,16 @@
   GLOBAL_OF[CDN.lame] = "lamejs"; GLOBAL_OF[CDN.zip] = "JSZip"; GLOBAL_OF[CDN.mammoth] = "mammoth";
   // tests can swap these
   var Loaders = window.ListenLoaders || {
-    voxshot: function () { return import(CDN.voxshot); },
-    transformers: function () { return import(CDN.transformers); },
+    // pocket-tts-js is kept on this website, because its worker must come from the same site
+    pocket: function () { return import(new URL("vendor/pocket-tts-js/index.js", location.href).href); },
+    speaker: function () {
+      return import(CDN.transformers).then(function (T) {
+        var id = "Xenova/wavlm-base-plus-sv";
+        return Promise.all([T.AutoFeatureExtractor.from_pretrained(id), T.WavLMForXVector.from_pretrained(id, { dtype: "q8" })]).then(function (x) {
+          return { embed: function (pcm16) { return x[0](pcm16).then(function (inp) { return x[1](inp); }).then(function (o) { return Float32Array.from(o.embeddings.data); }); } };
+        });
+      });
+    },
     rnnoise: function () { return import(CDN.rnnoise).then(function (m) { return m.Rnnoise.load(); }); },
     // Piper (free voices for Indian languages): speech sounds from espeak-ng, then the voice model
     piper: function () {
@@ -726,91 +733,94 @@
   $("spGender").onchange = function () { LS.setItem("listen.spgender", this.value); };
   if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) $("phoneWarn").classList.remove("hide");
 
-  /* ---- the voice model (Chatterbox through VoxShot, runs in this browser) ---- */
-  var vox = null, voxLoading = null, voxVoice = null;
-  // Load the voice model with clear stages, a watchdog for a stopped download, and a clean retry.
-  var voxWorker = null, voxState = { stage: "idle" };
-  var STALL_MS = window.LISTEN_STALL_MS || 90000, PREP_MS = window.LISTEN_PREP_MS || 480000;
+  /* ---- the cloning model: Pocket TTS (Kyutai, CC-BY 4.0) through pocket-tts-js (MIT), in its own worker ---- */
+  var pocket = null, pocketLoading = null, pocketVoice = null, voxState = { stage: "idle" };
+  var STALL_MS = window.LISTEN_STALL_MS || 90000, PREP_MS = window.LISTEN_PREP_MS || 300000;
   function resetVox() {
-    if (voxWorker) { try { voxWorker.terminate(); } catch (e) {} voxWorker = null; }
-    vox = null; voxLoading = null; voxVoice = null;
+    if (pocket) { try { pocket.destroy(); } catch (e) {} }
+    pocket = null; pocketLoading = null; pocketVoice = null;
   }
   function loadVox(onStatus) {
-    if (vox) return Promise.resolve(vox);
-    if (voxLoading) return voxLoading;
-    var files = {}, last = Date.now(), started = Date.now(), plan = "", fellBack = "", workerErr = null;
-    function report(extra) {
+    if (pocket && pocket.ready) return Promise.resolve(pocket);
+    if (pocketLoading) return pocketLoading;
+    var files = {}, last = Date.now(), started = Date.now(), tts = null;
+    function report(stage) {
       var l = 0, t = 0, open = 0;
-      Object.keys(files).forEach(function (k) { var f = files[k]; l += f.loaded || 0; t += f.total || 0; if (!f.done) open++; });
-      var st = { mb: Math.round(l / 1e6), totalMb: Math.round(t / 1e6), pct: t ? Math.min(100, Math.round(100 * l / t)) : 0, open: open, secs: Math.round((Date.now() - started) / 1000), plan: plan, fellBack: fellBack };
-      st.stage = extra || (open ? "download" : (t ? "prepare" : "start"));
+      Object.keys(files).forEach(function (k) { var f = files[k]; l += f.loaded || 0; t += f.total || 0; if (f.total && f.loaded < f.total) open++; });
+      var st = { mb: Math.round(l / 1e6), totalMb: Math.round(t / 1e6), pct: t ? Math.min(100, Math.round(100 * l / t)) : 0, secs: Math.round((Date.now() - started) / 1000) };
+      st.stage = stage || (open ? "download" : (t ? "prepare" : "start"));
       voxState = st; if (onStatus) onStatus(st);
     }
-    function onProgress(p) {
-      if (!p) return;
-      last = Date.now();
-      var k = p.file || p.name;
-      if (p.status === "load-start") plan = p.plan || "";
-      else if (p.status === "load-fallback") { fellBack = p.reason || "the fast version did not start"; plan = ""; files = {}; }
-      else if (p.status === "load-ready") return;
-      else if (k && (p.status === "initiate" || p.status === "download")) files[k] = files[k] || { loaded: 0, total: 0 };
-      else if (k && p.status === "progress") { files[k] = files[k] || {}; files[k].loaded = p.loaded || 0; files[k].total = p.total || files[k].total || 0; if (p.total && p.loaded >= p.total) files[k].done = true; }
-      else if (k && p.status === "done") { files[k] = files[k] || { loaded: 0, total: 0 }; files[k].done = true; if (files[k].total) files[k].loaded = files[k].total; }
-      report();
-    }
-    var timer, failWatch = new Promise(function (_, rej) {
+    var timer, watch = new Promise(function (_, rej) {
       timer = setInterval(function () {
-        var quiet = Date.now() - last;
         report();
-        if (workerErr) rej(new Error(workerErr));
+        var quiet = Date.now() - last;
         if (voxState.stage === "download" && quiet > STALL_MS) rej(Object.assign(new Error("stalled"), { code: "DOWNLOAD_STALLED" }));
-        if (voxState.stage !== "download" && quiet > PREP_MS) rej(Object.assign(new Error("slow"), { code: "PREPARE_SLOW" }));
+        if (voxState.stage !== "download" && Date.now() - started > PREP_MS && quiet > PREP_MS / 2) rej(Object.assign(new Error("slow"), { code: "PREPARE_SLOW" }));
       }, 1000);
     });
-    var load = Loaders.voxshot().then(function (V) {
-      var engine;
-      if (window.Worker && V.WorkerSynthesisEngine && !window.LISTEN_NO_WORKER) {
-        // run the model in its own worker, so the page stays responsive and memory is freed on retry
-        var src = 'import { ChatterboxEngine, exposeEngine } from "' + CDN.voxshot + '";\n' +
-          'let serve;\nconst engine = new ChatterboxEngine({ loadModule: () => import("' + CDN.transformers + '"), stallTimeoutMs: 0, onProgress: (p) => serve && serve.emitProgress(p) });\n' +
-          'serve = exposeEngine(engine, self);\n';
-        voxWorker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })), { type: "module" });
-        voxWorker.onerror = function (ev) { workerErr = "The voice model stopped" + (ev && ev.message ? " (" + ev.message + ")" : "") + "."; };
-        engine = new V.WorkerSynthesisEngine(voxWorker, { onProgress: onProgress });
-      } else {
-        engine = new V.ChatterboxEngine({ loadModule: Loaders.transformers, stallTimeoutMs: 0, onProgress: onProgress });
-      }
-      return V.VoxShot.create({ engine: engine, device: "auto", minChunkLength: 20 });
+    var load = Loaders.pocket().then(function (P) {
+      tts = new P.PocketTTS({ language: "english_2026-04", quantized: true, voiceCloning: true });
+      pocket = tts;
+      return tts.load(function (p) {
+        last = Date.now();
+        if (p && p.type === "progress" && p.label) files[p.label] = { loaded: p.loaded || 0, total: p.total || 0 };
+        report();
+      });
     });
-    voxLoading = Promise.race([load, failWatch]).then(function (t) { clearInterval(timer); vox = t; report("ready"); return t; })
+    pocketLoading = Promise.race([load, watch]).then(function () { clearInterval(timer); report("ready"); return tts; })
       .catch(function (e) {
         clearInterval(timer); var st = voxState; resetVox();
-        if (workerErr) window.LISTEN_NO_WORKER = true; // next try runs the model on the page itself
         var msg;
-        if (e && e.code === "DOWNLOAD_STALLED") msg = "The download stopped at " + st.pct + "% (" + st.mb + " of " + st.totalMb + " MB). The internet may have dropped. Press Try again: the parts already downloaded are kept, so it goes on from there.";
-        else if (e && e.code === "PREPARE_SLOW") msg = "The model downloaded, but this computer is taking too long to get it ready. It may be short of memory. Close other tabs and programs, then press Try again. A computer with 8 GB of memory or more works best.";
-        else if (e && /memory|allocat|out of range|OOM/i.test(e.message || "")) msg = "This computer ran out of memory while loading the voice model. Close other tabs and programs, then press Try again.";
-        else msg = "The voice model could not be loaded. " + (e && e.message ? e.message : "") + " Press Try again.";
+        if (e && e.code === "DOWNLOAD_STALLED") msg = "The download stopped at " + st.pct + "% (" + st.mb + " of " + st.totalMb + " MB). The internet may have dropped. Press Try again: finished parts are kept.";
+        else if (e && e.code === "PREPARE_SLOW") msg = "The model downloaded, but this computer is taking too long to start it. Close other tabs and programs, then press Try again.";
+        else msg = "The voice model could not be started. " + (e && e.message ? e.message : "") + " Press Try again.";
         var err = new Error(msg); err.retry = true; throw err;
       });
-    return voxLoading;
+    return pocketLoading;
   }
   function voxStatusText(st) {
     if (st.stage === "start") return "Starting the voice model…";
-    if (st.stage === "download") return "Downloading the voice model: " + st.pct + "% (" + st.mb + " of " + st.totalMb + " MB). The first time only." + (st.fellBack ? " Your graphics card could not run the fast version, so the app is using the slower one." : "");
-    if (st.stage === "prepare") return "Downloaded. Now getting the model ready on this computer (" + st.secs + " s). This can take 1 to 3 minutes and the bar stays full. Please keep this tab open.";
+    if (st.stage === "download") return "Downloading the voice model: " + st.pct + "% (" + st.mb + " of " + st.totalMb + " MB). The first time only.";
+    if (st.stage === "prepare") return "Downloaded. Starting the model on this computer (" + st.secs + " s)…";
     if (st.stage === "ready") return "The voice model is ready.";
     return "";
   }
+  // Only one job at a time goes to the model.
+  var pocketQueue = Promise.resolve();
+  function onModel(fn) { var p = pocketQueue.then(fn, fn); pocketQueue = p.catch(function () {}); return p; }
+  function pocketClone(tts, pcm) { return tts.cloneVoice(Float32Array.from(pcm.samples), { inputSampleRate: pcm.sampleRate }); }
   function useCloned() {
     var v = studioVoice(); if (!v) return Promise.reject(new Error("Make your cloned voice in My voice studio first."));
-    return loadVox(function (st) { setWhere(voxStatusText(st)); }).then(function (t) {
-      if (voxVoice === v.id) return t;
-      return t.useVoice(v.id).then(function () { voxVoice = v.id; return t; });
+    return loadVox(function (st) { setWhere(voxStatusText(st)); }).then(function (tts) {
+      if (pocketVoice && pocketVoice.id === v.id) return { tts: tts, ref: pocketVoice.ref };
+      return DB.get("studio:voiceref:" + v.id).then(function (clip) {
+        if (!clip) throw new Error("This device does not have the recording your cloned voice was made from. Make the voice again in My voice studio.");
+        return onModel(function () { return pocketClone(tts, clip); }).then(function (ref) { pocketVoice = { id: v.id, ref: ref }; return { tts: tts, ref: ref }; });
+      });
     });
   }
   function cloneSpeak(text, signal) {
-    return useCloned().then(function (t) { return t.speak(text, signal ? { signal: signal } : {}); });
+    return useCloned().then(function (m) {
+      return onModel(function () {
+        if (signal && signal.aborted) throw Object.assign(new Error("Stopped."), { name: "AbortError" });
+        var chunks = [], stopIt = function () { m.tts.stop().catch(function () {}); };
+        if (signal) signal.addEventListener("abort", stopIt);
+        return m.tts.generate(text, { voice: m.ref, onChunk: function (a) { chunks.push(new Float32Array(a)); } })
+          .then(function () {
+            if (signal) signal.removeEventListener("abort", stopIt);
+            if (signal && signal.aborted) throw Object.assign(new Error("Stopped."), { name: "AbortError" });
+            return { samples: C.concatFloat(chunks, 0), sampleRate: m.tts.sampleRate };
+          });
+      });
+    });
+  }
+
+  /* ---- same-voice check: WavLM speaker verification (Microsoft, MIT) through transformers.js ---- */
+  var spk = null;
+  function loadSpeaker() { if (!spk) spk = Loaders.speaker().catch(function (e) { spk = null; throw e; }); return spk; }
+  function speakerVector(pcm) {
+    return Promise.all([loadSpeaker(), resample(pcm.samples, pcm.sampleRate, 16000)]).then(function (x) { return x[0].embed(x[1]); });
   }
 
   /* ---- studio recording: room check, level meter and AI noise removal ---- */
@@ -1052,26 +1062,28 @@
     $("retryVoice").classList.add("hide");
     checkComputer();
     loadVox(function (st) { $("loadBar").style.width = (st.stage === "prepare" || st.stage === "ready" ? 100 : st.pct) + "%"; $("makeState").textContent = voxStatusText(st); })
-      .then(function (t) {
+      .then(function (tts) {
         $("loadBar").style.width = "100%";
-        $("makeState").textContent = "Checking that the sample is the same voice as the consent…";
-        return wavPcm(ST.consent.wav).then(function (cp) { return t.cloneVoice(C.clipPcm(cp, 0.3, 12)); })
-          .then(function (cv) {
-            return bestSample().then(function (sp) { return t.cloneVoice(sp); }).then(function (sv) {
-              var sim = C.cosine(cv.vector, sv.vector);
-              $("speakerCheck").innerHTML = sim >= C.SAME_SPEAKER
-                ? '<span class="ok">The sample matches the consent voice (' + sim.toFixed(2) + ").</span>"
-                : '<span class="warn">The sample does not sound like the person who read the consent line (' + sim.toFixed(2) + "). Only the person who gave consent can be cloned. If this is wrong, record the sample here, in the same room as the consent.</span>";
-              if (sim < C.SAME_SPEAKER) throw new Error("Not the same voice, so no cloned voice was made.");
-              var id = "voice-" + C.slug(name) + "-" + Date.now();
-              return t.saveVoice(id).then(function () {
-                voxVoice = id;
-                LS.setItem("listen.clonevoice", JSON.stringify({ id: id, name: name, gender: g, consent: ST.consent.date, match: Math.round(sim * 100) / 100, model: "Chatterbox" }));
-                $("makeState").innerHTML = '<span class="ok">Your cloned voice is ready. Press "Hear my cloned voice".</span>';
-                showVoice();
-              });
+        $("makeState").textContent = "Checking that the sample is the same voice as the consent (the checker downloads about 100 MB the first time)…";
+        return Promise.all([wavPcm(ST.consent.wav).then(function (cp) { return C.clipPcm(cp, 0.3, 12); }), bestSample()]).then(function (clips) {
+          return Promise.all([speakerVector(clips[0]), speakerVector(clips[1])]).catch(function (e) {
+            var err = new Error("The same-voice check could not be loaded. " + (e && e.message ? e.message : "") + " Press Try again."); err.retry = true; throw err;
+          }).then(function (vecs) {
+            var sim = C.cosine(vecs[0], vecs[1]);
+            $("speakerCheck").innerHTML = sim >= C.SAME_SPEAKER
+              ? '<span class="ok">The sample matches the consent voice (' + sim.toFixed(2) + ").</span>"
+              : '<span class="warn">The sample does not sound like the person who read the consent line (' + sim.toFixed(2) + "). Only the person who gave consent can be cloned. If this is wrong, record the sample again here, in the same room and at the same distance as the consent.</span>";
+            if (sim < C.SAME_SPEAKER) throw new Error("Not the same voice, so no cloned voice was made.");
+            $("makeState").textContent = "Copying your voice…";
+            var id = "voice-" + C.slug(name) + "-" + Date.now(), ref = C.clipPcm(clips[1], 0, 10);
+            return DB.set("studio:voiceref:" + id, ref).then(function () { return onModel(function () { return pocketClone(tts, ref); }); }).then(function (r) {
+              pocketVoice = { id: id, ref: r };
+              LS.setItem("listen.clonevoice", JSON.stringify({ id: id, name: name, gender: g, consent: ST.consent.date, match: Math.round(sim * 100) / 100, model: "Pocket TTS" }));
+              $("makeState").innerHTML = '<span class="ok">Your cloned voice is ready. Press "Hear my cloned voice".</span>';
+              showVoice();
             });
           });
+        });
       })
       .catch(function (e) {
         $("makeState").textContent = e.message || "The cloned voice could not be made.";
@@ -1083,17 +1095,16 @@
   // What this computer has, shown before the big download
   function checkComputer() {
     var bits = [], gpu = !!navigator.gpu, mem = navigator.deviceMemory;
-    bits.push(gpu ? "fast graphics (WebGPU) available" : "no WebGPU, so the slower mode is used");
-    if (mem) bits.push("about " + mem + " GB of memory" + (mem < 8 ? " (8 GB or more works best)" : ""));
+    if (mem) bits.push("about " + mem + " GB of memory" + (mem < 4 ? " (4 GB or more works best)" : ""));
     var p = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
     p.then(function (est) {
       if (est && est.quota) {
         var free = (est.quota - (est.usage || 0)) / 1e9;
-        bits.push(free.toFixed(1) + " GB free for downloads" + (free < 2.5 ? ": the model needs about 2 GB, so free some disk space first" : ""));
+        bits.push(free.toFixed(1) + " GB free for downloads" + (free < 0.5 ? ": the model needs about 300 MB, so free some disk space first" : ""));
       }
-      $("computerNote").textContent = "This computer: " + bits.join(", ") + ".";
-    }).catch(function () { $("computerNote").textContent = "This computer: " + bits.join(", ") + "."; });
+      $("computerNote").textContent = bits.length ? "This computer: " + bits.join(", ") + "." : "";
+    }).catch(function () { $("computerNote").textContent = bits.length ? "This computer: " + bits.join(", ") + "." : ""; });
   }
   function showVoice() {
     var v = studioVoice();

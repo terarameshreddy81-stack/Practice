@@ -1,0 +1,2 @@
+pocket-tts-js 0.1.0 by vlapky (MIT), copied unchanged from npm.
+It downloads the Pocket TTS model (c) Kyutai, CC-BY 4.0, from huggingface.co/vlapky/pocket-tts-onnx.

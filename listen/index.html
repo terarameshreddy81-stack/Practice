@@ -222,8 +222,8 @@ details summary{cursor:pointer;font-weight:700}
   <div class="card">
     <h2><span class="step">5</span>Make the cloned voice (free)</h2>
     <p>The app's own AI model copies the voice from your recordings. It runs inside this browser, costs nothing, needs no account, and your recordings are not sent anywhere.</p>
-    <p class="note">Use a computer with Chrome or Edge. The model is about 1.5 GB and downloads once; after that it loads from this computer. The cloned voice reads English only for now; other languages use the natural voices on the Listen page.</p>
-    <p class="note warn hide" id="phoneWarn">This looks like a phone. Phones usually do not have enough memory for the voice model, so a computer is better for this step.</p>
+    <p class="note">A computer with Chrome or Edge works best. The voice model (Pocket TTS by Kyutai) is about 150 MB and the same-voice checker about 100 MB; both download once and then load from this device. The cloned voice reads English only for now; other languages use the natural voices on the Listen page.</p>
+    <p class="note warn hide" id="phoneWarn">This looks like a phone. It may work, but a computer is faster for this step.</p>
     <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><button class="btn ghost hide" id="retryVoice">Try again</button><span class="note" id="makeState"></span></div>
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
     <p class="note" id="computerNote"></p>
@@ -245,6 +245,7 @@ details summary{cursor:pointer;font-weight:700}
     <p class="note">Each page takes about as long to make as it takes to hear, or longer on a computer without a graphics card. You can stop and go on later; finished pages are kept. The pack holds one audio file per page. Once it is added to the website, listeners can choose your cloned voice for that book on any phone.</p>
   </div>
 </section>
+<p class="note" style="margin-top:24px">Voice cloning: Pocket TTS by Kyutai (CC-BY 4.0) through pocket-tts-js (MIT). Same-voice check: WavLM by Microsoft. Noise remover: RNNoise. Natural voices: Kokoro and Piper. All run on your own device.</p>
 </main>
 
 <div class="card player hide" id="playerBar" style="border-radius:16px 16px 0 0;margin:0">
@@ -262,7 +263,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223c"></script>
-<script src="listen-app.js?v=20261223c"></script>
+<script src="listen-core.js?v=20261223d"></script>
+<script src="listen-app.js?v=20261223d"></script>
 </body>
 </html>

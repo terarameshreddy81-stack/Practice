@@ -349,8 +349,8 @@
     for (var i = 0; i < n; i++) { d += x[i] * y[i]; a += x[i] * x[i]; b += y[i] * y[i]; }
     return a && b ? d / Math.sqrt(a * b) : 0;
   }
-  // Two recordings of the same person give speaker vectors this close or closer.
-  var SAME_SPEAKER = 0.4;
+  // WavLM speaker vectors: Microsoft's model card gives 0.86 as the point between same and different speakers.
+  var SAME_SPEAKER = 0.86;
 
   /* ---- studio clean-up: AI noise removal (RNNoise) and levelling ---- */
   // RNNoise works on 48 kHz audio in frames of 480 samples, at 16-bit scale.
