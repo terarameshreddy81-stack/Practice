@@ -392,6 +392,7 @@
   }
   $("langSel").onchange = function () {
     S.lang = this.value; LS.setItem("listen.lang", S.lang);
+    if (!LS.getItem("listen.splang")) { $("spLang").value = S.lang; refreshConsent(); }
     var ver = S.book && S.book.kind === "site" && S.book.lang !== S.lang ? versionIn(S.book, S.lang) : null;
     renderBooks(); fillStudioBooks();
     if (ver) { openBook(ver, true); return; }
@@ -835,10 +836,31 @@
   var MIN_SAMPLE_SECS = 10;
   function studioVoice() { try { return JSON.parse(LS.getItem("listen.clonevoice") || "null"); } catch (e) { return null; } }
   function today() { return new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }); }
-  function consentLine() { return C.consentText($("spName").value.trim(), today()); }
-  function refreshConsent() { $("consentLine").textContent = consentLine(); }
+  // recording language for the consent line and the sample (follows the Listen language until changed here)
+  function recLang() { return $("spLang").value || "en"; }
+  function textLang() { return C.studioTextLang(recLang()); }
+  function langDate(code) {
+    try { return new Date().toLocaleDateString(code + "-IN", { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn" }); } catch (e) { return today(); }
+  }
+  function consentLine() { var t = textLang(); return C.consentText($("spName").value.trim(), t === "en" ? today() : langDate(t), t, $("spGender").value); }
+  function refreshConsent() {
+    var t = textLang(), L = C.lang(recLang());
+    $("consentLine").textContent = consentLine(); $("consentLine").lang = t;
+    $("samplePassage").textContent = C.sampleText(t); $("samplePassage").lang = t;
+    $("spLangNote").textContent = t === recLang() ?
+      (t === "en" ? "Read the consent line and the sample in English." : "Read the consent line and the sample below in " + L.name + " (" + L.script + " script).") :
+      "The consent line and sample are not written in " + L.name + " yet, so they are shown in English for now.";
+    $("mkLangNote").textContent = recLang() === "en" ? "" :
+      "Your recordings can be in " + L.name + ". The cloned voice made here copies how you sound, but for now it reads English text only. Reading " + L.name + " books in your cloned voice is not ready yet.";
+  }
+  function fillSpLang() {
+    var sel = $("spLang"); sel.innerHTML = "";
+    C.LANGS.forEach(function (L) { sel.appendChild(new Option(L.native === L.name ? L.name : L.native + " (" + L.name + ")", L.code)); });
+    sel.value = LS.getItem("listen.splang") || S.lang || "en";
+  }
+  $("spLang").onchange = function () { LS.setItem("listen.splang", this.value); refreshConsent(); gate(); };
   $("spName").oninput = function () { LS.setItem("listen.spname", this.value); refreshConsent(); gate(); };
-  $("spGender").onchange = function () { LS.setItem("listen.spgender", this.value); };
+  $("spGender").onchange = function () { LS.setItem("listen.spgender", this.value); refreshConsent(); };
   if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) $("phoneWarn").classList.remove("hide");
 
   /* ---- the cloning model: Pocket TTS (Kyutai, CC-BY 4.0) through pocket-tts-js (MIT), in its own worker ---- */
@@ -977,7 +999,7 @@
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (onHeard && SR) {
         try {
-          rec = new SR(); rec.lang = "en-IN"; rec.continuous = true; rec.interimResults = true;
+          rec = new SR(); rec.lang = textLang() + "-IN"; rec.continuous = true; rec.interimResults = true;
           rec.onresult = function (ev) { var t = ""; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + " "; heard = t; onHeard(t); };
           rec.onerror = function () {}; rec.start();
         } catch (e) { rec = null; }
@@ -1076,7 +1098,7 @@
         recCtl = null; btn.disabled = false; btn.textContent = "Record again";
         var score = r.canHear ? C.consentMatch(consentLine(), r.heard) : null;
         $("ownVoice").checked = false;
-        ST.consent = { wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, date: new Date().toISOString().slice(0, 10), name: $("spName").value.trim(), text: consentLine(), score: score };
+        ST.consent = { wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, date: new Date().toISOString().slice(0, 10), name: $("spName").value.trim(), text: consentLine(), lang: textLang(), score: score };
         DB.set("studio:consent", ST.consent);
         showConsent(); gate();
       });
@@ -1101,7 +1123,7 @@
   $("ownVoice").onchange = function () { if (ST.consent) { ST.consent.ticked = this.checked; DB.set("studio:consent", ST.consent); } gate(); };
 
   function addSample(r, from) {
-    ST.samples.push({ wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, at: Date.now(), from: from });
+    ST.samples.push({ wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, at: Date.now(), from: from, lang: from === "file" ? recLang() : textLang() });
     DB.set("studio:samples", ST.samples); showSamples(); gate();
   }
   var sampleCtl = null;
@@ -1349,7 +1371,7 @@
     var r = parseFloat(LS.getItem("listen.rate")); if (r) { S.rate = r; $("rate").value = r; $("rateVal").textContent = r.toFixed(2) + "×"; }
     $("spName").value = LS.getItem("listen.spname") || ""; $("spGender").value = LS.getItem("listen.spgender") || "male";
     $("cleanOn").checked = LS.getItem("listen.clean") !== "0";
-    refreshConsent(); markVoice();
+    fillSpLang(); refreshConsent(); markVoice();
     Promise.all([DB.get("studio:consent"), DB.get("studio:samples")]).then(function (x) {
       if (x[0]) { ST.consent = x[0]; showConsent(); $("ownVoice").checked = !!x[0].ticked; }
       if (x[1]) ST.samples = x[1];

@@ -286,13 +286,33 @@
   }
 
   // Consent line that the voice's owner reads aloud before cloning.
-  function consentText(name, dateStr) {
-    return "My name is " + (name || "_____") + ". This is my own voice, and I am recording it myself. " +
+  // Consent line and sample passage in the recording language. Languages without
+  // a written version fall back to English (STUDIO_TEXT_LANGS lists those that have one).
+  var STUDIO_TEXT_LANGS = ["en", "te", "hi"];
+  function consentText(name, dateStr, code, gender) {
+    var n = name || "_____";
+    if (code === "te") return "నా పేరు " + n + ". ఇది నా సొంత గొంతు, నేనే స్వయంగా దీన్ని రికార్డ్ చేస్తున్నాను. " +
+      "నా పుస్తకాలు మరియు కథలను శ్రోతలకు చదివి వినిపించడానికి మాత్రమే, ఈ రికార్డింగ్‌లతో నా గొంతుకు కంప్యూటర్ నకలు తయారు చేయడానికి నేను అంగీకరిస్తున్నాను. " +
+      "ఈ రోజు తేదీ " + dateStr + ".";
+    if (code === "hi") {
+      var f = gender === "female";
+      return "मेरा नाम " + n + " है। यह मेरी अपनी आवाज़ है, और मैं इसे खुद रिकॉर्ड कर " + (f ? "रही" : "रहा") + " हूँ। " +
+        "मैं सहमति " + (f ? "देती" : "देता") + " हूँ कि इन रिकॉर्डिंग से मेरी आवाज़ की कंप्यूटर कॉपी बनाई जा सकती है, केवल मेरी किताबें और कहानियाँ श्रोताओं को पढ़कर सुनाने के लिए। " +
+        "आज की तारीख " + dateStr + " है।";
+    }
+    return "My name is " + n + ". This is my own voice, and I am recording it myself. " +
       "I agree that these recordings may be used to make a computer copy of my voice, " +
       "only to read my books and stories aloud for listeners. Today's date is " + dateStr + ".";
   }
+  var SAMPLE_TEXT = {
+    en: "Every morning the old banyan tree near our college gate watched the students arrive. Some walked slowly, reading their notes; others ran, laughing, with their bags bouncing behind them. The tree had seen thousands of young people come and go. It knew that the quiet ones often had the biggest dreams, and that the noisy ones were usually kind. When the summer heat rose, they all came to sit in its shade. They argued about cricket, worried about examinations, and shared lunches of rice, curd and mango pickle. \"Will I get a good job?\" one boy asked his friend. \"Only if you keep learning,\" she replied. \"Nobody can take that away from you.\" The tree rustled its leaves, as if it agreed. Thirty years later, the same boy came back as a teacher, and he told that story to his own students under the very same branches.",
+    te: "ప్రతి ఉదయం మా కళాశాల గేటు దగ్గర ఉన్న పాత మర్రిచెట్టు విద్యార్థులు రావడం చూసేది. కొందరు తమ నోట్స్ చదువుకుంటూ నెమ్మదిగా నడిచేవారు; మరికొందరు నవ్వుతూ, సంచులు వెనకాల ఎగురుతుండగా పరుగెత్తేవారు. ఆ చెట్టు వేలాది మంది యువకులు వచ్చి వెళ్లడం చూసింది. నిశ్శబ్దంగా ఉండేవాళ్లకే తరచుగా పెద్ద కలలు ఉంటాయని, అల్లరి చేసేవాళ్లు సాధారణంగా మంచి మనసున్నవాళ్లని దానికి తెలుసు. ఎండ వేడి పెరిగినప్పుడు, అందరూ దాని నీడలో కూర్చోవడానికి వచ్చేవారు. వాళ్లు క్రికెట్ గురించి వాదించుకునేవారు, పరీక్షల గురించి కంగారుపడేవారు, అన్నం, పెరుగు, మామిడికాయ పచ్చడి పంచుకుని తినేవారు. \"నాకు మంచి ఉద్యోగం వస్తుందా?\" అని ఒక అబ్బాయి తన స్నేహితురాలిని అడిగాడు. \"నువ్వు నేర్చుకుంటూనే ఉంటేనే,\" అని ఆమె బదులిచ్చింది. \"దాన్ని నీ దగ్గర నుంచి ఎవరూ తీసుకోలేరు.\" ఆ మాటకు ఒప్పుకున్నట్టుగా చెట్టు తన ఆకులను కదిలించింది. ముప్పై ఏళ్ల తర్వాత, అదే అబ్బాయి ఉపాధ్యాయుడిగా తిరిగి వచ్చి, అవే కొమ్మల కింద తన విద్యార్థులకు ఆ కథ చెప్పాడు.",
+    hi: "हर सुबह हमारे कॉलेज के गेट के पास वाला पुराना बरगद का पेड़ छात्रों को आते हुए देखता था। कुछ अपने नोट्स पढ़ते हुए धीरे-धीरे चलते थे; दूसरे हँसते हुए दौड़ते थे, और उनके बस्ते पीछे उछलते रहते थे। पेड़ ने हज़ारों युवाओं को आते-जाते देखा था। वह जानता था कि चुप रहने वालों के सपने अक्सर सबसे बड़े होते हैं, और शोर मचाने वाले आमतौर पर दयालु होते हैं। जब गर्मी बढ़ती, तो सब उसकी छाँव में बैठने आते। वे क्रिकेट पर बहस करते, परीक्षाओं की चिंता करते, और चावल, दही और आम के अचार का खाना बाँटकर खाते। \"क्या मुझे अच्छी नौकरी मिलेगी?\" एक लड़के ने अपनी दोस्त से पूछा। \"तभी, अगर तुम सीखते रहोगे,\" उसने जवाब दिया। \"इसे तुमसे कोई नहीं छीन सकता।\" पेड़ ने अपने पत्ते सरसराए, मानो वह सहमत हो। तीस साल बाद, वही लड़का शिक्षक बनकर लौटा, और उसने उन्हीं डालियों के नीचे अपने छात्रों को वह कहानी सुनाई।"
+  };
+  function sampleText(code) { return SAMPLE_TEXT[code] || SAMPLE_TEXT.en; }
+  function studioTextLang(code) { return STUDIO_TEXT_LANGS.indexOf(code) >= 0 ? code : "en"; }
   function normWords(s) {
-    return String(s).toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) { return w.length > 1; });
+    return String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter(function (w) { return w.length > 1; });
   }
   // Share of the consent words that speech recognition heard (0..1).
   function consentMatch(expected, heard) {
@@ -439,7 +459,7 @@
     voiceGender: voiceGender, pickDeviceVoice: pickDeviceVoice, naturalVoice: naturalVoice,
     recordedVoices: recordedVoices, recordedPages: recordedPages,
     savePos: savePos, loadPos: loadPos, queueIndexFor: queueIndexFor,
-    consentText: consentText, consentMatch: consentMatch, CONSENT_PASS: CONSENT_PASS,
+    consentText: consentText, consentMatch: consentMatch, CONSENT_PASS: CONSENT_PASS, sampleText: sampleText, studioTextLang: studioTextLang, STUDIO_TEXT_LANGS: STUDIO_TEXT_LANGS,
     encodeWav: encodeWav, concatFloat: concatFloat,
     denoise: denoise, frameDb: frameDb, noiseFloorDb: noiseFloorDb, speechDb: speechDb, roomVerdict: roomVerdict,
     trimEnds: trimEnds, level: level, studioClean: studioClean,

@@ -185,7 +185,9 @@ details summary{cursor:pointer;font-weight:700}
     <div class="row">
       <label class="inl">Your full name <input id="spName" autocomplete="name" placeholder="Your name"></label>
       <label class="inl">Voice <select id="spGender"><option value="male">Male</option><option value="female">Female</option></select></label>
+      <label class="inl">Recording language <select id="spLang"></select></label>
     </div>
+    <p class="note" id="spLangNote"></p>
   </div>
 
   <div class="card">
@@ -221,7 +223,7 @@ details summary{cursor:pointer;font-weight:700}
   <div class="card" id="sampleCard">
     <h2><span class="step">4</span>Record a voice sample</h2>
     <p>Read this passage, or a page from your own book, in the voice you want listeners to hear, in a quiet room. Half a minute is enough. You can record up to three parts.</p>
-    <p class="consent" id="samplePassage">Every morning the old banyan tree near our college gate watched the students arrive. Some walked slowly, reading their notes; others ran, laughing, with their bags bouncing behind them. The tree had seen thousands of young people come and go. It knew that the quiet ones often had the biggest dreams, and that the noisy ones were usually kind. When the summer heat rose, they all came to sit in its shade. They argued about cricket, worried about examinations, and shared lunches of rice, curd and mango pickle. "Will I get a good job?" one boy asked his friend. "Only if you keep learning," she replied. "Nobody can take that away from you." The tree rustled its leaves, as if it agreed. Thirty years later, the same boy came back as a teacher, and he told that story to his own students under the very same branches.</p>
+    <p class="consent" id="samplePassage"></p>
     <div class="row"><button class="btn rec" id="recSample" disabled>Record</button><span id="sampleState" class="note">Record your consent first.</span></div>
     <div class="bar" style="margin-top:8px"><i id="sampleBar"></i></div>
     <p class="note" id="sampleLevel"></p>
@@ -239,6 +241,7 @@ details summary{cursor:pointer;font-weight:700}
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
     <canvas class="wave hide" id="makeWave" aria-hidden="true"></canvas>
     <p class="note" id="computerNote"></p>
+    <p class="note" id="mkLangNote"></p>
     <p class="note" id="speakerCheck"></p>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="testVoice" disabled>Hear my cloned voice</button><span class="note" id="voiceState"></span></div>
   </div>
@@ -280,7 +283,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223g"></script>
-<script src="listen-app.js?v=20261223g"></script>
+<script src="listen-core.js?v=20261223h"></script>
+<script src="listen-app.js?v=20261223h"></script>
 </body>
 </html>
