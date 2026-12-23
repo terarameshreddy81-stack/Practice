@@ -50,17 +50,24 @@ const kindName=c=>c.exam?(c.k==="E"?"External":"Internal"):"Practice";
 const total=c=>c.a+c.b+c.c;
 
 /* ---------- choosing the items ---------- */
-function makeSet(c,who){
- const r=rng(hash(c.id+"|"+(c.s?"same":String(who||"").toLowerCase())));
- const all=D.WORDS.map((_,i)=>i),A=shuffle(all,r).slice(0,c.a);
- const multi=all.filter(i=>D.WORDS[i][2].length>1&&!A.includes(i)),B=shuffle(multi,r).slice(0,c.b);
- const by=k=>shuffle(D.INTO.map((x,i)=>x[1]===k?i:-1).filter(i=>i>=0),r);
- const pools=TK.map(by),per=Math.floor(c.c/4),C=[];
+/* h: what this student had in earlier attempts ({n, A:[], B:[], C:[]}). A repeat gets a fresh shuffle and,
+   as far as the pool allows, words and sentences the student hasn't had yet; unused ones come first. */
+function makeSet(c,who,h){
+ h=h||{n:0,A:[],B:[],C:[]};
+ const r=rng(hash(c.id+"|"+(c.s?"same":String(who||"").toLowerCase())+"|"+(h.n||0)));
+ const fresh=(pool,used,n)=>{const a=shuffle(pool.filter(i=>!used.includes(i)),r),b=shuffle(pool.filter(i=>used.includes(i)),r);return a.concat(b).slice(0,n)};
+ const all=D.WORDS.map((_,i)=>i),A=fresh(all,h.A||[],c.a);
+ const multi=all.filter(i=>D.WORDS[i][2].length>1&&!A.includes(i)),B=fresh(multi,h.B||[],c.b);
+ const pools=TK.map(k=>fresh(D.INTO.map((x,i)=>x[1]===k?i:-1).filter(i=>i>=0),h.C||[],99)),per=Math.floor(c.c/4),C=[];
  TK.forEach((_,t)=>C.push(...pools[t].slice(0,per)));
  shuffle([0,1,2,3],r).slice(0,c.c-per*4).forEach(t=>C.push(pools[t][per]));
  return{A,B,C:shuffle(C,r)};
 }
-
+/* remember what was used; once a whole pool has been seen, start that pool again */
+function noteUsed(h,set){
+ const add=(k,list,size)=>{let u=(h[k]||[]).concat(list);if(new Set(u).size>=size)u=list.slice();h[k]=[...new Set(u)]};
+ add("A",set.A,D.WORDS.length);add("B",set.B,D.WORDS.filter(w=>w[2].length>1).length);add("C",set.C,D.INTO.length);h.n=(h.n||0)+1;return h;
+}
 /* ---------- saved attempts (on this device) ---------- */
 let S={};try{S=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){S={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -312,7 +319,8 @@ root.addEventListener("click",e=>{if(e.target.id!=="inGo")return;
 });
 
 function startAttempt(c,take){
- const e=Object.assign({},c,take),set=makeSet(e,who.roll||who.email);
+ const e=Object.assign({},c,take),hk="h:"+keyOf(c,who.roll),hist=S[hk]||{n:0,A:[],B:[],C:[]},set=makeSet(e,who.roll||who.email,hist);
+ S[hk]=noteUsed(hist,set);
  at={uid:c.id+"-"+Date.now().toString(36),cfg:e,base:{a:c.a,b:c.b,c:c.c},name:who.name,roll:who.roll,who:Object.assign({},who),set,part:e.a?"A":e.b?"B":"C",started:Date.now(),fin:0,
   A:set.A.map(()=>({tries:0,heard:[],ok:null,rec:false,ro:false,ex:null})),B:set.B.map(()=>null),C:set.C.map(()=>null),done:{A:!e.a,B:!e.b,C:!e.c},exam:null,sent:false};
  cfg=c;putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go();
@@ -483,5 +491,5 @@ function start(){
  drawHome();
 }
 start();
-window.WWLab={get who(){return who},makeSet,heardOk,marks,readCfg,b64e,b64d,pinHash,formLink:()=>formLink(),get at(){return at},mode,dayNo};
+window.WWLab={noteUsed,get who(){return who},makeSet,heardOk,marks,readCfg,b64e,b64d,pinHash,formLink:()=>formLink(),get at(){return at},mode,dayNo};
 }
