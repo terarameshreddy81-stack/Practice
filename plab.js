@@ -211,6 +211,7 @@ root.addEventListener("click",e=>{const id=e.target.id;
  if(id==="lgOut"){who=null;editing=false;at=null;try{localStorage.removeItem(LKEY);localStorage.removeItem(PKEY)}catch(x){}redraw();return}
 });
 function rubric(c){
+ if(!c.a&&!c.b&&!c.c)return`<p class="lxwarn">Choose at least one part to see its marks.</p>`;
  const rows=[];
  if(c.a)rows.push(["A. Reading phonetic transcription aloud",c.a,`You see a word written in phonetic symbols (British English) and say it. 1 mark when the word is said clearly enough to be heard as that word: every sound in the right order. ${c.r} ${c.r>1?"tries":"try"} per word. Checked by the browser's speech recognition; the examiner can listen and change the mark.`]);
  if(c.b)rows.push(["B. Word stress marking",c.b,"Tap the syllable that carries the main (primary) stress in British English. 1 mark for the right syllable. Checked against the answer key."]);
@@ -256,11 +257,16 @@ function drawHome(){
  </div>
  <div class="lxfoot"><button type="button" class="btn" id="exGo">Make the exam link</button><span class="lxwarn" id="exErr" role="alert"></span></div>
  <div id="exOut"></div></details>
- <div class="lxp"><h3>How the marks work</h3>${rubric({a:5,b:5,c:5,r:2,o:0})}<p class="small" style="margin-top:8px">Parts B and C are marked exactly. Part A uses the speech recognition built into the browser (Google's in Chrome, Apple's in Safari): your voice goes to that service to be turned into words, and the mark is given when it hears the right word. It understands Indian accents well and forgives small slips, so it is a fair check that the word is clear, not a judge of perfect British sounds or of stress. Noise, speaking very softly, or a word said too fast can lose a mark that was earned; that is why the examiner can listen and change it.</p></div>`,true);
+ <div class="lxp"><h3>How the marks work</h3><p class="small" id="rubFor">For the parts and items you choose above.</p><div id="rubBox">${rubric({a:pc.a,b:pc.b,c:pc.c,r:2,o:0})}</div><p class="small" style="margin-top:8px">Parts B and C are marked exactly. Part A uses the speech recognition built into the browser (Google's in Chrome, Apple's in Safari): your voice goes to that service to be turned into words, and the mark is given when it hears the right word. It understands Indian accents well and forgives small slips, so it is a fair check that the word is clear, not a judge of perfect British sounds or of stress. Noise, speaking very softly, or a word said too fast can lose a mark that was earned; that is why the examiner can listen and change it.</p></div>`,true);
 }
+/* the marks table follows the student's choice of parts and items */
+function liveRubric(){const box=$("#rubBox");if(!box)return;let c;
+ if(view==="intro"&&cfg){const tk=k=>{const v=segVal("tk"+k.toUpperCase());return v==null?cfg[k]:+v};c=Object.assign({},cfg,{a:tk("a"),b:tk("b"),c:tk("c")});const t=$("#rubTot");if(t)t.textContent=total(c)+" marks"}
+ else c={a:+segVal("prA"),b:+segVal("prB"),c:+segVal("prC"),r:2,o:0};
+ box.innerHTML=rubric(c)}
 function examLink(o){return location.origin+location.pathname+"?e="+b64e(o)}
 root.addEventListener("click",e=>{
- const sb=e.target.closest(".lxseg button");if(sb){sb.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===sb)));return}
+ const sb=e.target.closest(".lxseg button");if(sb){sb.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===sb)));if(/^(pr|tk)[ABC]$/.test(sb.parentElement.id))liveRubric();return}
  const id=e.target.id;
  if(id==="prGo"){if(!who){$("#prErr").textContent="Log in first.";const f=$("#lgName");if(f)f.focus();return}
   const c={exam:false,id:newId(),t:"Practice",k:"P",a:+segVal("prA"),b:+segVal("prB"),c:+segVal("prC"),s:0,r:2,w:0,o:0,h:"",q:0,p:1,l:"en-IN"};
@@ -285,7 +291,7 @@ root.addEventListener("click",e=>{
 function drawIntro(){
  view="intro";const c=cfg,old=attemptFor(c),opt=n=>[[0,"Leave out"],[n,"Take ("+n+" marks)"]];
  const choose=who&&!editing&&!old&&c.p&&[c.a,c.b,c.c].filter(Boolean).length>1;
- shell(`<div class="lxp"><h3>${esc(c.t)}</h3><p><b>${kindName(c)} lab exam</b> · up to ${total(c)} marks · exam code ${esc(c.id)}</p>${rubric(c)}</div>
+ shell(`<div class="lxp"><h3>${esc(c.t)}</h3><p><b>${kindName(c)} lab exam</b> · <span id="rubTot">${total(c)} marks</span> · exam code ${esc(c.id)}</p><div id="rubBox">${rubric(old&&old.cfg?old.cfg:c)}</div></div>
  ${!who||editing?loginBox():`<div class="lxp"><h3>${old?(old.fin?"Your result is ready":"Carry on with your exam"):"Before you start"}</h3>
  ${choose?`<p>Choose the parts you want to take. You are marked out of the parts you take.</p><div class="lxset">
   ${c.a?`<div><b>A. Read the phonetic transcription aloud</b>${segs("tkA",c.a,opt(c.a))}</div>`:""}
