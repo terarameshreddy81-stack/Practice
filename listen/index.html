@@ -218,6 +218,7 @@ details summary{cursor:pointer;font-weight:700}
     <p class="note" id="consentLevel"></p>
     <audio id="consentAudio" controls class="hide" style="width:100%;margin-top:8px"></audio>
     <p class="note" id="consentCheck"></p>
+    <label class="inl hide" id="listenedRow" style="margin-top:6px"><input type="checkbox" id="consentListened"> I listened back, and the whole consent line is in the recording.</label>
     <label class="inl" style="margin-top:6px"><input type="checkbox" id="ownVoice"> This is my own voice, and I recorded it myself.</label>
   </div>
 
@@ -225,6 +226,7 @@ details summary{cursor:pointer;font-weight:700}
     <h2><span class="step">4</span>Record a voice sample</h2>
     <p>Read this passage, or a page from your own book, in the voice you want listeners to hear, in a quiet room. Half a minute is enough. You can record up to three parts.</p>
     <p class="consent" id="samplePassage"></p>
+    <p class="note warn" id="sampleWhy"></p>
     <div class="row"><button class="btn rec" id="recSample" disabled>Record</button><span id="sampleState" class="note">Record your consent first.</span></div>
     <div class="bar" style="margin-top:8px"><i id="sampleBar"></i></div>
     <p class="note" id="sampleLevel"></p>
@@ -237,7 +239,7 @@ details summary{cursor:pointer;font-weight:700}
     <h2><span class="step">5</span>Make the cloned voice (free)</h2>
     <p>The app's own AI model copies the voice from your recordings. It runs inside this browser, costs nothing, needs no account, and your recordings are not sent anywhere.</p>
     <p class="note">A computer with Chrome or Edge works best. The voice model (Pocket TTS by Kyutai) is about 150 MB and the same-voice checker about 100 MB; both download once and then load from this device. This model reads English. For Telugu and Hindi, use step 5b below.</p>
-    <p class="note warn hide" id="phoneWarn">This looks like a phone. It may work, but a computer is faster for this step.</p>
+    <p class="note warn hide" id="phoneWarn">This looks like a phone. Recording works here, but making the English cloned voice in this step downloads about 250 MB and may be slow or stop on a phone, so a computer is better for it. Telugu and Hindi (step 5b) work well on phones, because IndicF5 runs on Hugging Face.</p>
     <div class="row"><button class="btn" id="makeVoice" disabled>Make my cloned voice</button><button class="btn ghost hide" id="retryVoice">Try again</button><span class="note" id="makeState"></span></div>
     <div class="bar" style="margin-top:8px"><i id="loadBar"></i></div>
     <canvas class="wave hide" id="makeWave" aria-hidden="true"></canvas>
@@ -308,7 +310,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261223k"></script>
-<script src="listen-app.js?v=20261223k"></script>
+<script src="listen-core.js?v=20261223l"></script>
+<script src="listen-app.js?v=20261223l"></script>
 </body>
 </html>

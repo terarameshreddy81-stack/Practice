@@ -1001,6 +1001,7 @@
   }
   function cleanOn() { return $("cleanOn").checked; }
   $("cleanOn").onchange = function () { LS.setItem("listen.clean", this.checked ? "1" : "0"); };
+  var IS_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function micStream() {
     if (!navigator.mediaDevices || !window.MediaRecorder) return Promise.reject(new Error("This browser cannot record. Try Chrome or Safari."));
     // the browser's own noise and echo filters, then our AI clean-up afterwards
@@ -1012,6 +1013,7 @@
     if (!AC || !$(barId)) return function () {};
     try {
       var ac = new AC(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      if (ac.state === "suspended" && ac.resume) ac.resume().catch(function () {});
       var buf = new Float32Array(an.fftSize), raf = 0, loudFor = 0, peakHold = 0;
       (function tick() {
         an.getFloatTimeDomainData(buf);
@@ -1032,12 +1034,17 @@
       var mr = new MediaRecorder(stream), chunks = [], rec = null, heard = "", stopMeter = meter(stream, barId, noteId);
       mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       mr.start();
-      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (onHeard && SR) {
+      // Phones cannot listen for words and record at the same time (the recording can come out
+      // silent), so the word check runs on computers only. Phones rely on listening back.
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition, recording = true, before = "";
+      if (onHeard && SR && !IS_PHONE) {
         try {
           rec = new SR(); rec.lang = textLang() + "-IN"; rec.continuous = true; rec.interimResults = true;
-          rec.onresult = function (ev) { var t = ""; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + " "; heard = t; onHeard(t); };
-          rec.onerror = function () {}; rec.start();
+          rec.onresult = function (ev) { var t = ""; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + " "; heard = before + t; onHeard(heard); };
+          rec.onerror = function () {};
+          // the browser stops listening after a pause; start again and keep what was heard
+          rec.onend = function () { if (recording) { before = heard; try { rec.start(); } catch (e) {} } };
+          rec.start();
         } catch (e) { rec = null; }
       }
       return {
@@ -1049,6 +1056,7 @@
               toWav(blob).then(function (w) { res(Object.assign(w, { heard: heard, canHear: !!rec })); })
                 .catch(function () { res({ wav: blob, raw: blob, secs: 0, clean: null, heard: heard, canHear: !!rec }); });
             };
+            recording = false;
             if (rec) try { rec.stop(); } catch (e) {}
             mr.stop();
           });
@@ -1133,7 +1141,7 @@
       recCtl.stop().then(function (r) {
         recCtl = null; btn.disabled = false; btn.textContent = "Record again";
         var score = r.canHear ? C.consentMatch(consentLine(), r.heard) : null;
-        $("ownVoice").checked = false;
+        $("ownVoice").checked = false; $("consentListened").checked = false;
         ST.consent = { wav: r.wav, raw: r.raw, clean: r.clean, secs: r.secs, date: new Date().toISOString().slice(0, 10), name: $("spName").value.trim(), text: consentLine(), lang: textLang(), score: score };
         DB.set("studio:consent", ST.consent);
         showConsent(); gate();
@@ -1148,9 +1156,10 @@
     var c = ST.consent; if (!c) return;
     var a = $("consentAudio"); a.src = URL.createObjectURL(c.wav); a.classList.remove("hide");
     $("consentState").textContent = "Consent recorded on " + c.date + (c.secs ? ", " + Math.round(c.secs) + " seconds" : "") + ". " + cleanNote(c.clean);
-    if (c.score === null || c.score === undefined) $("consentCheck").innerHTML = '<span class="note">This browser cannot check the spoken words. Listen back to make sure the whole line was read.</span>';
+    $("listenedRow").classList.toggle("hide", !(c.score != null && c.score < C.CONSENT_PASS));
+    if (c.score === null || c.score === undefined) $("consentCheck").innerHTML = '<span class="note">' + (IS_PHONE ? "On a phone the app does not check the spoken words, because a phone cannot listen and record at the same time." : "This browser cannot check the spoken words.") + ' Listen back to make sure the whole line was read, then tick the box below.</span>';
     else if (c.score >= C.CONSENT_PASS) $("consentCheck").innerHTML = '<span class="ok">The consent line was heard (' + Math.round(c.score * 100) + "% of the words).</span>";
-    else $("consentCheck").innerHTML = '<span class="warn">Only ' + Math.round(c.score * 100) + "% of the consent words were heard. Please record it again, clearly and in full.</span>";
+    else $("consentCheck").innerHTML = '<span class="warn">The browser heard only ' + Math.round(c.score * 100) + "% of the consent words. Browsers often miss words, so listen back: if the whole line is there, tick the box below; if not, record it again.</span>";
     if (!consentLangOk()) $("consentCheck").innerHTML = '<span class="warn">This consent was recorded in ' + C.lang(recTL(c)).name + '. You chose ' + C.lang(textLang()).name + ', so please record the consent line above again in ' + C.lang(textLang()).name + '. The app compares your sample with a consent in the same language.</span>';
   }
   // recordings are compared like with like: consent and sample in the same recording language
@@ -1159,8 +1168,9 @@
   function curSamples() { return ST.samples.filter(function (x) { return recTL(x) === textLang(); }); }
   function consentOk() {
     var c = ST.consent;
-    return !!(c && consentLangOk() && $("ownVoice").checked && (c.score === null || c.score === undefined || c.score >= C.CONSENT_PASS) && c.name === $("spName").value.trim());
+    return !!(c && consentLangOk() && $("ownVoice").checked && (c.score === null || c.score === undefined || c.score >= C.CONSENT_PASS || (c.listened && $("consentListened").checked)) && c.name === $("spName").value.trim());
   }
+  $("consentListened").onchange = function () { if (ST.consent) { ST.consent.listened = this.checked; DB.set("studio:consent", ST.consent); } gate(); };
   $("ownVoice").onchange = function () { if (ST.consent) { ST.consent.ticked = this.checked; DB.set("studio:consent", ST.consent); } gate(); };
 
   function addSample(r, from) {
@@ -1296,11 +1306,20 @@
       .then(function () { btn.disabled = false; });
   };
 
+  function lockReason() {
+    var c = ST.consent;
+    return !c ? "Record your consent first (step 3)." : !consentLangOk() ? "Record your consent again in " + C.lang(textLang()).name + " first (step 3)." :
+      c.name !== $("spName").value.trim() ? "The name in step 1 must be the same as in the consent recording (step 3)." :
+      (c.score != null && c.score < C.CONSENT_PASS && !$("consentListened").checked) ? "Listen to your consent and tick \"I listened back\" in step 3 to go on." :
+      !$("ownVoice").checked ? "Tick the box \"This is my own voice\" in step 3 to go on." : "";
+  }
   function gate() {
     var ok = consentOk();
     $("recSample").disabled = !ok && !sampleCtl;
     $("sampleFile").disabled = !ok;
-    if (!curSamples().length) $("sampleState").textContent = ok ? "Ready to record in " + C.lang(textLang()).name + "." : (ST.consent && !consentLangOk() ? "Record your consent again in " + C.lang(textLang()).name + " first." : ST.consent ? "Tick the box above to go on." : "Record your consent first.");
+    var why = lockReason();
+    $("sampleWhy").textContent = ok ? "" : why;
+    if (!curSamples().length) $("sampleState").textContent = ok ? "Ready to record in " + C.lang(textLang()).name + "." : why;
     $("saveRecs").disabled = !ST.consent;
     $("makeVoice").disabled = !(ok && totalSecs() >= MIN_SAMPLE_SECS) || ST.making;
     if (!ST.making) {
@@ -1449,7 +1468,7 @@
       "Choose Telugu or Hindi as the recording language in step 1 to use this step.";
     $("f5Line").textContent = on ? C.refLine(code) : ""; $("f5Line").lang = code; $("f5Line").classList.toggle("hide", !on);
     $("recF5").disabled = !(on && consentOk()) && !F5.rec;
-    if (on && !consentOk()) $("f5State").textContent = "Record your consent in " + L.name + " first (step 3).";
+    if (on && !consentOk() && !F5.clip) $("f5State").textContent = lockReason();
     var v = on ? studioVoiceFor(code) : null;
     $("testF5").disabled = !v;
     $("f5VoiceState").textContent = v ? "Cloned " + L.name + " voice: " + v.name + ", consent recorded " + v.consent + "." : "";
@@ -1624,7 +1643,7 @@
     $("cleanOn").checked = LS.getItem("listen.clean") !== "0";
     fillSpLang(); refreshConsent(); markVoice();
     Promise.all([DB.get("studio:consent"), DB.get("studio:samples")]).then(function (x) {
-      if (x[0]) { ST.consent = x[0]; showConsent(); $("ownVoice").checked = !!x[0].ticked; }
+      if (x[0]) { ST.consent = x[0]; $("consentListened").checked = !!x[0].listened; showConsent(); $("ownVoice").checked = !!x[0].ticked; }
       if (x[1]) ST.samples = x[1];
       showSamples(); showVoice(); gate(); loadF5Clip();
     });
