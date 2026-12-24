@@ -3,10 +3,10 @@
    It runs on the phone itself (no video service): the face points below were found once on interviewer.jpg. */
 (function () {
   "use strict";
-  /* interviewer.jpg: RR's own AI picture ("My AI Video.png", head and shoulders, 960 x 720). His mouth is a little
-     open in the picture, so the jaw opens further from there; teeth are already showing. */
-  var GEO = { w: 960, h: 720, mx: 601, lip: 387, slope: -0.093, mhw: 44.6, chin: 480, jawL: 133, jawR: 56.5, pivotY: 700, teeth: false,
-    eyes: [{ x: 549.2, y: 272.1, w: 50.7, h: 15.2 }, { x: 642.6, y: 266.4, w: 37, h: 14.3 }] };
+  /* interviewer.jpg: RR's own AI picture ("My AI Video.png", waist up, 1000 x 750, chalk writing behind him softened).
+     His mouth is a little open in the picture, so the jaw opens further from there; teeth are already showing. */
+  var GEO = { w: 1000, h: 750, mx: 537.8, lip: 340.5, slope: -0.1, mhw: 31.9, chin: 404.7, jawL: 97.5, jawR: 41, pivotY: 720, teeth: false, maxOpen: 11,
+    eyes: [{ x: 500.4, y: 258.5, w: 35.1, h: 10.7 }, { x: 566.8, y: 254.6, w: 25.4, h: 10.7 }] };
 
   window.LiveFace = function (canvas, src, geo) {
     var g = geo || GEO, W = g.w, H = g.h, ctx = canvas.getContext && canvas.getContext("2d");
@@ -22,7 +22,7 @@
     var ry0 = Math.max(0, Math.round(g.lip - 2 - Math.abs(sl) * Math.max(jl, jr))), ry1 = Math.min(H, Math.round(g.chin + 46 + Math.abs(sl) * Math.max(jl, jr))), rw = rx1 - rx0, rh = ry1 - ry0;
     var src0 = null, out = null, lidCol = [], ready = false, dead = false;
     var level = 0, open = 0, extLevel = null, speakOn = false, listenOn = false, nodAt = -1, blinkAt = 0, lastOpen = -1;
-    var MAXOPEN = 20, T = 40, t0 = performance.now(), LIDH = Math.round(Math.max.apply(null, g.eyes.map(function (e) { return e.y + e.h * 1.2; })));
+    var MAXOPEN = g.maxOpen || 20, T = 40, t0 = performance.now(), LIDH = Math.round(Math.max.apply(null, g.eyes.map(function (e) { return e.y + e.h * 1.2; })));
 
     var img = new Image();
     img.onload = function () {
@@ -48,10 +48,12 @@
         for (var y = 0; y < rh; y++) {
           var oi = (y * rw + x) * 4, sy;
           if (y < lip) sy = y;
-          else if (y < lip + G) { // inside the open mouth
-            var depth = (y - lip) / Math.max(1, G), edge = Math.abs(dx) / g.mhw, r = 28 + 22 * edge + 48 * depth * depth, gg = 11 + 9 * edge + 12 * depth * depth, b = 11 + 9 * edge + 10 * depth * depth;
+          else if (y < lip + G && G >= 1.2) { // inside the open mouth, with soft edges
+            var depth = (y - lip) / Math.max(1, G), edge = Math.abs(dx) / g.mhw, r = 34 + 26 * edge + 40 * depth * depth, gg = 14 + 10 * edge + 12 * depth * depth, b = 13 + 9 * edge + 10 * depth * depth;
             if (g.teeth !== false && G > 9 && y - lip < Math.min(7, G * 0.35) && edge < 0.65) { r = 205; gg = 196; b = 186; }
-            o[oi] = r; o[oi + 1] = gg; o[oi + 2] = b; o[oi + 3] = 255; continue;
+            var al = Math.max(0, Math.min(1, Math.min(y - lip + 0.5, lip + G - y) / 1.8)) * Math.max(0, Math.min(1, (G - 1.2) / 3));
+            var u0 = Math.max(0, Math.min(rh - 1, Math.floor(lip))), ui = (u0 * rw + x) * 4;
+            o[oi] = s[ui] + (r - s[ui]) * al; o[oi + 1] = s[ui + 1] + (gg - s[ui + 1]) * al; o[oi + 2] = s[ui + 2] + (b - s[ui + 2]) * al; o[oi + 3] = 255; continue;
           }
           else if (y < chin + D) sy = lip + (y - lip - G) * (chin - lip) / Math.max(1, chin + D - lip - G);
           else if (y < chin + T) sy = chin + (y - chin - D) * T / Math.max(1, T - D);

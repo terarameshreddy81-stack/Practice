@@ -61,7 +61,8 @@ const CSS=`#wwGate{position:fixed;inset:0;z-index:2147483000;background:rgba(30,
 #wwBar button{font:inherit;font-size:13.5px;background:none;border:0;color:#7a1f2b;text-decoration:underline;cursor:pointer;padding:2px 4px;margin-left:4px}
 html.wwlock,html.wwlock body{overflow:hidden}`;
 let gate=null,prevFocus=null;
-function build(){if(gate)return;const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
+function css(){if(document.getElementById("wwCSS"))return;const st=document.createElement("style");st.id="wwCSS";st.textContent=CSS;document.head.appendChild(st)}
+function build(){if(gate)return;css();
  gate=document.createElement("div");gate.id="wwGate";gate.hidden=true;gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","wwGateH");
  gate.innerHTML=`<form class="wwg" novalidate><div class="wwhead"><img src="${WWLOGO}" alt="Wisdom &amp; Words logo" width="68" height="68"><div><div class="wweb">Wisdom &amp; Words · by RR</div><div class="wwtt">Student Practice Hub</div><div class="wwtag">Learn. Speak. Grow.</div></div></div><h2 id="wwGateH">Your details</h2><p>Please fill these in before you start. You enter them once on this device.</p>
 <label for="wwgName">Full name</label><input id="wwgName" autocomplete="name" maxlength="50" required><p class="wwerr" id="wwgNameE"></p>
@@ -98,7 +99,7 @@ function open(edit){build();if(!gate.hidden)return;const v=get(),$=id=>gate.quer
 function close(){if(!gate)return;gate.hidden=true;document.documentElement.classList.remove("wwlock");try{prevFocus&&prevFocus.focus&&prevFocus.focus({preventScroll:true})}catch(e){}}
 /* The teacher's own view of a test (claude.ai pages) needs no student details. */
 const teacherView=()=>{const t=document.getElementById("teacher");return !!(t&&!t.classList.contains("hide")&&!t.hidden&&t.offsetParent!==null)};
-function bar(){const v=get();let b=document.getElementById("wwBar");if(!complete(v)||teacherView()){if(b&&!b.hidden)b.hidden=true;return}
+function bar(){const v=get();let b=document.getElementById("wwBar");if(!complete(v)||teacherView()){if(b&&!b.hidden)b.hidden=true;return}css();
  if(!b){b=document.createElement("div");b.id="wwBar";document.body.insertBefore(b,document.body.firstChild)}
  const h=`<span>You: <b>${esc(v.name)}</b> · ${esc(v.college)} · ${esc(tidy(v.branch,40))}, Year ${esc(v.year)} · ${esc(v.email)}</span><button type="button" id="wwBarEd">Change details</button>`;
  if(b.hidden)b.hidden=false;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;b.querySelector("#wwBarEd").addEventListener("click",()=>open(true))}}

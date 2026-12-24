@@ -221,8 +221,8 @@
     if (!face) face = window.LiveFace($("#lvFace"), "interviewer.jpg");
     if (!SR) showType("This browser can't hear speech, so please type your answers below. Chrome on Android, Chrome or Edge on a computer, and Safari on iPhone can hear you.");
     steps(-1); caption(""); state("RR is joining…", false);
-    show2("live"); camStart();
-    var top = $("#vLive").getBoundingClientRect().top + (window.scrollY || 0) - 6; try { window.scrollTo({ top: top }); } catch (e) {}
+    show2("live"); document.body.classList.add("lvOn"); camStart();
+    try { window.scrollTo({ top: 0 }); } catch (e) {}
     setTimeout(function () { run(my); }, 900);
   }
 
@@ -282,7 +282,7 @@
   }
 
   function closeRoom() {
-    token++; stopVoice(); recStop(); camStop(); clearInterval(callTick);
+    document.body.classList.remove("lvOn"); token++; stopVoice(); recStop(); camStop(); clearInterval(callTick);
     if (wake) { try { wake.release(); } catch (e) {} wake = null; }
   }
   // The tap that ends the interview opens the score card and sends the score to the teacher's results form, as before.
