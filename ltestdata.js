@@ -7,8 +7,10 @@
    pred is a prediction question before listening: it is not marked, the student sees after listening whether
    it was right. refl is a short writing task after listening: not marked, it goes on the result sheet. */
 window.WWListenData={
-LEVELS:{basic:{n:"Basic",plays:3,words:"about 150 words",pace:"slow and clear"},moderate:{n:"Moderate",plays:2,words:"about 250 words",pace:"normal speed"},advanced:{n:"Advanced",plays:2,words:"about 380 words",pace:"natural speed"}},
-KINDS:{story:"Story",news:"News report",speech:"Professional speech"},
+LEVELS:{basic:{n:"Basic",plays:3,words:"about 150 to 220 words",pace:"slow and clear"},moderate:{n:"Moderate",plays:2,words:"about 250 words",pace:"normal speed"},advanced:{n:"Advanced",plays:2,words:"about 370 words",pace:"natural speed"}},
+KINDS:{story:"Story",news:"News report",speech:"Professional speech",curious:"Curious world"},
+/* recordings in the teacher's cloned voice, by passage id -> file in ltaudio/clone/ (without .mp3); empty until made */
+CLONED:{},
 P:[
 /* ================= BASIC ================= */
 {id:"b-story",lv:"basic",kind:"story",title:"The Lost Lunch Box",voice:"bf_emma",speed:0.78,
@@ -267,5 +269,92 @@ P:[
   {t:"mcq",q:"\"Not embarrassed to be beginners again\" suggests that successful engineers:",o:["Are willing to start learning new things from the start","Never make mistakes","Prefer to stay in one job","Avoid new tools"],why:"They keep learning new tools, even when that means being a beginner."},
   {t:"mcq",q:"What is the speaker's attitude to AI?",o:["Use it well, but keep your own judgement","Avoid it completely","It will replace every engineer","It is not important"],why:"\"Use these tools, use them well, but never hand over your judgement.\""},
   {t:"mcq",q:"Why does the speaker advise reporting mistakes early?",o:["A mistake is easier to fix before it grows","Managers like long reports","It is the rule in every company","So that someone else can be blamed"],why:"Reported in the morning it is a problem; hidden till evening it becomes a crisis."}],
- refl:"Which of the speaker's three observations matters most to you? Write 4 or 5 sentences."}
+ refl:"Which of the speaker's three observations matters most to you? Write 4 or 5 sentences."},
+
+/* ================= CURIOUS WORLD ================= */
+{id:"b-curious",lv:"basic",kind:"curious",title:"The Life of a Honeybee",voice:"bf_emma",speed:0.8,
+ ctx:"You will hear a short talk about honeybees: how a bee grows, and the different jobs bees do in a hive.",
+ pred:{q:"Look at the title. What do you think you will learn?",o:["How a honeybee grows and what jobs bees do","How to cook with honey","How to build a beehive at home","Why bees are afraid of rain"]},
+ text:["A honeybee hive is like a busy city. Up to fifty thousand bees can live in one hive, but there is only one queen.",
+  "Every bee begins life as a tiny egg in a wax cell. After three days, the egg becomes a larva, which looks like a small white worm. Worker bees feed all the young larvae with royal jelly for the first few days. Then most larvae get honey and pollen instead. But if a larva gets royal jelly every day, it grows into a queen.",
+  "The queen's only job is to lay eggs. She can lay up to two thousand eggs in one day, and she can live for several years.",
+  "Most bees are workers. They are all female, and in summer they live for about six weeks. A young worker first cleans the cells. Then she feeds the babies, builds with wax, and guards the door of the hive. In the last part of her life, she flies out to collect nectar from flowers.",
+  "The male bees are called drones. They do not collect food, and they cannot sting.",
+  "One worker bee makes only about a twelfth of a teaspoon of honey in her whole life. So the next time you eat a spoonful of honey, remember the hundreds of bees who made it."],
+ pre:[
+  {t:"mcq",q:"What is a \"hive\"?",o:["A home where bees live together","A kind of flower","A jar of honey","A bee's sting"],why:"A hive is the home of a group of bees."},
+  {t:"mcq",q:"What is a \"larva\"?",o:["The young, worm-like stage of an insect after the egg","An old bee","A part of a flower","A kind of honey"],why:"After the egg, many insects become a larva before they become adults."},
+  {t:"mcq",q:"Bees collect \"nectar\". What is nectar?",o:["The sweet liquid inside flowers","The leaves of a tree","Rain water","Wax"],why:"Nectar is the sweet juice in flowers that bees turn into honey."}],
+ wh:[
+  {t:"gap",q:"Up to ____ bees can live in one hive.",a:["fifty thousand","50000","50,000"],why:"\"Up to fifty thousand bees can live in one hive.\""},
+  {t:"tf",q:"There are many queens in one hive.",a:false,why:"\"There is only one queen.\""},
+  {t:"mcq",q:"After how many days does the egg become a larva?",o:["Three","One","Seven","Ten"],why:"\"After three days, the egg becomes a larva.\""},
+  {t:"mcq",q:"Which larva grows into a queen?",o:["One that gets royal jelly every day","One that eats the most honey","One that hatches first","One that is the biggest egg"],why:"\"If a larva gets royal jelly every day, it grows into a queen.\""},
+  {t:"gap",q:"The queen can lay up to ____ eggs in one day.",a:["two thousand","2000","2,000"],why:"\"She can lay up to two thousand eggs in one day.\""},
+  {t:"gap",q:"In summer, worker bees live for about six ____.",a:["weeks"],why:"\"In summer they live for about six weeks.\""},
+  {t:"tf",q:"Drones collect food and can sting.",a:false,why:"\"They do not collect food, and they cannot sting.\""}],
+ post:[
+  {t:"mcq",q:"Why is a hive compared to a busy city?",o:["Many bees live there together, each with a job","It has roads and shops","It is very noisy at night","It is made of stone"],why:"Thousands of bees live together, and each does work, like people in a city."},
+  {t:"mcq",q:"In what order does a worker bee do her jobs?",o:["Cleaning, feeding babies, building, guarding, collecting nectar","Collecting nectar, guarding, building, cleaning","Guarding, cleaning, collecting nectar, feeding babies","Laying eggs, cleaning, guarding"],why:"She cleans first, then feeds, builds and guards, and collects nectar last."},
+  {t:"mcq",q:"What does the last part of the talk tell us about honey?",o:["A spoonful of honey needs the work of many bees","One bee makes a whole jar of honey","Honey is made by the queen","Drones make most of the honey"],why:"One bee makes only a twelfth of a teaspoon, so a spoonful needs hundreds of bees."},
+  {t:"mcq",q:"What is the speaker's main purpose?",o:["To explain how honeybees live and work","To sell honey","To warn people about bee stings","To tell a funny story"],why:"The talk explains how bees grow and the jobs of the queen, workers and drones."}],
+ refl:"Which life would you choose: queen, worker or drone? Write 2 or 3 sentences and say why."},
+
+{id:"m-curious",lv:"moderate",kind:"curious",title:"Pickles the Octopus",voice:"bf_isabella",speed:0.92,
+ ctx:"You will hear a story about a student who helps at an aquarium, and the surprising animal she looks after.",
+ pred:{q:"The story is about an octopus at an aquarium. What do you think happens?",o:["The octopus surprises everyone with how clever it is","The octopus is sold to a restaurant","The aquarium closes down","The student is afraid of water"]},
+ text:["Kavya was a marine biology student, and every Saturday she volunteered at the city aquarium. Her favourite animal there was an octopus that the staff had named Pickles.",
+  "On her first day, the senior keeper, Mr. Thomas, told her some surprising facts. \"An octopus has three hearts,\" he said. \"Two of them pump blood through the gills, and the third pumps it around the rest of the body. And its blood is blue, not red, because it uses copper, not iron, to carry oxygen.\"",
+  "Kavya soon learned that Pickles was also very clever. An octopus has about five hundred million nerve cells, and around two thirds of them are in its eight arms, not in its head. Each arm can touch, and even taste, things on its own.",
+  "One morning, Kavya found the lid of the tank slightly open, and Pickles was missing. After a nervous search, they found her inside a drain pipe in the next room. Because an octopus has no bones, it can squeeze through any gap larger than its hard beak.",
+  "Pickles could also change colour in less than a second. When she was calm, she was a soft brown. When she was excited, she turned dark red, and when she hid among the rocks, her skin became rough and grey, like stone.",
+  "Mr. Thomas explained that most octopuses live for only one or two years. \"They learn so much in such a short life,\" Kavya said. \"Imagine what they could do if they lived as long as we do.\""],
+ pre:[
+  {t:"mcq",q:"What are \"gills\"?",o:["The parts a fish or sea animal uses to breathe under water","The arms of an octopus","The shell of a crab","Small stones in a tank"],why:"Gills take oxygen from the water, so sea animals can breathe."},
+  {t:"mcq",q:"Kavya \"volunteered\" at the aquarium. What does that mean?",o:["She worked there without pay, because she wanted to","She was paid a high salary","She visited once as a tourist","She was the owner"],why:"To volunteer is to offer to work without being paid."},
+  {t:"mcq",q:"An octopus has a hard \"beak\". What is a beak here?",o:["A hard, pointed mouth","A long tail","A kind of eye","A large fin"],why:"A beak is a hard, pointed mouth part, like a bird's."}],
+ wh:[
+  {t:"mcq",q:"When did Kavya volunteer at the aquarium?",o:["Every Saturday","Every Sunday","Every evening","Once a month"],why:"\"Every Saturday she volunteered at the city aquarium.\""},
+  {t:"gap",q:"An octopus has ____ hearts.",a:["three","3"],why:"\"An octopus has three hearts.\""},
+  {t:"mcq",q:"Why is an octopus's blood blue?",o:["It uses copper, not iron, to carry oxygen","It eats blue fish","It lives in very deep water","It has no heart"],why:"\"Its blood is blue, not red, because it uses copper, not iron, to carry oxygen.\""},
+  {t:"gap",q:"About ____ of an octopus's nerve cells are in its arms.",a:["two thirds","2/3","two third"],why:"\"Around two thirds of them are in its eight arms.\""},
+  {t:"tf",q:"Pickles escaped and was found inside a drain pipe.",a:true,why:"\"They found her inside a drain pipe in the next room.\""},
+  {t:"mcq",q:"When Pickles hid among the rocks, her skin became:",o:["Rough and grey, like stone","Dark red","Soft brown","White and smooth"],why:"\"When she hid among the rocks, her skin became rough and grey, like stone.\""},
+  {t:"gap",q:"Most octopuses live for only one or two ____.",a:["years"],why:"\"Most octopuses live for only one or two years.\""}],
+ post:[
+  {t:"mcq",q:"How could Pickles get into a drain pipe?",o:["An octopus has no bones, so it can squeeze through small gaps","The pipe was very wide","Someone carried her there","She was very small"],why:"\"Because an octopus has no bones, it can squeeze through any gap larger than its hard beak.\""},
+  {t:"mcq",q:"What does \"Each arm can touch, and even taste, things on its own\" suggest?",o:["An octopus's arms can partly act by themselves","An octopus has eight mouths","The arms are stronger than the head","An octopus cannot see"],why:"Most of its nerve cells are in its arms, so each arm can sense and act on its own."},
+  {t:"mcq",q:"Why did Pickles change colour?",o:["Her colour showed her mood and helped her hide","The water was dirty","She was ill","The lights in the tank changed"],why:"She was brown when calm, red when excited, and grey like stone when hiding."},
+  {t:"mcq",q:"What does Kavya's last remark show?",o:["She admires how much octopuses learn in a short life","She wants to keep an octopus at home","She is bored with the aquarium","She thinks octopuses live too long"],why:"\"They learn so much in such a short life.\""}],
+ refl:"Which fact about the octopus surprised you most? Write 3 or 4 sentences."},
+
+{id:"a-curious",lv:"advanced",kind:"curious",title:"The Monarch's Impossible Journey",voice:"bm_george",speed:1.0,
+ ctx:"You will hear a feature about the long journey of monarch butterflies, and how scientists think they find their way.",
+ pred:{q:"Look at the title. What do you think is \"impossible\" about the monarch's journey?",o:["The butterflies fly to a place they have never been","The butterflies fly to the moon","The butterflies never move at all","The butterflies travel by ship"]},
+ text:["Every autumn, millions of orange and black butterflies begin one of the most remarkable journeys in the natural world. They are monarch butterflies, and many of them travel from southern Canada and the northern United States to a small area of mountain forest in central Mexico. For some, the journey is more than four thousand kilometres long.",
+  "What makes this journey so puzzling is that none of the butterflies has ever made it before. A monarch born in early summer lives for only two to six weeks. During the summer, three or four short-lived generations follow one another, each laying eggs on milkweed plants and then dying. But the generation that hatches at the end of summer is different. These butterflies do not lay eggs straight away. Instead, they can live for up to eight months, long enough to fly south, survive the winter, and begin the return journey in spring. Scientists sometimes call them the super generation.",
+  "So how do they find their way to a place they have never seen? Research suggests that monarchs use the position of the sun as a compass. Because the sun moves across the sky during the day, they also need to know the time, and part of that clock appears to be in their antennae. In laboratory experiments, butterflies whose antennae had been covered could no longer keep a steady direction.",
+  "Their bodies carry another secret. Monarch caterpillars feed only on milkweed, a plant that contains poisons. The caterpillars store these chemicals, so adult monarchs taste bitter and can make birds sick. Their bright orange colour works as a warning: don't eat me.",
+  "In the Mexican forests, the butterflies cluster so tightly on the fir trees that branches bend under their weight. In spring they head north, lay eggs, and their children and grandchildren complete the journey that they began.",
+  "Yet this journey is now under threat. The loss of milkweed, the cutting of the winter forests, and extreme weather have reduced monarch numbers sharply in recent decades. Protecting them means protecting a chain of places across three countries, because a butterfly that hatches in Canada depends on a forest in Mexico that it has never seen."],
+ pre:[
+  {t:"mcq",q:"What is a \"generation\" of butterflies?",o:["All the butterflies born at about the same time","One very old butterfly","A group of different insects","The place where butterflies live"],why:"A generation is all the members of a family or species born at about the same time."},
+  {t:"mcq",q:"What are an insect's \"antennae\"?",o:["The two long, thin feelers on its head","Its wings","Its legs","Its eyes"],why:"Antennae are the feelers on an insect's head."},
+  {t:"mcq",q:"\"The butterflies cluster on the trees.\" What does \"cluster\" mean?",o:["Gather closely together in a group","Fly away quickly","Sleep alone","Change colour"],why:"To cluster is to gather tightly together."},
+  {t:"mcq",q:"\"One of the most remarkable journeys.\" What does \"remarkable\" mean?",o:["Unusual and surprising, worth noticing","Short and easy","Dangerous and illegal","Very slow"],why:"Something remarkable is so unusual that people notice and talk about it."}],
+ wh:[
+  {t:"mcq",q:"Where do many monarchs fly to in autumn?",o:["Mountain forests in central Mexico","The coast of Canada","Deserts in the United States","Islands in the Caribbean"],why:"\"To a small area of mountain forest in central Mexico.\""},
+  {t:"gap",q:"A monarch born in early summer lives for only two to ____ weeks.",a:["six","6"],why:"\"Lives for only two to six weeks.\""},
+  {t:"tf",q:"The butterflies that fly south have made the journey before.",a:false,why:"\"None of the butterflies has ever made it before.\""},
+  {t:"gap",q:"The generation that flies south can live for up to ____ months.",a:["eight","8"],why:"\"They can live for up to eight months.\""},
+  {t:"mcq",q:"According to research, what do monarchs use as a compass?",o:["The position of the sun","The moon","The sound of the wind","The smell of milkweed"],why:"\"Monarchs use the position of the sun as a compass.\""},
+  {t:"mcq",q:"What happened to butterflies whose antennae had been covered?",o:["They could no longer keep a steady direction","They flew faster","They laid more eggs","They changed colour"],why:"\"Butterflies whose antennae had been covered could no longer keep a steady direction.\""},
+  {t:"gap",q:"Monarch caterpillars feed only on ____.",a:["milkweed","milk weed"],why:"\"Monarch caterpillars feed only on milkweed.\""}],
+ post:[
+  {t:"mcq",q:"Why are the butterflies born at the end of summer called the \"super generation\"?",o:["They live much longer and make the long journey","They are much bigger than other monarchs","They lay the most eggs","They are the only ones that are poisonous"],why:"They live up to eight months, long enough to fly south, survive the winter and start back."},
+  {t:"mcq",q:"Why do monarchs need to know the time to use the sun as a compass?",o:["The sun's position in the sky changes during the day","They fly only at night","They must reach Mexico by a fixed date","Birds hunt them in the morning"],why:"\"Because the sun moves across the sky during the day, they also need to know the time.\""},
+  {t:"mcq",q:"What is the purpose of the monarch's bright orange colour?",o:["To warn birds that it is poisonous","To keep it warm","To attract bees","To hide it among leaves"],why:"\"Their bright orange colour works as a warning: don't eat me.\""},
+  {t:"mcq",q:"What is the main point of the last paragraph?",o:["Saving monarchs needs protection of places in several countries","Monarchs will soon stop migrating","Milkweed is dangerous to people","Mexico should cut more forests"],why:"\"Protecting them means protecting a chain of places across three countries.\""}],
+ refl:"What do you find most puzzling about the monarch's journey? Write 4 or 5 sentences."}
+
 ]};
