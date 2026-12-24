@@ -95,8 +95,10 @@
     var s = " " + String(t || "").replace(/\s+/g, " ") + " ";
     var re = /\b(?:project (?:on|called|named|about)|worked on|working on|interested in|internship (?:at|in|with)|built|developed|created|skilled in|good at|passionate about|specialised in|specialized in)\s+((?:an?\s+|the\s+)?[A-Za-z0-9+#.\- ]{3,48}?)(?=[,.;!?]|\s(?:and|because|which|where|for|to|in|with|using|so|but|that|as)\s|\s*$)/i;
     var m = s.match(re); if (!m) return "";
-    var x = m[1].replace(/^(an?|the)\s+/i, "").replace(/^(?:(?:a|an|the|my)\s+)?(?:project|internship|mini project)\s+(?:on|called|named|about|at|in|with)\s+/i, "").replace(/^(an?|the)\s+/i, "").trim().split(/\s+/).slice(0, 4).join(" ").replace(/[.\-]+$/, "");
-    if (x.length < 3 || STOP.test(x.toLowerCase())) return "";
+    var x = m[1].replace(/^(?:(?:a|an|the|my)\s+)?(?:project|internship|mini project)\s+(?:on|called|named|about|at|in|with)\s+/i, "").trim().split(/\s+/).slice(0, 5).join(" ").replace(/[.\-]+$/, "");
+    var bare = x.replace(/^(an?|the)\s+/i, "");
+    if (bare.length < 3 || STOP.test(bare.toLowerCase()) || bare.split(/\s+/).length > 4) x = x.split(/\s+/).slice(0, /^(an?|the)$/i.test(x.split(/\s+/)[0]) ? 5 : 4).join(" ");
+    if (bare.length < 3 || STOP.test(bare.toLowerCase())) return "";
     x = x.replace(/\bmy\b/gi, "your").replace(/\bmyself\b/gi, "yourself").replace(/\bi\b/g, "you");
     return x;
   };

@@ -122,7 +122,8 @@
       onWords = function (it) { interim = it; heard = true; last = performance.now(); draw(); };
       function draw() { var h = heardText(); $("#lvHeard").innerHTML = h || interim ? esc(h) + (interim ? " <em>" + esc(interim) + "</em>" : "") : ""; }
       $("#lvType").oninput = function () { heard = true; last = performance.now(); };
-      function go() { state(o.label || "Your turn. Speak your answer.", true); if (face) face.listening(true); if (!typing) { recWant = true; recStart(); } }
+      if (o.ready && typing) $("#lvType").hidden = true;
+      function go() { state(o.ready && typing ? "Tap the button when you are ready." : typing && !o.label ? "Your turn. Type your answer." : o.label || "Your turn. Speak your answer.", true); if (face) face.listening(true); if (!typing) { recWant = true; recStart(); } }
       go();
       $("#lvDone").disabled = false; $("#lvRepeat").disabled = !o.repeat;
       var iv = setInterval(async function () {
@@ -146,7 +147,7 @@
       $("#lvRepeat").onclick = function () { finish("repeat"); };
       $("#lvReady").onclick = function () { finish("ready"); };
       function finish(why) {
-        if (ended) return; ended = true; clearInterval(iv); recStop(); onWords = null;
+        if (ended) return; ended = true; clearInterval(iv); recStop(); onWords = null; if (o.ready && typing) $("#lvType").hidden = false;
         var text = all(); // the last unfinished words count too
         $("#lvDone").disabled = true; $("#lvRepeat").disabled = true; $("#lvSil").style.width = "0";
         if (face) face.listening(false);
@@ -214,7 +215,7 @@
   async function run(my) {
     await sayAll(L.greeting(W.S.round, new Date()), my); if (my !== token) return;
     $("#lvReady").hidden = false; $("#lvDone").hidden = true;
-    var r0 = await listen({ label: "Say yes when you are ready, or tap the button.", limit: 10, short: true, silence: 1.4 }, my);
+    var r0 = await listen({ label: "Say yes when you are ready, or tap the button.", limit: typing ? 40 : 12, short: true, silence: 1.4, ready: true }, my);
     $("#lvReady").hidden = true; $("#lvDone").hidden = false; if (my !== token) return;
     await say(L.afterReady[seed % 2], my);
     var n = W.S.qs.length;
