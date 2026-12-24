@@ -1,0 +1,60 @@
+{
+  "packageId": "in.wisdomandwords.practice",
+  "host": "terarameshreddy81-stack.github.io",
+  "name": "Wisdom & Words: Practice with RR",
+  "launcherName": "Wisdom & Words",
+  "display": "standalone",
+  "themeColor": "#6E0C1C",
+  "themeColorDark": "#170A0D",
+  "navigationColor": "#4A0812",
+  "navigationColorDark": "#170A0D",
+  "navigationDividerColor": "#4A0812",
+  "navigationDividerColorDark": "#170A0D",
+  "backgroundColor": "#FBF7EF",
+  "enableNotifications": false,
+  "startUrl": "/Practice/rr.html?source=app",
+  "iconUrl": "https://terarameshreddy81-stack.github.io/Practice/icons/icon-512.png",
+  "maskableIconUrl": "https://terarameshreddy81-stack.github.io/Practice/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "../signing/upload-keystore.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "All practice sections",
+      "shortName": "All practice",
+      "url": "https://terarameshreddy81-stack.github.io/Practice/index.html",
+      "chosenIconUrl": "https://terarameshreddy81-stack.github.io/Practice/icons/icon-192.png"
+    },
+    {
+      "name": "English Grammar Test",
+      "shortName": "English Gram",
+      "url": "https://terarameshreddy81-stack.github.io/Practice/english.html",
+      "chosenIconUrl": "https://terarameshreddy81-stack.github.io/Practice/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-core 1.28.1",
+  "webManifestUrl": "https://terarameshreddy81-stack.github.io/Practice/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://terarameshreddy81-stack.github.io/Practice/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
