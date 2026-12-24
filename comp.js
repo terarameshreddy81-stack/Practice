@@ -9,6 +9,8 @@ const STORIES=window.WWStories||[],DATA=window.WWComp||{},RD=window.WWReading;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY="wwcomp-v1",START=new Date(2026,11,18),SALT="|story-comp",OF=10;
+// 10 marks: all 9 questions (question 9 is worth 2). 5 marks: one question for each skill (1, 2, 5, 7 and 9), 1 mark each.
+const WM=window.WWMarks,moNow=()=>WM?WM.get("comp"):10,QSET={10:[0,1,2,3,4,5,6,7,8],5:[0,1,4,6,8]},own2=mo=>mo===5?1:2;
 const FORM={url:"https://docs.google.com/forms/d/e/1FAIpQLSf27nGBTSaXPm3oNCUIg54UTl640V_PtsIEx2Mp-8rW4gA6oQ/formResponse",e:{test:"977527692",day:"1554008553",name:"1813018062",roll:"1110208532",score:"353327640",of:"594372418",wrong:"2007703375",code:"1942176083"}};
 const LVN={basic:"Basic",moderate:"Moderate",advanced:"Advanced"};
 // question types, in the same order for every story, so the teacher's "most missed" list means the same skill
@@ -35,12 +37,13 @@ function markOwn(text,groups){
  const n=found.filter(Boolean).length;
  return{marks:words(text)<4?Math.min(n,1):Math.min(2,n),found};
 }
-function grade(s,r){
- const Q=DATA[s.id];const per=Q.q.map((q,i)=>r.c[i]===q[2]?1:0);
- const own=markOwn(r.t,Q.sa[2]);per.push(own.marks);
- const total=per.reduce((a,b)=>a+b,0),wrong=[];per.forEach((m,i)=>{if(m<(i===8?2:1))wrong.push(i+1)});
- const skills=SK.map(([k,n,qs])=>({k,n,got:qs.reduce((a,q)=>a+per[q-1],0),of:qs.reduce((a,q)=>a+(q===9?2:1),0),miss:qs.filter(q=>wrong.includes(q))}));
- return{story:s.id,level:s.level,title:s.title,per,total,wrong,skills,own,at:Date.now(),n:(C.cnt[s.level]||0)+1};
+function grade(s,r,mo){
+ mo=mo===5?5:10;const set=QSET[mo],on=i=>set.includes(i),O2=own2(mo);
+ const Q=DATA[s.id];const per=Q.q.map((q,i)=>on(i)&&r.c[i]===q[2]?1:0);
+ const own=markOwn(r.t,Q.sa[2]);own.marks=Math.min(O2,own.marks);per.push(own.marks);
+ const total=per.reduce((a,b)=>a+b,0),wrong=[];per.forEach((m,i)=>{if(on(i)&&m<(i===8?O2:1))wrong.push(i+1)});
+ const skills=SK.map(([k,n,qs])=>{qs=qs.filter(q=>on(q-1));return{k,n,got:qs.reduce((a,q)=>a+per[q-1],0),of:qs.reduce((a,q)=>a+(q===9?O2:1),0),miss:qs.filter(q=>wrong.includes(q))}}).filter(x=>x.of);
+ return{story:s.id,level:s.level,title:s.title,per,total,of:mo,qs:set.map(i=>i+1),wrong,skills,own,at:Date.now(),n:(C.cnt[s.level]||0)+1};
 }
 
 /* feedback from the marks (no sign-in needed) */
@@ -55,23 +58,23 @@ function feedback(R){
  const T={main:"Before you look at the questions, say what the story is about in one sentence.",detail:"As you read, notice names, numbers and places, so you can find facts quickly later.",
   infer:"Stop at the end of each paragraph and ask: why did this happen, and how does the person feel?",vocab:"Keep a word list: write each new word with the sentence it came from and its meaning.",
   own:"Answer in a full sentence that uses the words of the question, then add a reason from the story."};
- const order=["main","detail","infer","vocab","own"],full=order.filter(k=>S[k].got===S[k].of),part=order.filter(k=>S[k].got<S[k].of);
+ const order=["main","detail","infer","vocab","own"].filter(k=>S[k]),full=order.filter(k=>S[k].got===S[k].of),part=order.filter(k=>S[k].got<S[k].of);
  const good=full.slice(0,2).map(k=>G[k]);
  if(good.length<2){const best=part.filter(k=>S[k].got>0).sort((a,b)=>S[b].got/S[b].of-S[a].got/S[a].of)[0];if(best)good.push(`You got ${S[best].got} of ${S[best].of} marks for ${S[best].n.toLowerCase()}.`)}
  if(!good.length)good.push("You finished every question. Read the explanations below to see how each answer is found.");
  const weak=part.slice().sort((a,b)=>S[a].got/S[a].of-S[b].got/S[b].of||order.indexOf(a)-order.indexOf(b));
  const fix=weak.slice(0,2).map(k=>I[k]);
  if(!fix.length)fix.push(R.level==="advanced"?"Try another Advanced story to keep this level.":"Try a story at the next level up.");
- if(fix.length<2)fix.push(R.total===OF?"Read the story aloud and record it, to practise your reading pace too.":R.level==="advanced"?"Answer the questions for another Advanced story to keep this level.":"When you score 9 or 10 again, try a story at the next level up.");
+ if(fix.length<2)fix.push(R.total===(R.of||OF)?"Read the story aloud and record it, to practise your reading pace too.":R.level==="advanced"?"Answer the questions for another Advanced story to keep this level.":"When you score 9 or 10 again, try a story at the next level up.");
  return{good:good.slice(0,2),fix:fix.slice(0,2),tip:weak.length?T[weak[0]]:"Read one new story every few days, and answer the questions before you look back at the text."};
 }
 
 function formLink(R){
- const d=day(),nm=String(C.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),sc=Math.max(0,Math.min(OF,R.total)),w=R.wrong.join(",");
+ const d=day(),nm=String(C.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),RO=R.of||OF,sc=Math.max(0,Math.min(RO,R.total)),w=R.wrong.join(",");
  const F=feedback(R),own=String((C.a[R.story]||{}).t||"").replace(/[|\n\r]+/g," ").replace(/\s+/g," ").trim().slice(0,240);
- const det=`${R.title}; Missed: ${R.wrong.length?R.wrong.map(q=>"Q"+q+" "+TN[TYPE[q-1]].toLowerCase()).join(", "):"none"}; `+R.skills.map(x=>`${x.n} ${x.got}/${x.of}`).join(", ")+
-  ` | Own words answer (${R.per[8]}/2): "${own}" | Went well: ${F.good.join(" ")} | To improve: ${F.fix.join(" ")} | Tip: ${F.tip}`;
- const v={test:`Comprehension: ${LVN[R.level]}: ${R.title}`,day:String(d),name:nm,roll:String(C.roll||"").trim().slice(0,20),score:String(sc),of:String(OF),wrong:det.slice(0,1400),code:`CMP|${d}|${nm}|${sc}/${OF}|W:${w}|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|"+w,SALT)}`};
+ const det=`${R.title}; ${RO===5?"5-mark test (questions 1, 2, 5, 7 and 9); ":""}Missed: ${R.wrong.length?R.wrong.map(q=>"Q"+q+" "+TN[TYPE[q-1]].toLowerCase()).join(", "):"none"}; `+R.skills.map(x=>`${x.n} ${x.got}/${x.of}`).join(", ")+
+  ` | Own words answer (${R.per[8]}/${own2(RO)}): "${own}" | Went well: ${F.good.join(" ")} | To improve: ${F.fix.join(" ")} | Tip: ${F.tip}`;
+ const v={test:`Comprehension: ${LVN[R.level]}: ${R.title}`,day:String(d),name:nm,roll:String(C.roll||"").trim().slice(0,20),score:String(sc),of:String(RO),wrong:det.slice(0,1400),code:`CMP|${d}|${nm}|${sc}/${RO}|W:${w}|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|"+w,SALT)}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+FORM.e[k],v[k]);p.append("submit","Submit");return FORM.url+"?"+p.toString();
 }
 
@@ -80,21 +83,24 @@ const after=$("#rdStoryStep");if(!after||!RD)throw new Error("Story Reading isn'
 const li=document.createElement("li");li.className="gs";li.id="cmStep";
 li.innerHTML=`<h3>Check your understanding</h3>
  <p class="small" id="cmIntro"></p>
+ <div class="rubw" id="cmMoBox" style="margin-top:10px"><h4>How the marks work</h4><div id="cmMo"></div><div id="cmMoTab"></div></div>
  <form id="cmForm" novalidate></form>
  <div id="cmCard" hidden aria-live="polite"></div>
  <div id="cmHist"></div>`;
 after.after(li);
+function drawMo(mo){const t=$("#cmMoTab");if(!t)return;t.innerHTML=WM?WM.table(mo,mo===5?[["1. Main idea","Choose the answer that says what the whole passage is about.","1"],["2. Detail","Find the fact in the passage.","1"],["5. Inference","Work out what the passage suggests but doesn't say.","1"],["7. Word meaning","Work out a word's meaning from the sentence around it.","1"],["9. Your own words","Write one or two sentences: 1 mark when your answer has a key idea from the passage.","1"]]:[["1. Main idea","Choose the answer that says what the whole passage is about.","1"],["2 to 4. Details","Find each fact in the passage.","3"],["5 and 6. Inference","Work out what the passage suggests but doesn't say.","2"],["7 and 8. Word meaning","Work out each word's meaning from the sentence around it.","2"],["9. Your own words","Write one or two sentences: 1 mark for each key idea from the passage, up to 2.","2"]],{head:"Question",total:mo===5?"5 questions, one for each skill, 1 mark each. Questions 1, 2, 5 and 7 have four choices and one right answer.":"9 questions. Questions 1 to 8 have four choices and one right answer, 1 mark each; question 9 is worth 2."}):""}
+if(WM)WM.control($("#cmMo"),"comp",()=>draw(),"Choose what your teacher asks for, before you answer.");
 
 function qHTML(s,r,R){
- const Q=DATA[s.id],done=!!R;
- const mc=Q.q.map((q,i)=>{const ch=r.c[i],ok=done&&ch===q[2];
+ const Q=DATA[s.id],done=!!R,mo=R?(R.of||OF):moNow(),set=QSET[mo],O2=own2(mo);
+ const mc=Q.q.map((q,i)=>{if(!set.includes(i))return"";const ch=r.c[i],ok=done&&ch===q[2];
   return`<fieldset class="cmq${done?(ok?" ok":" no"):""}" data-q="${i}"><legend><b>${i+1}.</b> ${esc(q[0])} <span class="cmt">${TN[TYPE[i]]}</span></legend>
   ${q[1].map((o,j)=>`<label class="cmo${done&&j===q[2]?" right":""}${done&&j===ch&&j!==q[2]?" wrongc":""}"><input type="radio" name="cm${i}" value="${j}"${ch===j?" checked":""}${done?" disabled":""}><span>${"ABCD"[j]}. ${esc(o)}</span></label>`).join("")}
   ${done?`<p class="cmwhy">${ok?"<b>Right.</b>":`<b>${ch==null?"Not answered.":"Not quite."}</b> The answer is ${"ABCD"[q[2]]}.`} ${esc(q[3])}</p>`:""}</fieldset>`}).join("");
- const sa=Q.sa,m=R?R.per[8]:0;
- return mc+`<fieldset class="cmq${done?(m===2?" ok":m===1?" half":" no"):""}"><legend><b>9.</b> ${esc(sa[0])} <span class="cmt">${TN.own} · 2 marks</span></legend>
+ const sa=Q.sa,m=R?R.per[8]:0,full=m>=O2;
+ return mc+`<fieldset class="cmq${done?(full?" ok":m===1?" half":" no"):""}"><legend><b>9.</b> ${esc(sa[0])} <span class="cmt">${TN.own} · ${O2===1?"1 mark":"2 marks"}</span></legend>
   <label class="small" for="cmOwn">Write one or two sentences.</label><textarea id="cmOwn" maxlength="600"${done?" readonly":""}>${esc(r.t||"")}</textarea>
-  ${done?`<p class="cmwhy"><b>${m} out of 2.</b> ${m===2?"Your answer has the key ideas.":m===1?"Your answer has one of the two key ideas.":"Your answer is missing the key ideas."} <b>A model answer:</b> ${esc(sa[1])}</p><p class="small">The page looks for the key ideas in your words. Your teacher can read your answer too.</p>`:""}</fieldset>
+  ${done?`<p class="cmwhy"><b>${m} out of ${O2}.</b> ${full?"Your answer has the key ideas.":m===1?"Your answer has one of the two key ideas.":"Your answer is missing the key ideas."} <b>A model answer:</b> ${esc(sa[1])}</p><p class="small">The page looks for the key ideas in your words. Your teacher can read your answer too.</p>`:""}</fieldset>
  ${done?"":`<div class="fgrid"><div class="fld"><label for="cm_name">Full name</label><input id="cm_name" autocomplete="name" maxlength="50" value="${esc(C.name)}"></div><div class="fld"><label for="cm_roll">Roll number</label><input id="cm_roll" autocomplete="off" maxlength="20" value="${esc(C.roll)}"></div></div>
  <div class="talkrow"><button type="submit" class="btn" id="cmSubmit">Check my answers</button><span class="err" id="cmErr" role="alert"></span></div>`}`;
 }
@@ -102,15 +108,16 @@ function draw(){
  const s=cur(),form=$("#cmForm");
  if(!s||!DATA[s.id]){li.hidden=true;return}
  li.hidden=false;const r=rec(s.id),R=r.res&&r.res.story===s.id?r.res:null;
- const NX={basic:"moderate",moderate:"advanced"}[s.level],PN=RD&&RD.PASSN||6;
- $("#cmIntro").textContent=R?`You scored ${R.total} out of ${OF} on "${s.title}".`+(NX?(R.total>=PN?` You scored ${RD&&RD.PASS_MARK||60}% or more, so the ${LVN[NX]} level is open for you.`:` Score ${PN} or more out of ${OF} on a ${LVN[s.level]} story to open the ${LVN[NX]} level.`):"")+` The right answers are explained under each question. To take the test again, tap Take a new test: you get a new passage.`:(note?note+" ":"")+`Read "${s.title}" above, or listen to it, then answer these 9 questions. You can look back at the passage while you answer. 10 marks.`;note="";
+ const NX={basic:"moderate",moderate:"advanced"}[s.level],PN=RD&&RD.PASSN||6,RO=R?(R.of||OF):moNow(),PNo=Math.ceil(PN*RO/10-1e-9);
+ $("#cmIntro").textContent=R?`You scored ${R.total} out of ${RO} on "${s.title}".`+(NX?(R.total>=PNo?` You scored ${RD&&RD.PASS_MARK||60}% or more, so the ${LVN[NX]} level is open for you.`:` Score ${PNo} or more out of ${RO} on a ${LVN[s.level]} story to open the ${LVN[NX]} level.`):"")+` The right answers are explained under each question. To take the test again, tap Take a new test: you get a new passage.`:(note?note+" ":"")+`Read "${s.title}" above, or listen to it, then answer ${RO===5?"these 5 questions (one for each skill: numbers 1, 2, 5, 7 and 9)":"these 9 questions"}. You can look back at the passage while you answer. ${RO} marks.`;note="";
+ const mb=$("#cmMoBox");mb.hidden=!!R;if(!R)drawMo(RO);
  form.innerHTML=qHTML(s,r,R);drawCard();drawHist();
 }
 function drawCard(){
  const box=$("#cmCard"),s=cur(),r=s&&C.a[s.id],R=r&&r.res;
  if(!R||!s||R.story!==s.id){box.hidden=true;box.innerHTML="";return}
- const b=bandIx(R.total),C2=2*Math.PI*54,F=feedback(R),tone=b<=1?"ok":b===2?"mid":"low";
- box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C2*R.total/OF} ${C2}" transform="rotate(-90 66 66)"/></svg><div><b>${R.total}</b><span>out of ${OF}</span></div></div>
+ const RO=R.of||OF,b=bandIx(Math.round(R.total*10/RO)),C2=2*Math.PI*54,F=feedback(R),tone=b<=1?"ok":b===2?"mid":"low";
+ box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C2*R.total/RO} ${C2}" transform="rotate(-90 66 66)"/></svg><div><b>${R.total}</b><span>out of ${RO}</span></div></div>
  <div><h3>${esc(BANDS[b])}</h3><p class="who">${esc(C.name||"Your name")}${C.roll?" · "+esc(C.roll):""}</p><p>${esc(s.title)} · ${LVN[s.level]} comprehension</p><p><span class="pill ${tone}">${R.n>1?LVN[s.level]+" test "+R.n:"First "+LVN[s.level]+" test"}</span></p></div></div>
  <h4>Marks by skill</h4><div class="crit">${R.skills.map(x=>`<div class="cr"><div class="crh"><b>${esc(x.n)}</b><span>${x.got}<small>/${x.of}</small></span></div><div class="crb"><i style="width:${x.got/x.of*100}%"></i></div></div>`).join("")}</div>
  <div class="rdfb" style="margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px"><h4>Feedback</h4><div class="two" style="margin-top:0"><div><h4>What went well</h4><ul>${F.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${F.fix.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div><p><b>Tip for next time:</b> ${esc(F.tip)}</p><p class="small">Written by the page from your answers.</p></div>
@@ -120,7 +127,7 @@ function drawCard(){
  box.hidden=false;
 }
 function drawHist(){
- const h=C.hist;$("#cmHist").innerHTML=h.length?`<div class="rubw"><h3>My comprehension scores on this device</h3><ul class="rdh">${h.map(x=>`<li><span>${esc(x.d)}</span><b>${esc(x.t)}</b><span>${esc(x.l)}</span><span>${x.m}/${OF}</span></li>`).join("")}</ul></div>`:"";
+ const h=C.hist;$("#cmHist").innerHTML=h.length?`<div class="rubw"><h3>My comprehension scores on this device</h3><ul class="rdh">${h.map(x=>`<li><span>${esc(x.d)}</span><b>${esc(x.t)}</b><span>${esc(x.l)}</span><span>${x.m}/${x.o||OF}</span></li>`).join("")}</ul></div>`:"";
 }
 
 /* ---------- events ---------- */
@@ -131,11 +138,11 @@ li.addEventListener("input",e=>{const s=cur();if(!s)return;
  if(e.target.id==="cm_name"||e.target.id==="cm_roll"){C[e.target.id==="cm_name"?"name":"roll"]=e.target.value;save();
   const R=rec(s.id).res,a=$("#cmSend");if(R&&a)a.href=formLink(R)}});
 $("#cmForm").addEventListener("submit",e=>{e.preventDefault();const s=cur();if(!s)return;const r=rec(s.id),err=$("#cmErr");
- const miss=DATA[s.id].q.map((q,i)=>r.c[i]==null?i+1:0).filter(Boolean);
+ const SET=QSET[moNow()],miss=DATA[s.id].q.map((q,i)=>SET.includes(i)&&r.c[i]==null?i+1:0).filter(Boolean);
  if(miss.length){err.textContent=`Answer ${miss.length===1?"question "+miss[0]:"questions "+miss.join(", ")} first.`;const f=li.querySelector(`fieldset[data-q="${miss[0]-1}"]`);f&&f.scrollIntoView({block:"center",behavior:"smooth"});return}
  if(words(r.t)<3){err.textContent="Write your answer to question 9 in a sentence or two first.";$("#cmOwn").focus();return}
- r.res=grade(s,r);C.cnt[s.level]=r.res.n;C.seen[s.id]=r.res.at;C.best=C.best||{};C.best[s.level]=Math.max(+C.best[s.level]||0,r.res.total);
- C.hist=[{d:new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}),t:s.title,l:LVN[s.level],m:r.res.total}].concat(C.hist).slice(0,8);
+ r.res=grade(s,r,moNow());C.cnt[s.level]=r.res.n;C.seen[s.id]=r.res.at;C.best=C.best||{};C.best[s.level]=Math.max(+C.best[s.level]||0,Math.round(r.res.total*10/r.res.of)); // best kept out of 10, for unlocking levels
+ C.hist=[{d:new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"}),t:s.title,l:LVN[s.level],m:r.res.total,o:r.res.of}].concat(C.hist).slice(0,8);
  save();if(RD&&RD.levels)RD.levels();draw();$("#cmCard").scrollIntoView({behavior:"smooth",block:"start"});
 });
 li.addEventListener("click",e=>{const s=cur();if(!s)return;

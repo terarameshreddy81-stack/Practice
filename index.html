@@ -226,15 +226,14 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
 <section class="wrap gd" id="gdv" hidden aria-labelledby="gdH">
  <a class="back" href="#">&larr; All sections</a>
  <h2 id="gdH">GD Video Scorecard</h2>
- <p class="sub">Score your group discussion out of 50 on your teacher's rubric. Open the video of your GD and let the page check the whole group, with no sign-in: it numbers everyone from left to right, finds when each person speaks and gives everyone a scorecard. Your video stays on your device: nothing is uploaded.</p>
- <div class="rubw"><h3>How you are marked</h3><p class="small">Each criterion is marked from 1 to 10.</p><ul class="rub" id="gdRub"></ul></div>
+ <p class="sub">Score your group discussion out of 5 or 10 on your teacher's rubric. Open the video of your GD and let the page check the whole group, with no sign-in: it numbers everyone from left to right, finds when each person speaks and gives everyone a scorecard. Your video stays on your device: nothing is uploaded.</p>
+ <div class="rubw"><h3>How you are marked</h3><p class="small">Each criterion is judged from 1 to 10 on the bands below, and counts for an equal share of your 5 or 10 marks.</p><div id="gdMo"></div><div id="gdMoTab"></div><ul class="rub" id="gdRub"></ul></div>
  <ol class="gsteps">
   <li class="gs"><h3>Your details</h3>
    <div class="fgrid">
     <div class="fld"><label for="gd_name">Full name</label><input id="gd_name" autocomplete="name" maxlength="50"></div>
     <div class="fld"><label for="gd_roll">Roll number</label><input id="gd_roll" autocomplete="off" maxlength="20"></div>
     <div class="fld"><label for="gd_topic">GD topic</label><input id="gd_topic" maxlength="120" placeholder="For example: Should AI replace teachers?"></div>
-    <div class="fld"><label for="gd_mo">Marks out of <span class="small">(as your teacher asks)</span></label><select id="gd_mo"><option value="0">As marked (rubric)</option><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>40</option><option>45</option><option>50</option><option value="own">Other (5 to 50)</option></select><input id="gd_moTxt" type="number" min="5" max="50" inputmode="numeric" placeholder="5 to 50" hidden aria-label="Marks out of, 5 to 50" style="margin-top:6px"></div>
     <div class="fld"><label for="gd_n">People in the group, including you</label><select id="gd_n"><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
    </div>
    <div class="fld" style="margin-top:12px"><label for="gd_seat">Where you sit in the video <span class="small">(optional)</span></label><input id="gd_seat" maxlength="80" placeholder="For example: blue shirt, second from left"></div>
@@ -247,7 +246,7 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
    <div class="cap" id="gdCap" hidden aria-live="off"><b></b><span></span></div>
   </li>
   <li class="gs" id="gdA"><h3>Let the page check the whole group</h3>
-   <p>Tap the button and the page checks the whole group by itself: it listens to the video's sound for when someone is talking, looks at everyone's face at those moments to see whose mouth is moving, numbers everyone 1, 2, 3 and so on from left to right, and marks each person on Participation, Listening Skills and Teamwork/Respect. Then tap <b>This is me</b> on your own card to send your marks, or add your words for all 5 marks, out of 50.</p>
+   <p>Tap the button and the page checks the whole group by itself: it listens to the video's sound for when someone is talking, looks at everyone's face at those moments to see whose mouth is moving, numbers everyone 1, 2, 3 and so on from left to right, and marks each person on Participation, Listening Skills and Teamwork/Respect. Then tap <b>This is me</b> on your own card to send your marks, or add your words to be marked on all five criteria.</p>
    <p class="small">No sign-in is needed, and your video isn't uploaded: the check runs on this phone. Works best when the camera stays still and shows every face. The first time, the page downloads about 24 MB, so Wi-Fi helps. A 15 minute video takes a few minutes, so keep this page open. <span id="gdAneed"></span></p>
    <button type="button" class="btn" id="gdAuto">Check the whole group automatically</button>
    <div class="prog" id="gdAbar" hidden><i id="gdAprog"></i></div>
@@ -288,8 +287,8 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
 <section class="wrap gd" id="jamv" hidden aria-labelledby="jamH">
  <a class="back" href="#">&larr; All sections</a>
  <h2 id="jamH">JAM &amp; Impromptu Video Scorecard</h2>
- <p class="sub">Score your JAM (Just A Minute) or impromptu speech out of 50 on your teacher's rubric. Open a video of yourself speaking. With one tap, the page times you from the sound and Claude marks your fluency and confidence, out of 20. Add your words to be marked on all five parts, out of 50. Your video stays on your device: nothing is uploaded.</p>
- <div class="rubw"><h3>How you are marked</h3><p class="small">Each part is marked from 1 to 10, so the total is out of 50. Without your words, Fluency &amp; Confidence and Time Management are marked, out of 20.</p><ul class="rub" id="jamRub"></ul></div>
+ <p class="sub">Score your JAM (Just A Minute) or impromptu speech out of 5 or 10 on your teacher's rubric. Open a video of yourself speaking. With one tap, the page times you from the sound and Claude marks your fluency and confidence. Add your words to be marked on all five parts. Your video stays on your device: nothing is uploaded.</p>
+ <div class="rubw"><h3>How you are marked</h3><p class="small">Each part is judged from 1 to 10 on the bands below, and counts for an equal share of your 5 or 10 marks. Without your words, your marks come from Fluency &amp; Confidence and Time Management.</p><div id="jamMo"></div><div id="jamMoTab"></div><ul class="rub" id="jamRub"></ul></div>
  <ol class="gsteps">
   <li class="gs"><h3>Your details</h3>
    <div class="fgrid">
@@ -314,7 +313,7 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
    <button type="button" class="btn alt" id="jamMeasure" hidden>Measure my speaking time</button>
   </li>
   <li class="gs"><h3>Your words <span class="small">(optional, for all five marks)</span></h3>
-   <p>Without words you still get Fluency &amp; Confidence and Time Management, out of 20. For all five marks, out of 50, add your words.</p>
+   <p>Without words you are marked on Fluency &amp; Confidence and Time Management. To be marked on all five parts, add your words.</p>
    <button type="button" class="btn" id="jamListen" hidden>Play my video with words on screen</button>
    <p class="small" id="jamLnote"></p>
    <p class="msg" id="jamLmsg" role="status"></p>
@@ -352,9 +351,9 @@ const S=[
  {id:"cjp",icon:"code",name:"C, Java & Python Test",url:"cjp.html",here:true,day:dayOf(new Date(2026,11,2)),facts:["25 questions","About 20 minutes"],about:"A daily programming paper on C, Java and Python.",pts:["Concepts, syntax and \"what is the output?\" questions","Code shown clearly on small screens","Explanations for every answer"],btn:"Start today's coding test"},
  {id:"roju",icon:"talk",name:"Roju English",te:"రోజూ ఇంగ్లీష్",url:"roju.html",here:true,facts:["60-day course","10 minutes a day"],about:"Daily spoken English for everyday life, with Telugu help.",pts:["Phrase of the day and five useful sentences to listen to and repeat","A short conversation and one common mistake fixed","A quick quiz and a speaking task, with a day streak"],btn:"Open today's lesson"},
  {id:"mock",icon:"brief",name:"Mock Interviews",url:"mock.html",here:true,facts:["7 rounds","Score out of 100"],about:"Practise for placements against the clock.",pts:["HR, Technical, Behavioral, Panel, Telephonic, Video and Stress rounds","Speak or type your answers, with a timer for each question","Get a score card, sent to your teacher when you finish"],btn:"Start a mock interview"},
- {id:"gd",icon:"group",name:"GD Video Scorecard",url:"#gd",here:true,facts:["Your 10 to 15 minute GD video","Score out of 50"],about:"Get marks on your group discussion against your teacher's rubric, with tips.",pts:["Open your GD video. Nothing is uploaded","The page marks everyone by seat, with no sign-in, or mark your own turns","Get a scorecard and send it to your teacher"],btn:"Check my GD video"},
- {id:"jam",icon:"mic",name:"JAM & Impromptu Scorecard",url:"#jam",here:true,facts:["1 to 3 minute video","Score out of 20 or 50"],about:"Get marks on a Just A Minute or impromptu speech against your teacher's rubric.",pts:["Open a video of yourself speaking. Nothing is uploaded","Your speaking time, pauses and speed are measured from the sound","Quick marks for fluency and time from the sound, and all five marks when you add your words"],btn:"Check my JAM video"},
- {id:"read",icon:"read",name:"Reading & News Pronunciation",url:"reading.html",here:true,facts:["Up to 5 minutes","Score out of 50"],about:"Read a passage or news report aloud and get marks on how you read it, with a guide to every hard word.",pts:["Tap Record here and read straight from the screen","Marks for pace, pausing, intonation, rhythm and clarity, measured from the sound","Phonetics, stress and speaker buttons for Indian, American and British English"],btn:"Check my reading"},
+ {id:"gd",icon:"group",name:"GD Video Scorecard",url:"#gd",here:true,facts:["Your 10 to 15 minute GD video","Score out of 5 or 10"],about:"Get marks on your group discussion against your teacher's rubric, with tips.",pts:["Open your GD video. Nothing is uploaded","The page marks everyone by seat, with no sign-in, or mark your own turns","Get a scorecard and send it to your teacher"],btn:"Check my GD video"},
+ {id:"jam",icon:"mic",name:"JAM & Impromptu Scorecard",url:"#jam",here:true,facts:["1 to 3 minute video","Score out of 5 or 10"],about:"Get marks on a Just A Minute or impromptu speech against your teacher's rubric.",pts:["Open a video of yourself speaking. Nothing is uploaded","Your speaking time, pauses and speed are measured from the sound","Quick marks for fluency and time from the sound, and all five marks when you add your words"],btn:"Check my JAM video"},
+ {id:"read",icon:"read",name:"Reading & News Pronunciation",url:"reading.html",here:true,facts:["Up to 5 minutes","Score out of 5 or 10"],about:"Read a passage or news report aloud and get marks on how you read it, with a guide to every hard word.",pts:["Tap Record here and read straight from the screen","Marks for pace, pausing, intonation, rhythm and clarity, measured from the sound","Phonetics, stress and speaker buttons for Indian, American and British English"],btn:"Check my reading"},
  {id:"phon",icon:"mic",name:"Phonetics Lab",url:"phonetics.html",here:true,facts:["44 sounds","Score out of 50"],about:"Practise the sounds of English with their phonetic symbols, and transcription, stress and intonation.",pts:["Listen to each sound, record yourself and get feedback out of 10","Write words in phonetic symbols, mark stress and choose the tune","Get a scorecard and send it to your teacher"],btn:"Open the Phonetics Lab"},
  {id:"plab",icon:"mic",name:"Phonetics Lab Exam",url:"lab.html",here:true,facts:["5 or 10 items a part","1 mark each"],about:"A marked lab test from the SPEAK SMART list of 100 words, for internal or external labs.",pts:["Read phonetic transcriptions aloud: the browser checks each word","Mark word stress, and mark intonation: falling, rising, rising-falling or falling-rising","The examiner checks with a PIN, prints the result sheet, and marks reach the teacher"],btn:"Open the lab exam"},
  {id:"story",icon:"story",name:"Reading Comprehension",url:"story.html",here:true,facts:["Basic, Moderate, Advanced","150, 300 or 450 words"],about:"Read a short story aloud, or listen to it in a voice, then answer questions on it.",pts:["18 stories at three levels","Listen in an Indian, British or American voice, and tap any word to hear it","Record yourself reading to get your speed and pauses checked","Answer 9 questions, marked and explained, with a new passage every time you take the test again"],btn:"Open the stories"},
@@ -380,16 +379,17 @@ addEventListener("hashchange",route);if(VIEWS[location.hash])route();
 }
 </script>
 <script src="speech.js"></script>
-<script src="gd.js?v=2"></script>
+<script src="marks.js?v=1"></script>
+<script src="gd.js?v=3"></script>
 <script src="gdeye.js?v=4"></script>
-<script src="gdauto.js?v=7"></script>
-<script src="jam.js?v=3"></script>
+<script src="gdauto.js?v=8"></script>
+<script src="jam.js?v=4"></script>
 <script>
 /* On this website Claude isn't available, so the automatic GD check runs on the student's own phone or computer
    (gdeye.js): no sign-in, nothing uploaded. */
 if(!(window.claude&&window.claude.use)){
  const $=q=>document.querySelector(q);
- const js=$("#jamv .sub");if(js)js.textContent="Score your JAM (Just A Minute) or impromptu speech on your teacher's rubric. Open a video of yourself speaking: the page times you from the sound and gives quick marks for fluency and time, out of 20. Add your words to be marked on all five parts, out of 50. Your video stays on your device: nothing is uploaded.";
+ const js=$("#jamv .sub");if(js)js.textContent="Score your JAM (Just A Minute) or impromptu speech on your teacher's rubric. Open a video of yourself speaking: the page times you from the sound and gives quick marks for fluency and time. Add your words to be marked on all five parts. Your marks are out of 5 or 10, as your teacher asks. Your video stays on your device: nothing is uploaded.";
 }
 </script>
 <script src="browserdict.js"></script>

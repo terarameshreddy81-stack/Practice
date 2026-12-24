@@ -6,6 +6,9 @@
 const G=window.GDAPI;if(!G)throw new Error("gd.js must load first");
 const $=s=>document.querySelector(s),{esc,fmt,dur2,clamp,BANDS,bandIx}=G;
 const WW=window.WWWords,KEY="wwjam-v1",TOTAL=50,MINW=20,MARKING="https://terarameshreddy81-stack.github.io/Practice/marking.html";
+const WM=window.WWMarks;if(!WM)throw new Error("marks.js must load first");
+const JAM_HOW=[["Fluency & Confidence","Pauses, talking time and speed, measured from the sound. Without your words it stops at 8 of 10."],["Content Relevance","Ideas that fit the topic, with examples or reasons. Needs your words."],["Logical Flow","An opening, points in order and a close, with linking words. Needs your words."],["Grammar & Vocabulary","Correct sentences and well-chosen words. Needs your words."],["Time Management","Your measured speaking time against the limit for this type of speech."]];
+const JAM_PART="If a part can't be marked (Content, Flow and Language need your words), the others are scaled to the same total, and your result says so.";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const KINDS={jam1:{label:"JAM",lim:60,name:"JAM (Just A Minute)"},imp1:{label:"Impromptu",lim:60,name:"Impromptu, 1 minute"},imp2:{label:"Impromptu",lim:120,name:"Impromptu, 2 minutes"},imp3:{label:"Impromptu",lim:180,name:"Impromptu, 3 minutes"}};
@@ -25,7 +28,9 @@ let file=null,url=null,sample=null,busy=false;
 const vid=$("#jamVid");
 
 /* ---------- rubric shown at the top ---------- */
-$("#jamRub").innerHTML=JR.map(x=>`<li><b>${esc(x.name)}</b><span>10</span><div class="bands">${BANDS.map((B,i)=>`<div><b>${B.n} (${B.lo}–${B.hi})</b>${esc(x.b[i])}</div>`).join("")}</div></li>`).join("")+`<li class="rubtot"><b>Total</b><span>${TOTAL}</span></li>`;
+function drawJRub(){const MO=WM.get("jam"),e=WM.each(MO,JR.length);const t=$("#jamMoTab");if(t)t.innerHTML=WM.table(MO,JAM_HOW,{head:"Part",partial:JAM_PART,total:`Each is judged 1 to 10 on the bands below and counts for ${e=="1"?"1 mark":e+" marks"}. Add the 5 (50 in all), divide by ${50/MO} and round to a whole mark.`});
+$("#jamRub").innerHTML=JR.map(x=>`<li><b>${esc(x.name)}</b><span>${e}</span><div class="bands">${BANDS.map((B,i)=>`<div><b>${B.n} (${B.lo}–${B.hi})</b>${esc(x.b[i])}</div>`).join("")}</div></li>`).join("")+`<li class="rubtot"><b>Total</b><span>${MO}</span></li>`}
+drawJRub();WM.control($("#jamMo"),"jam",()=>{drawJRub();drawCard()});
 
 /* ---------- details ---------- */
 const F={name:"#jam_name",roll:"#jam_roll",kind:"#jam_kind",topic:"#jam_topic"};
@@ -249,7 +254,7 @@ function feedback(R){
  const G2=mix(good,dg),F2=mix(fix,df);good.length=0;good.push(...G2);fix.length=0;fix.push(...F2);
  for(const x of ["Finished the speech and recorded it, which is how speaking improves."])if(good.length<2&&!good.includes(x))good.push(x);
  for(const x of ["Add one real example or figure to each point to make it stronger.","Watch your video once and note one place where you could say it more clearly."])if(fix.length<2&&!fix.includes(x))fix.push(x);
- const tip=!M.full?"Type or paste what you said under Your words: you then get marks and feedback on content, flow and language as well, out of 50.":
+ const tip=!M.full?"Type or paste what you said under Your words: you then get marks and feedback on content, flow and language as well, on all five parts.":
   !/\b(for example|for instance|such as)\b/.test(t)?"Next time, give one real example for each point, such as something from your town, college or family.":
   "Next time, try the PREP pattern: make your Point, give a Reason, add an Example, then state your Point again.";
  return{good:good.slice(0,2),fix:fix.slice(0,2),tip};
@@ -306,10 +311,10 @@ The note is one sentence about this speech that names the measures you relied on
 
 /* ---------- 5. the scorecard ---------- */
 function formLink(R){
- const d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),of=R.of,sc=clamp(R.total,0,of),K=R.M.K;
+ const d=G.day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),of=R.of,pts=clamp(R.total,0,of),MO=WM.get("jam"),sc=WM.conv(pts,of,MO),K=R.M.K;
  const topic=String(st.topic||"no topic").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=R.parts.map(x=>x.short+" "+R.c[x.k].score+"/10").join("; ")+notMarked(R.M).map(x=>"; "+x).join("")+`; ${K.name}; spoke ${dur2(Math.round(R.M.S.t))} of ${dur2(K.lim)}; ${R.M.full?R.M.wpm+" words a minute":R.M.ewpm!=null?"about "+R.M.ewpm+" words a minute (estimate from the sound)":"speed not measured"}; ${R.M.pauses?R.M.pauses.length+" pauses of 1 s or more":R.M.noisy?"pauses not counted: too much background sound":"pauses not measured"}; ${R.M.full?"words "+R.M.src:"automatic, from the sound"+(R.ai&&st.ai.pics?" and pictures":"")}; ${R.ai?"marked by Claude":"marked by the page"}; rules v2`;
- const v={test:K.label+": "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(of),wrong:(det+fbText(R)).slice(0,1400),code:`JAM|${d}|${nm}|${sc}/${of}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|jam-video")}`};
+ const det=R.parts.map(x=>x.short+" "+R.c[x.k].score+"/10").join("; ")+notMarked(R.M).map(x=>"; "+x).join("")+`; ${K.name}; spoke ${dur2(Math.round(R.M.S.t))} of ${dur2(K.lim)}; ${R.M.full?R.M.wpm+" words a minute":R.M.ewpm!=null?"about "+R.M.ewpm+" words a minute (estimate from the sound)":"speed not measured"}; ${R.M.pauses?R.M.pauses.length+" pauses of 1 s or more":R.M.noisy?"pauses not counted: too much background sound":"pauses not measured"}; ${R.M.full?"words "+R.M.src:"automatic, from the sound"+(R.ai&&st.ai.pics?" and pictures":"")}; ${R.ai?"marked by Claude":"marked by the page"}; rubric total ${pts} of ${of} = ${sc} of ${MO}; rules v2`;
+ const v={test:K.label+": "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(MO),wrong:(det+fbText(R)).slice(0,1400),code:`JAM|${d}|${nm}|${sc}/${MO}|W:|${G.ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|jam-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+G.FORM.e[k],v[k]);p.append("submit","Submit");return G.FORM.url+"?"+p.toString();
 }
 const tone=b=>b===0?"ok":b===1?"ok":b===2?"mid":"low";
@@ -325,9 +330,9 @@ function fbHTML(R){const F=feedback(R);return`<div class="jamfb"><h4>Feedback</h
 (()=>{if(document.getElementById("jamfbCss"))return;const c=document.createElement("style");c.id="jamfbCss";c.textContent="#jamCard .jamfb{margin-top:16px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--tint);border-radius:8px}#jamCard .jamfb h4{margin-top:6px}#jamCard .jamfb .two{margin-top:0}#jamCard .jamfbc{border-left-color:var(--accent)}#jamCard .trust{margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:8px}#jamCard .trust h4{margin:2px 0 6px}#jamCard .trust ul{margin:0 0 6px;padding-left:20px}";document.head.appendChild(c)})();
 function drawCard(){
  const box=$("#jamCard");if(!st.res){box.hidden=true;return}
- const R=result(),A=st.ai,M=R.M,B=BANDS[R.band],pc=R.total/R.of,C=2*Math.PI*54;
- box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 66 66)"/></svg><div><b>${R.total}</b><span>out of ${R.of}</span></div></div>
- <div><h3>${esc(B.n)}</h3><p class="who">${esc(st.name||"Your name")}${st.roll?" · "+esc(st.roll):""}</p><p>${esc(M.K.name)}${st.topic?": "+esc(st.topic):""}</p><p><span class="pill ${tone(R.band)}">${R.ai?"Marked by Claude":"Marked by the page"}</span>${R.parts.length<5?` <span class="pill mid">${R.parts.length} of 5 parts marked</span>`:""}</p></div></div>
+ const R=result(),A=st.ai,M=R.M,B=BANDS[R.band],MO=WM.get("jam"),fin=WM.conv(R.total,R.of,MO),pc=fin/MO,C=2*Math.PI*54;
+ box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--tint)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 66 66)"/></svg><div><b>${fin}</b><span>out of ${MO}</span></div></div>
+ <div><h3>${esc(B.n)}</h3><p class="small">${esc(WM.from(R.total,R.of,R.parts.length,5))}.</p><p class="who">${esc(st.name||"Your name")}${st.roll?" · "+esc(st.roll):""}</p><p>${esc(M.K.name)}${st.topic?": "+esc(st.topic):""}</p><p><span class="pill ${tone(R.band)}">${R.ai?"Marked by Claude":"Marked by the page"}</span>${R.parts.length<5?` <span class="pill mid">${R.parts.length} of 5 parts marked</span>`:""}</p></div></div>
  <div class="facts4"><div><span>Speaking time</span><b>${fmt(M.S.t)}</b><small>limit ${fmt(M.K.lim)}</small></div><div><span>Words a minute</span><b>${M.full?M.wpm:M.ewpm!=null?"~"+M.ewpm:"–"}</b><small>${M.full?M.n+" words":M.ewpm!=null?"estimated from the sound":"not measured"}</small></div><div><span>Pauses of 1 s or more</span><b>${M.pauses?M.pauses.length:"–"}</b><small>${M.pauses?(M.pauses.length?"longest "+M.longest.toFixed(1)+" s":"none")+(M.short!=null?` · ${M.short} shorter (½–1 s)`:""):M.noisy?"too noisy to count":"not measured"}</small></div>${M.full?`<div><span>Filler sounds</span><b>${M.fill}</b><small>found in your words</small></div>`:`<div><span>Talking time</span><b>${M.voiced!=null?M.voiced+"%":"–"}</b><small>${M.voiced!=null?"of your speech, not pauses":"not measured"}</small></div>`}</div>
  ${A&&A.problem?`<p class="err">Claude noted: ${esc(A.problem)}</p>`:""}
  <h4>Marks on the rubric</h4><div class="crit">${R.parts.map(x=>{const c=R.c[x.k],b=bandIx(c.score);return`<div class="cr"><div class="crh"><b>${esc(x.name)}</b><span>${c.score}<small>/10 · ${BANDS[b].n}</small></span></div><div class="crb"><i style="width:${c.score*10}%"></i></div><div class="bands">${BANDS.map((Bd,i)=>`<div class="${i===b?"on":""}"><b>${i===b?"✓ ":""}${Bd.n}</b>${esc(x.b[i])}</div>`).join("")}</div>${c.note?`<p class="small">${esc(c.note)}</p>`:""}</div>`}).join("")}</div>
@@ -335,7 +340,7 @@ function drawCard(){
  ${A&&(A.strengths.length||A.improve.length||A.fixes.length||A.next)?`<div class="jamfb jamfbc"><h4>Claude's feedback</h4>${A.strengths.length||A.improve.length?`<div class="two"><div><h4>What went well</h4><ul>${A.strengths.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div><div><h4>To improve</h4><ul>${A.improve.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div></div>`:""}${A.fixes.length?`<h4>Language to correct</h4><ul>${A.fixes.map(f=>`<li>You said “${esc(f.said)}”. Better: “${esc(f.better)}”</li>`).join("")}</ul>`:""}${A.next?`<p><b>Try next time:</b> ${esc(A.next)}</p>`:""}</div>`:""}
  ${A&&A.seen?`<p><b>What the pictures show:</b> ${esc(A.seen)}</p>`:""}
  ${trustHTML(R)}
- ${M.full?"":`<p class="small">Content Relevance, Logical Flow and Grammar &amp; Vocabulary need your words, so this score is out of ${R.of}. Add what you said under Your words to be marked on all five parts, out of 50.</p>`}
+ ${M.full?"":`<p class="small">Content Relevance, Logical Flow and Grammar &amp; Vocabulary need your words, so your ${MO} marks come from the other parts, scaled up. Add what you said under Your words to be marked on all five parts.</p>`}
  ${M.n?`<details class="trd"><summary>Your words (${M.n}, ${esc(M.src)})</summary><p>${esc(st.text)}</p></details>`:""}
  <div class="acts"><a class="btn" id="jamSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a>${sample&&!A?`<button type="button" class="btn alt" id="jamAI">Get Claude's marks</button>`:""}<button type="button" class="btn alt" id="jamEdit">${M.full?"Change my words or times":"Add my words"}</button></div>
  <p class="msg" id="jamAImsg" role="status"></p><p class="small" id="jamSent"></p>

@@ -37,8 +37,8 @@ const PASS_MARK=60,LVORD=["basic","moderate","advanced"],PASSN=Math.ceil(PASS_MA
 function compBest(lv){let b=null;const up=x=>{x=+x;if(x>=0&&(b==null||x>b))b=x};
  try{const C=JSON.parse(localStorage.getItem("wwcomp-v1")||"null")||{};
   if(C.best&&C.best[lv]!=null)up(C.best[lv]);
-  Object.entries(C.a||{}).forEach(([id,r])=>{const s=STORIES.find(x=>x.id===id);if(s&&s.level===lv&&r&&r.res)up(r.res.total)});
-  (C.hist||[]).forEach(h=>{if(h&&h.l===LV[lv].name)up(h.m)})}catch(e){}
+  Object.entries(C.a||{}).forEach(([id,r])=>{const s=STORIES.find(x=>x.id===id);if(s&&s.level===lv&&r&&r.res)up(Math.round(r.res.total*10/(r.res.of||10)))});
+  (C.hist||[]).forEach(h=>{if(h&&h.l===LV[lv].name)up(Math.round(h.m*10/(h.o||10)))})}catch(e){}
  return b}
 function lvOpen(lv){const i=LVORD.indexOf(lv);if(i<=0)return true;for(let j=i-1;j<LVORD.length;j++){const b=compBest(LVORD[j]);if(b!=null&&b>=PASSN)return true}return false}
 function lockMsg(lv){const p=LVORD[LVORD.indexOf(lv)-1],b=compBest(p);return `The ${LV[lv].name} level is locked for now. Score ${PASSN} or more out of 10 (${PASS_MARK}%) in the questions on a ${LV[p].name} story to unlock it. `+(b==null?`You haven't done the questions on a ${LV[p].name} story on this device yet.`:`Your best ${LV[p].name} score so far: ${b}/10.`+(b<PASSN?` You need ${PASSN-b} more mark${PASSN-b===1?"":"s"}.`:""))}

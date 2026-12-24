@@ -11,6 +11,9 @@ const RUB=[
  {k:"content",name:"Content Relevance",short:"Content",max:10,b:["Highly relevant, insightful points","Mostly relevant","Somewhat relevant","Off-topic/irrelevant"]}
 ];
 const TOTAL=RUB.reduce((a,x)=>a+x.max,0),MARKING="https://terarameshreddy81-stack.github.io/Practice/marking.html",RULES=2;
+const WM=window.WWMarks;if(!WM)throw new Error("marks.js must load first");
+const GD_HOW=[["Participation","How much and how often you spoke, and if you started, brought others in or summed up."],["Clarity of Expression","Clear, linked sentences with few fillers. Needs your words."],["Listening Skills","Responding to others and letting them finish. Stops at 8 of 10, as it comes from your own record of your turns."],["Teamwork/Respect","Respect, credit for others' points, polite disagreement. Stops at 8 of 10, as it comes from your own record of your turns."],["Content Relevance","Relevant, thoughtful points on the topic. Needs your words."]];
+const GD_PART="If a criterion can't be marked (Clarity and Content need your words), the others are scaled to the same total, and your result says so.";
 const marked=R=>RUB.filter(x=>R.cat[x.k]&&R.cat[x.k].score!=null),outOf=R=>marked(R).reduce((a,x)=>a+x.max,0); // parts that couldn't be marked are left out, never given a mark
 const bandIx=s=>s>=9?0:s>=7?1:s>=5?2:3;
 const KINDS=[["new","Gave a new point"],["start","Started the GD"],["build","Agreed and added to a point"],["disagree","Disagreed politely"],["invite","Brought someone else in"],["summary","Summarised the discussion"]];
@@ -179,18 +182,18 @@ function band(p,n){const a=p/(n||RUB.length);return a>=9?["Excellent","ok"]:a>=7
 function day(){const m=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.max(1,Math.round((m(new Date())-m(GD_START))/864e5)+1)}
 function ck(s,salt){let h=7;for(const ch of s+salt)h=(h*31+ch.charCodeAt(0))%1679616;return h.toString(36).toUpperCase().padStart(4,"0")}
 function formLink(R){
- const d=day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),OF=outOf(R),sc=clamp(Math.round(R.total),0,OF);
+ const d=day(),nm=String(st.name||"").replace(/[|;\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,50),OF=outOf(R),pts=clamp(Math.round(R.total),0,OF),MO=WM.get("gd"),sc=WM.conv(pts,OF,MO);
  const topic=String(st.topic||"Group discussion").replace(/[\n\r|]/g," ").replace(/\s+/g," ").trim().slice(0,60);
- const det=marked(R).map(x=>x.short+" "+R.cat[x.k].score+"/"+x.max).join("; ")+(marked(R).length<RUB.length?"; "+RUB.filter(x=>!marked(R).includes(x)).map(x=>x.short).join(" and ")+" not marked: no words":"")+"; "+(st.ai?"AI scored, kept close to the measured marks":"Instant score")+"; rules v2"+"; spoke "+dur2(R.M.talk)+" in "+R.M.n+(R.M.n===1?" turn":" turns")+" of a "+dur2(R.M.dur)+" GD; group of "+(st.n||"?");
- const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(OF),wrong:det,code:`GDS|${d}|${nm}|${sc}/${OF}|W:|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
+ const det=marked(R).map(x=>x.short+" "+R.cat[x.k].score+"/"+x.max).join("; ")+(marked(R).length<RUB.length?"; "+RUB.filter(x=>!marked(R).includes(x)).map(x=>x.short).join(" and ")+" not marked: no words":"")+"; rubric total "+pts+" of "+OF+" = "+sc+" of "+MO+"; "+(st.ai?"AI scored, kept close to the measured marks":"Instant score")+"; rules v2"+"; spoke "+dur2(R.M.talk)+" in "+R.M.n+(R.M.n===1?" turn":" turns")+" of a "+dur2(R.M.dur)+" GD; group of "+(st.n||"?");
+ const v={test:"GD: "+topic,day:String(d),name:nm,roll:String(st.roll||"").trim().slice(0,20),score:String(sc),of:String(MO),wrong:det,code:`GDS|${d}|${nm}|${sc}/${MO}|W:|${ck(d+"|"+nm.toLowerCase()+"|"+sc+"|","|gd-video")}`};
  const p=new URLSearchParams();for(const k in v)p.append("entry."+FORM.e[k],v[k]);p.append("submit","Submit");return FORM.url+"?"+p.toString();
 }
 function drawCard(){
  const R=st.ai||st.res,box=$("#gdCard");if(!R){box.hidden=true;return}
- const p=R.total,OF=outOf(R)||TOTAL,[bl,bc]=band(p,marked(R).length),M=R.M,d=M.dur||1;
- const off=326.7*(1-p/OF);
- box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/></svg><div><b>${p}</b><span>out of ${OF}</span></div></div>
- <div><h3>GD scorecard</h3><p class="who">${esc(st.name)}${st.roll?" · "+esc(st.roll):""}</p><p class="small">${esc(st.topic||"Group discussion")} · group of ${esc(st.n)} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p>
+ const pts=R.total,OF=outOf(R)||TOTAL,[bl,bc]=band(pts,marked(R).length),M=R.M,d=M.dur||1,MO=WM.get("gd"),p=WM.conv(pts,OF,MO);
+ const off=326.7*(1-p/MO);
+ box.innerHTML=`<div class="sc-top"><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/></svg><div><b>${p}</b><span>out of ${MO}</span></div></div>
+ <div><h3>GD scorecard</h3><p class="small">${esc(WM.from(pts,OF,marked(R).length,RUB.length))}.</p><p class="who">${esc(st.name)}${st.roll?" · "+esc(st.roll):""}</p><p class="small">${esc(st.topic||"Group discussion")} · group of ${esc(st.n)} · ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p>
  <p><span class="pill ${bc}">${bl}</span> <span class="pill">${st.ai?"Scored by AI":"Instant score"}</span></p></div></div>
  <div class="facts4"><div><span>Spoke for</span><b>${dur2(M.talk)}</b></div><div><span>Share of GD</span><b>${Math.round(M.share*100)}%</b><small>fair share ${Math.round(M.fair*100)}%</small></div><div><span>Turns</span><b>${M.n}</b></div><div><span>First spoke at</span><b>${M.first==null?"–":fmt(M.first)}</b></div></div>
  <div class="tl" aria-label="Your turns across the GD">${(st.turns||[]).map(t=>`<i style="left:${t.s/d*100}%;width:${Math.max(.5,(t.e-t.s)/d*100)}%"></i>`).join("")}</div><div class="tlx small"><span>0:00</span><span>Your turns in gold</span><span>${fmt(d)}</span></div>
@@ -200,7 +203,7 @@ function drawCard(){
  <div class="acts"><a class="btn" id="gdSend" href="${esc(formLink(R))}" target="_blank" rel="noopener">Send my score to teacher</a>${sample&&!st.ai?`<button type="button" class="btn alt" id="gdAI">Get AI feedback</button>`:""}<button type="button" class="btn alt" id="gdEdit">Change my turns</button></div>
  <p class="small" id="gdAImsg" role="status"></p>
  <p class="small" id="gdSent">${st.sent?"✓ Score sent. If you changed anything after sending, send again.":"Sending opens a Google page for a moment to record your score."}</p>
- <p class="small hownote">${st.ai?"Claude marked this on your teacher's rubric from your words, your turn times, your own check"+(st.ai.pics?" and still pictures of you from the video.":"."):"Instant score on your teacher's rubric: participation is measured from the turns you marked; clarity and content come from the words you entered; listening and teamwork use your turns and your own check. The page can't hear the video, so enter your words as closely as you can."} ${marked(R).length<RUB.length?"Clarity and Content need what you said in each turn, so they are not marked and your total is out of "+outOf(R)+", not 50.":""} Listening and Teamwork come from your own record of your turns, so they stop at 8. ${st.ai?"Claude's marks are kept within 2 marks of the page's own (3 for Clarity and Content), so the two never tell different stories.":""} <a href="${MARKING}#gd" target="_blank" rel="noopener">How your marks are worked out</a></p>`;
+ <p class="small hownote">${st.ai?"Claude marked this on your teacher's rubric from your words, your turn times, your own check"+(st.ai.pics?" and still pictures of you from the video.":"."):"Instant score on your teacher's rubric: participation is measured from the turns you marked; clarity and content come from the words you entered; listening and teamwork use your turns and your own check. The page can't hear the video, so enter your words as closely as you can."} ${marked(R).length<RUB.length?"Clarity and Content need what you said in each turn, so they are not marked: your "+MO+" marks come from the other criteria, scaled up. Add your words to be marked on all five.":""} Listening and Teamwork come from your own record of your turns, so they stop at 8. ${st.ai?"Claude's marks are kept within 2 marks of the page's own (3 for Clarity and Content), so the two never tell different stories.":""} <a href="${MARKING}#gd" target="_blank" rel="noopener">How your marks are worked out</a></p>`;
  box.hidden=false;
 }
 $("#gdCard").addEventListener("click",e=>{
@@ -284,7 +287,9 @@ Each note is one sentence that refers to something the student actually said or 
 
 /* ---------- boot ---------- */
 function bandsHTML(x,on){return`<div class="bands">${BANDS.map((B,i)=>`<div${i===on?' class="on"':""}><b>${i===on?"✓ ":""}${B.n} (${B.lo}–${B.hi})</b>${esc(x.b[i])}</div>`).join("")}</div>`}
-function drawRub(){$("#gdRub").innerHTML=RUB.map(x=>`<li><b>${esc(x.name)}</b><span>${x.max}</span>${bandsHTML(x,-1)}</li>`).join("")+`<li class="rubtot"><b>Total</b><span>${TOTAL}</span></li>`}
+function drawRub(){const MO=WM.get("gd"),e=WM.each(MO,RUB.length);$("#gdRub").innerHTML=RUB.map(x=>`<li><b>${esc(x.name)}</b><span>${e}</span>${bandsHTML(x,-1)}</li>`).join("")+`<li class="rubtot"><b>Total</b><span>${MO}</span></li>`;
+ const t=$("#gdMoTab");if(t)t.innerHTML=WM.table(MO,GD_HOW,{partial:GD_PART})}
+WM.control($("#gdMo"),"gd",()=>{drawRub();drawCard();window.dispatchEvent(new CustomEvent("wwmo",{detail:"gd"}))});
 if(st.res&&st.res.v!==RULES&&st.turns&&st.turns.length){try{st.res=instant()}catch(e){st.res=null}}if(st.ai&&st.ai.v!==RULES)st.ai=null; // marked with the old rules: mark again
 drawRub();fillForm();drawTurns();drawBar();drawTalk();drawCard();
 if(st.turns.length&&!vid.getAttribute("src"))vmsg("Your marked turns are saved on this phone. Open the same video again to replay them or add more.");

@@ -248,7 +248,7 @@ audio{display:block;width:100%;margin-top:12px}
 </section>
 <footer><div class="wrap">Your recording stays on your device: nothing is uploaded. <a href="index.html">All practice sections</a></div></footer>
 <script src="stories.js?v=3"></script>
-<script src="reading.js?v=4"></script>
+<script src="reading.js?v=5"></script>
 <script src="reclive.js?v=2"></script>
 <script>{const f=document.getElementById("rdFmsg"),tx=document.getElementById("rdText");let b=null,end=null;
 /* when the student taps Record here, the story appears right under the button to read from, with a Stop button after its last line */
@@ -258,7 +258,8 @@ const off=()=>{if(end)end.hidden=true;tx.classList.remove("reading");const say=d
 if(window.WWRecLive){b=WWRecLive({before:document.getElementById("rdRecWrap"),input:document.getElementById("rdFile"),label:"Record here",maxS:600,onStart:on,onStop:off,msg:(t,bad)=>{f.textContent=t;f.classList.toggle("bad",!!bad)}});
  if(b){const p=document.createElement("p");p.id="rdRecSay";p.className="msg";p.hidden=true;p.textContent="Read the story below aloud, from the title to the last word. It is the same story you chose above.";document.getElementById("rdPlayer").before(p)}}}</script>
 <script src="comp-data.js?v=2"></script>
-<script src="comp.js?v=4"></script>
+<script src="marks.js?v=1"></script>
+<script src="comp.js?v=5"></script>
 <script src="student.js?v=4"></script>
 </body>
 </html>
