@@ -9,8 +9,10 @@
 window.WWListenData={
 LEVELS:{basic:{n:"Basic",plays:3,words:"about 150 to 220 words",pace:"slow and clear"},moderate:{n:"Moderate",plays:2,words:"about 250 words",pace:"normal speed"},advanced:{n:"Advanced",plays:2,words:"about 370 words",pace:"natural speed"}},
 KINDS:{story:"Story",news:"News report",speech:"Professional speech",curious:"Curious world"},
-/* recordings in the teacher's cloned voice, by passage id -> file in ltaudio/clone/ (without .mp3); empty until made */
-CLONED:{},
+/* recorded voices: every passage has an MP3 in each, ltaudio/<passage id>-<voice>.mp3 (Kokoro-82M voices) */
+VOICES:[{k:"bf_emma",n:"Emma",a:"British",g:"female"},{k:"bm_george",n:"George",a:"British",g:"male"},{k:"af_heart",n:"Heart",a:"American",g:"female"},{k:"am_michael",n:"Michael",a:"American",g:"male"}],
+/* the teacher's own (cloned) voice: passage ids that have ltaudio/teacher/<id>.mp3; empty until recorded */
+TEACHER:{n:"Ramesh Babu Tera",files:[]},
 P:[
 /* ================= BASIC ================= */
 {id:"b-story",lv:"basic",kind:"story",title:"The Lost Lunch Box",voice:"bf_emma",speed:0.78,
@@ -124,7 +126,7 @@ P:[
   {t:"mcq",q:"What is the main message of the story?",o:["How you deal with a problem can matter more than the problem","Trains are always late","Never travel on the day of an interview","Interviews are easy"],why:"The delay became the best answer in her interview because of the way she handled it."}],
  refl:"Think of a time when a plan went wrong. Write 3 or 4 sentences about what you did."},
 
-{id:"m-news",lv:"moderate",kind:"news",title:"City Bans Plastic Bags",voice:"bf_isabella",speed:0.92,
+{id:"m-news",lv:"moderate",kind:"news",title:"City Bans Plastic Bags",voice:"bf_emma",speed:0.92,
  ctx:"You will hear a news report about a new rule in a city, and what people think of it.",
  pred:{q:"Look at the headline. What do you think the report will tell you?",o:["A new rule that stops shops giving plastic bags","A new factory that makes plastic bags","A sale of cheap plastic bags","A plastic bag that won a prize"]},
  text:["Good morning. Here is the news.",
@@ -300,7 +302,7 @@ P:[
   {t:"mcq",q:"What is the speaker's main purpose?",o:["To explain how honeybees live and work","To sell honey","To warn people about bee stings","To tell a funny story"],why:"The talk explains how bees grow and the jobs of the queen, workers and drones."}],
  refl:"Which life would you choose: queen, worker or drone? Write 2 or 3 sentences and say why."},
 
-{id:"m-curious",lv:"moderate",kind:"curious",title:"Pickles the Octopus",voice:"bf_isabella",speed:0.92,
+{id:"m-curious",lv:"moderate",kind:"curious",title:"Pickles the Octopus",voice:"bf_emma",speed:0.92,
  ctx:"You will hear a story about a student who helps at an aquarium, and the surprising animal she looks after.",
  pred:{q:"The story is about an octopus at an aquarium. What do you think happens?",o:["The octopus surprises everyone with how clever it is","The octopus is sold to a restaurant","The aquarium closes down","The student is afraid of water"]},
  text:["Kavya was a marine biology student, and every Saturday she volunteered at the city aquarium. Her favourite animal there was an octopus that the staff had named Pickles.",

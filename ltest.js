@@ -13,7 +13,7 @@
 {
 const G=window.GDAPI,D=window.WWListenData;if(!G||!D)throw new Error("gdapi.js and ltestdata.js must load first");
 const {esc,clamp}=G,$=s=>document.querySelector(s),root=$("#lst");
-const KEY="wwlst-v1",START=new Date(2026,11,24),RULES="v2",AUDV="2";
+const KEY="wwlst-v1",START=new Date(2026,11,24),RULES="v3",AUDV="3";
 const BANDS=[[90,"Excellent"],[75,"Very good"],[60,"Good"],[40,"Satisfactory"],[0,"Needs more practice"]];
 const band=p=>BANDS.find(b=>p>=b[0])[1];
 const SPLIT={10:{pre:2,wh:5,post:3},5:{pre:1,wh:3,post:1}};
@@ -21,14 +21,26 @@ const STN={pre:"Pre-listening",wh:"While-listening",post:"Post-listening"};
 const LV=["basic","moderate","advanced"],KD=["story","news","speech","curious"];
 const byId=id=>D.P.find(p=>p.id===id);
 const pidOf=(lv,kd)=>lv[0]+"-"+kd;
-/* voices: British and American are recordings (two for every passage); Indian English is the device's own
-   voice reading the text; the teacher's cloned voice is a recording that appears once it has been made. */
-const ACN={in:"Indian English",gb:"British English",us:"American English",cl:"Teacher's cloned voice"};
-const natAcc=p=>p.voice[0]==="b"?"gb":"us";
-const hasClone=p=>!!(D.CLONED&&D.CLONED[p.id]);
-const accOpts=p=>[["in","Indian"],["gb","British"],["us","American"]].concat(p&&hasClone(p)?[["cl","Teacher's cloned voice"]]:[]);
-const audFile=(p,acc)=>acc==="cl"&&hasClone(p)?"clone/"+D.CLONED[p.id]:acc===natAcc(p)||(acc!=="gb"&&acc!=="us")?p.id:p.id+"-"+acc;
-const okAcc=(p,a)=>a==="in"||a==="gb"||a==="us"||(a==="cl"&&hasClone(p));
+/* voices: four recorded voices (the same on every phone), the device's own Indian English voices, and the
+   teacher's own (cloned) voice, which appears once its recordings are in ltaudio/teacher/. */
+const VO=D.VOICES,TV=D.TEACHER||{n:"Your teacher",files:[]};
+const hasT=p=>!!(p&&TV.files&&TV.files.includes(p.id));
+const isIn=k=>k==="in"||String(k||"").startsWith("in:");
+const mapOld=(p,k)=>{const g=p.voice[1]==="m"?"m":"f";if(k==="gb")return g==="f"?"bf_emma":"bm_george";if(k==="us")return g==="f"?"af_heart":"am_michael";if(k==="cl")return"tr";return k};
+const defVoice=p=>mapOld(p,p.voice[0]==="b"?"gb":"us");
+const okV=(p,k)=>{k=mapOld(p,k);return isIn(k)||VO.some(v=>v.k===k)||(k==="tr"&&hasT(p))};
+const normV=(p,k)=>{k=mapOld(p,k);return okV(p,k)?k:defVoice(p)};
+const vName=k=>isIn(k)?"Indian English"+(k.length>3?" ("+k.slice(3)+")":" (this phone's voice)"):k==="tr"?TV.n+" (teacher's own voice)":k==="st"?"each student chooses":(v=>v?`${v.n} (${v.a}, ${v.g})`:String(k))(VO.find(v=>v.k===k));
+const audFile=(p,k)=>k==="tr"?"teacher/"+p.id:p.id+"-"+k;
+function inVoices(){let v=[];try{v=speechSynthesis.getVoices()||[]}catch(e){}const seen={};return v.filter(x=>/^en[-_]IN/i.test(x.lang)&&!seen[x.name]&&(seen[x.name]=1))}
+function voiceSelect(id,p,sel,student){
+ sel=student&&sel==="st"?"st":normV(p,sel);const o=(k,l,dis)=>`<option value="${esc(k)}"${k===sel?" selected":""}${dis?" disabled":""}>${esc(l)}</option>`;
+ const iv=inVoices();
+ return`<span class="lxvrow"><select id="${id}" class="lxvs" aria-label="Voice">
+ <optgroup label="Recorded voices (the same on every phone)">${VO.map(v=>o(v.k,`${v.n} (${v.a}, ${v.g})`)).join("")}</optgroup>
+ <optgroup label="Indian English (read by the phone itself)">${o("in","Best Indian English voice on the phone")}${iv.map(v=>o("in:"+v.name,v.name)).join("")}</optgroup>
+ <optgroup label="Teacher's own voice">${o("tr",TV.n+(hasT(p)?"":" (not recorded yet)"),!hasT(p))}</optgroup>
+ ${student?`<optgroup label="Exam">${o("st","Each student chooses")}</optgroup>`:""}</select><button type="button" class="lxhear" data-hear="${id}">▶ Hear it</button></span>`}
 
 /* ---------- small helpers (same as the Phonetics Lab Exam) ---------- */
 function hash(s){let h=2166136261>>>0;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h}
@@ -54,9 +66,9 @@ function readCfg(){
  const q=new URLSearchParams(location.search).get("e");if(!q)return null;
  const c=b64d(q);if(!c||c.v!==1||!/^[A-Z0-9]{6}$/.test(c.id||"")||!byId(c.p))return{bad:true};
  const p=byId(c.p);
- return{exam:true,id:c.id,t:tidy(c.t,60)||"Listening test",k:c.k==="E"?"E":"I",p:c.p,m:c.m===5?5:10,pl:clamp(+c.pl||D.LEVELS[p.lv].plays,1,3),s:c.s?1:0,au:c.au==="x"?"x":"s",o:clamp(+c.o||0,0,100),h:String(c.h||""),ans:c.ans===0?0:1,v:c.vc==="st"||okAcc(p,c.vc)?c.vc:natAcc(p)};
+ return{exam:true,id:c.id,t:tidy(c.t,60)||"Listening test",k:c.k==="E"?"E":"I",p:c.p,m:c.m===5?5:10,pl:clamp(+c.pl||D.LEVELS[p.lv].plays,1,3),s:c.s?1:0,au:c.au==="x"?"x":"s",o:clamp(+c.o||0,0,100),h:String(c.h||""),ans:c.ans===0?0:1,v:c.vc==="st"?"st":normV(p,c.vc)};
 }
-function readRoom(){const q=new URLSearchParams(location.search).get("room");if(!q)return null;const c=b64d(q);if(!c||!byId(c.p))return{bad:true};const p=byId(c.p);return{p:c.p,pl:clamp(+c.pl||2,1,3),t:tidy(c.t,60),v:okAcc(p,c.vc)?c.vc:natAcc(p)}}
+function readRoom(){const q=new URLSearchParams(location.search).get("room");if(!q)return null;const c=b64d(q);if(!c||!byId(c.p))return{bad:true};const p=byId(c.p);return{p:c.p,pl:clamp(+c.pl||2,1,3),t:tidy(c.t,60),v:normV(p,c.vc)}}
 const kindName=c=>c.exam?(c.k==="E"?"External":"Internal"):"Practice";
 const pName=p=>`${D.LEVELS[p.lv].n} · ${D.KINDS[p.kind]}`;
 
@@ -145,6 +157,9 @@ const css=document.createElement("style");css.textContent=`
 .lxlink{width:100%;font-size:14px;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--tint);color:var(--ink);word-break:break-all;min-height:46px}
 .lxtr p{margin:0 0 10px;font-size:17px;line-height:1.6}
 .lxsig{display:none}
+.lxvrow{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lxvs{min-height:46px;font-size:16px;padding:6px 10px;border:1.5px solid var(--accent);border-radius:8px;background:var(--paper);color:var(--ink);max-width:100%}
+.lxhear{min-height:46px;padding:6px 14px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:700;font-size:15px}
 .lxwho{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:12px;font-size:15px}
 .lxwhob{display:flex;gap:8px}
 .lxwho .mini{min-height:40px;padding:4px 12px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:700;font-size:14px}
@@ -213,7 +228,7 @@ function drawHome(){
   <div><b>Level</b>${segs("prL",pp.lv,lvO)}</div>
   <div><b>Kind of recording</b>${segs("prK",pp.kind,kdO)}</div>
   <div><b>Marks</b>${segs("prM",pc.m,mO)}<small id="prInfo">${passageInfo(pp.lv,pp.kind)}</small></div>
-  <div><b>Voice and accent</b><span id="prVw">${segs("prV",okAcc(pp,lastAcc())?lastAcc():natAcc(pp),accOpts(pp))}</span><small>British and American are recordings. Indian English uses this phone's own voice, so it sounds different on each phone.</small></div>
+  <div><b>Voice</b><span id="prVw">${voiceSelect("prV",pp,lastAcc()||defVoice(pp))}</span><small>The recorded voices sound the same on every phone. Indian English voices are the phone's own, so they differ from phone to phone.</small></div>
  </div>
  <div class="lxfoot"><button type="button" class="btn" id="prGo">Start the test</button>${lp?`<button type="button" class="btn alt" id="prLast">${lp.fin?"See my last result":"Carry on with my test"}</button>`:""}<span class="lxwarn" id="prErr" role="alert"></span></div></div>
  <details class="lxp" id="exSet"><summary><b>For examiners: set up a lab exam</b></summary>
@@ -224,7 +239,7 @@ function drawHome(){
   <div><b>Level</b>${segs("exL","basic",lvO)}</div>
   <div><b>Kind of recording</b>${segs("exKd","story",kdO)}<small id="exInfo">${passageInfo("basic","story")}</small></div>
   <div><b>Marks</b>${segs("exM",10,mO)}<small>10 marks: 2 pre-listening, 5 while-listening, 3 post-listening. 5 marks: 1, 3 and 1.</small></div>
-  <div><b>Voice and accent</b><span id="exVw">${segs("exV","gb",accOpts(byId("b-story")).concat([["st","Student chooses"]]))}</span><small>Indian English is read by each phone's own voice. For the room, it is the lab computer's voice. "Student chooses" works when students play it on their phones.</small></div>
+  <div><b>Voice</b><span id="exVw">${voiceSelect("exV",byId("b-story"),"bf_emma",true)}</span><small>Indian English is read by each phone's own voice; for the room, by the lab computer's voice. "Each student chooses" works when students play it on their phones.</small></div>
   <div><b>Who plays the recording</b>${segs("exAu","s",[["s","Each student, on their phone"],["x","I play it for the room"]])}<small>For the room, you get a "Play for the room" link to open on the lab computer with speakers.</small></div>
   <div><b>Times the recording plays</b>${segs("exPl",3,[[1,"1"],[2,"2"],[3,"3"]])}<small>Suggested: Basic 3, Moderate 2, Advanced 2.</small></div>
   <div><b>Questions</b>${segs("exS",0,[[0,"Different for each student"],[1,"Same for everyone"]])}<small>Different sets make copying harder. Every set has the same number of questions and marks.</small></div>
@@ -234,16 +249,16 @@ function drawHome(){
  </div>
  <div class="lxfoot"><button type="button" class="btn" id="exGo">Make the exam link</button><span class="lxwarn" id="exErr" role="alert"></span></div>
  <div id="exOut"></div>
- <details style="margin-top:14px"><summary><b>Your own cloned voice for these recordings</b></summary>
+ <details style="margin-top:14px"><summary><b>Your own voice in the list</b></summary>
  <p class="small">Students' phones can't make a cloned voice while they listen: the voice model is large and needs a computer. So your cloned voice works as recordings made once, on your computer:</p>
- <ol class="small"><li>Download the passages below as a text file.</li><li>Open <a href="listen/" target="_blank" rel="noopener">Listen: Books Read Aloud</a> on your computer, make your cloned voice in My voice studio, add the text file as your own book, and make the audiobook pack.</li><li>Send the pack (the zip file) to Claude, and "Teacher's cloned voice" then appears here for every student.</li></ol>
+ <ol class="small"><li>Download the passages below as a text file.</li><li>Open <a href="listen/" target="_blank" rel="noopener">Listen: Books Read Aloud</a> on your computer, make your cloned voice in My voice studio, add the text file as your own book, and make the audiobook pack.</li><li>Email the pack (the zip file) to yourself from your Gmail, and tell Claude. Your voice then becomes a choice in the list for every student.</li></ol>
  <div class="lxfoot"><button type="button" class="btn alt" id="exTxt">Download the passages for the voice studio</button></div>
- <p class="small">${Object.keys(D.CLONED||{}).length?`Cloned recordings ready for ${Object.keys(D.CLONED).length} of ${D.P.length} passages.`:"No cloned recordings have been made yet."}</p></details></details>
+ <p class="small">${(TV.files||[]).length?`Your voice is ready for ${TV.files.length} of ${D.P.length} passages.`:"Your voice hasn't been recorded yet, so it shows as \"not recorded yet\" in the list."}</p></details></details>
  <div class="lxp"><h3>How the marks work</h3><p class="small">For the marks you choose above.</p><div id="rubBox">${rubric(pc.m,D.LEVELS[pp.lv].plays,pp.lv)}</div></div>`,true);
 }
 function liveHome(){
- const l=segVal("prL"),k=segVal("prK"),m=+segVal("prM"),pv=segVal("prV"),P=byId(pidOf(l,k)),w=$("#prVw");if(w&&P)w.innerHTML=segs("prV",okAcc(P,pv)?pv:natAcc(P),accOpts(P));
- const ew=$("#exVw"),ev=segVal("exV"),EP=byId(pidOf(segVal("exL")||"basic",segVal("exKd")||"story"));if(ew&&EP)ew.innerHTML=segs("exV",ev==="st"||okAcc(EP,ev)?ev:"gb",accOpts(EP).concat([["st","Student chooses"]]));const i=$("#prInfo");if(i)i.innerHTML=passageInfo(l,k);
+ const l=segVal("prL"),k=segVal("prK"),m=+segVal("prM"),pv=selVal("prV"),P=byId(pidOf(l,k)),w=$("#prVw");if(w&&P)w.innerHTML=voiceSelect("prV",P,pv);
+ const ew=$("#exVw"),ev=selVal("exV"),EP=byId(pidOf(segVal("exL")||"basic",segVal("exKd")||"story"));if(ew&&EP)ew.innerHTML=voiceSelect("exV",EP,ev,true);const i=$("#prInfo");if(i)i.innerHTML=passageInfo(l,k);
  const b=$("#rubBox");if(b)b.innerHTML=rubric(m,D.LEVELS[l].plays,l);
  const el=segVal("exL"),ek=segVal("exKd"),x=$("#exInfo");if(x&&el)x.innerHTML=passageInfo(el,ek);
 }
@@ -254,7 +269,7 @@ root.addEventListener("click",e=>{
   if(view==="home")liveHome();return}
  const id=e.target.id;
  if(id==="prGo"){if(!who){$("#prErr").textContent="Log in first.";const f=$("#lgName");if(f)f.focus();return}
-  const p=pidOf(segVal("prL"),segVal("prK")),c={exam:false,id:"P"+p.toUpperCase().replace("-",""),t:"Practice",k:"P",p,m:+segVal("prM"),pl:D.LEVELS[byId(p).lv].plays,s:0,au:"s",o:0,h:"",ans:1,v:segVal("prV")};
+  const p=pidOf(segVal("prL"),segVal("prK")),c={exam:false,id:"P"+p.toUpperCase().replace("-",""),t:"Practice",k:"P",p,m:+segVal("prM"),pl:D.LEVELS[byId(p).lv].plays,s:0,au:"s",o:0,h:"",ans:1,v:selVal("prV")};
   setLastAcc(c.v);const old=attemptFor(c);if(old&&!old.fin&&old.cfg.m===c.m){at=old;cfg=c;return go()}
   startAttempt(c);return}
  if(id==="prLast"){at=lastPractice();if(at){cfg=at.cfg;go()}return}
@@ -262,11 +277,11 @@ root.addEventListener("click",e=>{
   const pin=$("#exP").value.trim(),o=clamp(Math.round(+$("#exO").value||0),0,100),er=$("#exErr");er.textContent="";
   if(!/^\d{4,8}$/.test(pin)){er.textContent="Choose a PIN of 4 to 8 digits.";$("#exP").focus();return}
   const exid=newId(),t=tidy($("#exT").value,60)||"Listening test",p=pidOf(segVal("exL"),segVal("exKd"));
-  const o2={v:1,id:exid,t,k:segVal("exK"),p,m:+segVal("exM"),pl:+segVal("exPl"),s:+segVal("exS"),au:segVal("exAu"),o,h:pinHash(pin,exid),ans:+segVal("exAns"),vc:segVal("exV")};
-  if(o2.au==="x"&&o2.vc==="st")o2.vc=natAcc(byId(p));
+  const o2={v:1,id:exid,t,k:segVal("exK"),p,m:+segVal("exM"),pl:+segVal("exPl"),s:+segVal("exS"),au:segVal("exAu"),o,h:pinHash(pin,exid),ans:+segVal("exAns"),vc:selVal("exV")};
+  if(o2.au==="x"&&o2.vc==="st")o2.vc=defVoice(byId(p));
   const url=examLink(o2),P=byId(p),msg=`${t} (${o2.k==="E"?"External":"Internal"} listening exam): open this link on your phone, fill in your details and start when the examiner says.${o2.au==="s"?" Bring earphones.":""}\n${url}`;
   const roomUrl=location.origin+location.pathname+"?room="+b64e({p,pl:o2.pl,t,vc:o2.vc});
-  $("#exOut").innerHTML=`<div class="lxp"><h3>Exam link ready</h3><p>Exam code <b>${exid}</b> · ${o2.m} marks · ${o2.k==="E"?"External":"Internal"} · ${esc(pName(P))}: "${esc(P.title)}" · ${o2.vc==="st"?"students choose the voice":esc(ACN[o2.vc])}</p><textarea class="lxlink" id="exUrl" readonly rows="3">${esc(url)}</textarea>
+  $("#exOut").innerHTML=`<div class="lxp"><h3>Exam link ready</h3><p>Exam code <b>${exid}</b> · ${o2.m} marks · ${o2.k==="E"?"External":"Internal"} · ${esc(pName(P))}: "${esc(P.title)}" · ${o2.vc==="st"?"students choose the voice":esc(vName(o2.vc))}</p><textarea class="lxlink" id="exUrl" readonly rows="3">${esc(url)}</textarea>
   <div class="lxfoot"><button type="button" class="btn" id="exCopy">Copy the link</button><a class="btn alt" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><a class="btn alt" href="${esc(url)}" target="_blank" rel="noopener">Open it</a></div><p class="small" id="exCopied" role="status"></p>
   ${o2.au==="x"?`<h4>Play for the room</h4><p class="small">Open this on the lab computer with speakers. Students first do the pre-listening stage on their phones; when they reach while-listening, play the recording ${o2.pl} time${o2.pl>1?"s":""}.</p><div class="lxfoot"><a class="btn" href="${esc(roomUrl)}" target="_blank" rel="noopener">Open "Play for the room"</a></div>`:""}
   <p class="small">Remember your PIN: it isn't shown again, and it only works with this link. Results arrive in your Results dashboard as "Listening Test: ${esc(o2.k==="E"?"External":"Internal")} · ${esc(t)}".</p></div>`;
@@ -276,12 +291,23 @@ root.addEventListener("click",e=>{
  if(id==="exCopy"){const u=$("#exUrl");u.select();let okc=false;try{okc=document.execCommand("copy")}catch(x){}if(navigator.clipboard)navigator.clipboard.writeText(u.value).then(()=>{$("#exCopied").textContent="Copied."}).catch(()=>{});else $("#exCopied").textContent=okc?"Copied.":"Select the link and copy it.";if(okc)$("#exCopied").textContent="Copied.";return}
 });
 
+/* hear a few seconds of the chosen voice (the title of the chosen recording) */
+let PV=null;
+function hearVoice(id){const k=selVal(id);if(!k||k==="st")return;const P=id==="prV"?byId(pidOf(segVal("prL"),segVal("prK"))):id==="exV"?byId(pidOf(segVal("exL"),segVal("exKd"))):byId(cfg.p);if(!P)return;
+ try{if(PV){PV.pause();PV=null}speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+ if(isIn(k)){try{const u=new SpeechSynthesisUtterance(P.title+". "+P.text[0].split(/(?<=[.!?])\s/)[0]),v=indianVoice(k);u.lang="en-IN";if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}return}
+ PV=new Audio(audUrl(audFile(P,k)));PV.play().catch(()=>{});const a=PV;setTimeout(()=>{try{a.pause()}catch(e){}},4500)}
+root.addEventListener("click",e=>{const b=e.target.closest("[data-hear]");if(b&&b.classList.contains("lxhear")){e.stopImmediatePropagation();hearVoice(b.dataset.hear)}},true);
+root.addEventListener("change",e=>{if(e.target.id==="prV")setLastAcc(e.target.value)});
+try{if(window.speechSynthesis){const re=()=>["prV","exV","tkV"].forEach(id=>{const el=document.getElementById(id);if(!el)return;const w=el.closest(".lxvrow").parentElement,P=id==="prV"?byId(pidOf(segVal("prL"),segVal("prK"))):id==="exV"?byId(pidOf(segVal("exL"),segVal("exKd"))):byId(cfg.p);if(P)w.innerHTML=voiceSelect(id,P,el.value,id==="exV")});
+ speechSynthesis.addEventListener?speechSynthesis.addEventListener("voiceschanged",re):(speechSynthesis.onvoiceschanged=re)}}catch(e){}
+
 /* ---------- exam intro ---------- */
 function drawIntro(){
  view="intro";const c=cfg,old=attemptFor(c),P=byId(c.p);
  shell(`<div class="lxp"><h3>${esc(c.t)}</h3><p><b>${kindName(c)} listening exam</b> · ${c.m} marks · ${esc(pName(P))} · exam code ${esc(c.id)}</p><div id="rubBox">${rubric(c.m,c.au==="x"?0:c.pl,P.lv)}</div></div>
  ${!who||editing?loginBox():`<div class="lxp"><h3>${old?(old.fin?"Your result is ready":"Carry on with your exam"):"Before you start"}</h3>
- ${!old&&c.v==="st"&&c.au!=="x"?`<div class="lxset"><div><b>Choose the voice and accent</b>${segs("tkV",natAcc(P),accOpts(P))}<small>British and American are recordings. Indian English uses this phone's own voice.</small></div></div>`:""}
+ ${!old&&c.v==="st"&&c.au!=="x"?`<div class="lxset"><div><b>Choose the voice</b>${voiceSelect("tkV",P,defVoice(P))}<small>The recorded voices sound the same on every phone. Indian English voices are the phone's own.</small></div></div>`:""}
  ${old?"":`<ul class="small" style="margin:12px 0 0;padding-left:20px">
  ${c.au==="x"?`<li>Your examiner plays the recording for the whole room, ${c.pl} time${c.pl>1?"s":""}. Do the pre-listening stage first and wait for the recording.</li>`:`<li>Put your earphones in. The recording plays ${c.pl} time${c.pl>1?"s":""}; you can pause it, but you can't skip back.</li>`}
  <li>Each stage is locked when you submit it. You can't go back to an earlier stage.</li><li>Your answers stay on this device until you send your marks.</li></ul>`}
@@ -290,20 +316,20 @@ function drawIntro(){
 root.addEventListener("click",e=>{if(e.target.id!=="inGo")return;
  if(!who){$("#inErr").textContent="Log in first.";return}
  const old=attemptFor(cfg);if(old){at=old;go();return}
- startAttempt(cfg,segVal("tkV"));
+ startAttempt(cfg,selVal("tkV"));
 });
 
 function startAttempt(c,pick){
  const P=byId(c.p),hk="h:"+(c.exam?"x:"+c.id:"p:"+c.p)+":"+String(who.roll).trim().toLowerCase(),hist=S[hk]||{n:0,pre:[],wh:[],post:[]},set=makeSet(c,who.roll||who.email,hist);
  S[hk]=noteUsed(hist,set,P);
  at={uid:c.id+"-"+Date.now().toString(36),cfg:Object.assign({},c),name:who.name,roll:who.roll,who:Object.assign({},who),set,stage:"pre",started:Date.now(),fin:0,
-  pred:null,pre:set.pre.map(()=>null),wh:set.wh.map(()=>null),post:set.post.map(()=>null),refl:"",plays:0,heard:0,sent:false,acc:c.v==="st"?(okAcc(P,pick)?pick:natAcc(P)):(okAcc(P,c.v)?c.v:natAcc(P))};
+  pred:null,pre:set.pre.map(()=>null),wh:set.wh.map(()=>null),post:set.post.map(()=>null),refl:"",plays:0,heard:0,sent:false,acc:normV(P,c.v==="st"?pick:c.v)};
  cfg=c;putAttempt(at);if(window.scrollTo)window.scrollTo(0,0);go();
 }
 function go(){stopAudio();if(!at)return cfg&&cfg.exam?drawIntro():drawHome();if(at.fin)return drawResult();({pre:drawPre,wh:drawWh,post:drawPost})[at.stage]()}
 function prog(){const L=[["pre","1. Pre-listening"],["wh","2. While-listening"],["post","3. Post-listening"],["R","Result"]],ord=["pre","wh","post","R"],cur=at.fin?3:ord.indexOf(at.stage);
  return`<div class="lxprog" aria-label="Stages">${L.map(([k,l],i)=>`<span class="${i===cur&&!at.fin?"on":i<cur||at.fin?"done":""}">${esc(l)}</span>`).join("")}</div>`}
-function head(){const P=byId(at.cfg.p);return`<p class="small" style="margin:6px 0 0">${esc(kindName(at.cfg))}${at.cfg.exam?" · "+esc(at.cfg.t):""} · ${esc(pName(P))} · ${at.cfg.m} marks · ${esc(ACN[accOf(at)])} · ${esc(at.name||"")}${at.roll?" · Roll "+esc(at.roll):""}</p>`+prog()}
+function head(){const P=byId(at.cfg.p);return`<p class="small" style="margin:6px 0 0">${esc(kindName(at.cfg))}${at.cfg.exam?" · "+esc(at.cfg.t):""} · ${esc(pName(P))} · ${at.cfg.m} marks · ${esc(vName(accOf(at)))} · ${esc(at.name||"")}${at.roll?" · Roll "+esc(at.roll):""}</p>`+prog()}
 
 /* ---------- one question ---------- */
 function qHTML(k,i,n){
@@ -346,31 +372,31 @@ root.addEventListener("click",e=>{if(e.target.id==="preGo")submitStage("pre",$("
 /* ---------- the recording: plays a set number of times, pause allowed, no skipping ---------- */
 let AU=null,tick=null;
 const audUrl=id=>`ltaudio/${id}.mp3?v=${AUDV}`;
-const accOf=a=>a.acc||natAcc(byId(a.cfg.p));
-const LKA="wwlst-acc",lastAcc=()=>{try{return localStorage.getItem(LKA)||"gb"}catch(e){return"gb"}},setLastAcc=v=>{try{localStorage.setItem(LKA,v)}catch(e){}};
+const accOf=a=>normV(byId(a.cfg.p),a.acc||"");
+const selVal=id=>{const e=document.getElementById(id);return e?e.value:null};
+const LKA="wwlst-acc",lastAcc=()=>{try{return localStorage.getItem(LKA)||""}catch(e){return""}},setLastAcc=v=>{try{localStorage.setItem(LKA,v)}catch(e){}};
 function getAudio(id){if(AU&&AU._id===id)return AU;stopAudio(true);AU=new Audio();AU.preload="auto";AU._id=id;AU.src=audUrl(id);return AU}
-function preload(){const p=byId(at.cfg.p),acc=accOf(at);if(acc==="in"){try{speechSynthesis.getVoices()}catch(e){}return}try{getAudio(audFile(p,acc)).load()}catch(e){}}
+function preload(){const p=byId(at.cfg.p),acc=accOf(at);if(isIn(acc)){try{speechSynthesis.getVoices()}catch(e){}return}try{getAudio(audFile(p,acc)).load()}catch(e){}}
 /* one call for every player: a recording, or the device's Indian English voice */
-function wireSource(p,acc,o){if(acc==="in")return wireSpeech(p,o);o.id=audFile(p,acc);return wirePlayer(o)}
+function wireSource(p,acc,o){if(isIn(acc))return wireSpeech(p,o,acc);o.id=audFile(p,acc);return wirePlayer(o)}
 /* ---------- Indian English: the device's own voice, a sentence at a time (pause and carry on are safe on every phone) ---------- */
 let SP=null;
 function sentencesOf(p){const out=[p.title+"."];p.text.forEach(par=>{const raw=par.split(/(?<=[.!?]"?)\s+(?=["A-Z])/);raw.forEach(r=>{if(out.length&&/\b(Mr|Mrs|Dr|Ms)\.$/.test(out[out.length-1]))out[out.length-1]+=" "+r;else out.push(r)})});return out.filter(x=>x.trim())}
-function indianVoice(){let v=[];try{v=speechSynthesis.getVoices()||[]}catch(e){}
- const en=v.filter(x=>/^en[-_]IN/i.test(x.lang));const rank=x=>(/natural|neural|online/i.test(x.name)?0:/google/i.test(x.name)?1:2);return en.sort((a,b)=>rank(a)-rank(b))[0]||null}
-function wireSpeech(p,o){
+function indianVoice(k){const en=inVoices();if(k&&k.length>3){const w=en.find(x=>x.name===k.slice(3));if(w)return w}const rank=x=>(/natural|neural|online/i.test(x.name)?0:/google/i.test(x.name)?1:2);return en.sort((a,b)=>rank(a)-rank(b))[0]||null}
+function wireSpeech(p,o,k){
  const btn=$("#plBtn"),bar=$("#plBar"),tm=$("#plTime"),msg=$("#plMsg"),nEl=$("#plN");if(!btn)return;
  const S2=window.speechSynthesis;if(!S2||!window.SpeechSynthesisUtterance){msg.innerHTML=`<span class="lxwarn">This browser can't read aloud. Choose British or American English.</span>`;btn.disabled=true;return}
  stopAudio(true);const L=sentencesOf(p),rate={basic:.85,moderate:.95,advanced:1}[p.lv]||1;let idx=0,playing=false,started=false;SP={stop:()=>{playing=false;try{S2.cancel()}catch(e){}}};
  const draw=()=>{bar.style.width=Math.round(idx/L.length*100)+"%";tm.textContent=`${Math.min(idx+(playing?1:0),L.length)} / ${L.length} sentences`;nEl.textContent=o.label(o.getUsed(),o.limit,started);
   const left=o.limit-o.getUsed();btn.disabled=!playing&&!started&&left<=0;btn.textContent=playing?"❚❚ Pause":started?"▶ Carry on":left>0?(o.getUsed()?"▶ Play again":"▶ Play"):"Played"};
  const say=()=>{if(!playing)return;if(idx>=L.length){playing=false;started=false;idx=0;draw();if(o.onEnd)o.onEnd();return}
-  const u=new SpeechSynthesisUtterance(L[idx]),v=indianVoice();u.lang="en-IN";if(v)u.voice=v;u.rate=rate;
+  const u=new SpeechSynthesisUtterance(L[idx]),v=indianVoice(k);u.lang="en-IN";if(v)u.voice=v;u.rate=rate;
   u.onend=()=>{if(!playing)return;idx++;draw();setTimeout(say,idx>=L.length?0:350)};u.onerror=e=>{if(e&&e.error==="interrupted"||e&&e.error==="canceled")return;playing=false;msg.innerHTML=`<span class="lxwarn">The phone's voice stopped. Tap Carry on to go on.</span>`;draw()};
   try{S2.speak(u)}catch(e){playing=false;draw()}};
  btn.onclick=()=>{
   if(playing){playing=false;try{S2.cancel()}catch(e){}draw();return}
   if(!started){if(o.getUsed()>=o.limit){draw();return}o.setUsed(o.getUsed()+1);started=true;idx=0}
-  msg.textContent=indianVoice()?"":"This device has no Indian English voice, so it reads with its own English voice. For the same voice on every phone, choose British or American.";
+  msg.textContent=indianVoice(k)?(k.length>3&&indianVoice(k).name!==k.slice(3)?"That voice isn't on this device, so it uses another Indian English voice.":""):"This device has no Indian English voice, so it reads with its own English voice. For the same voice on every phone, choose a recorded voice.";
   try{S2.cancel()}catch(e){}playing=true;draw();say()};
  try{S2.onvoiceschanged=()=>{}}catch(e){}
  if(tick)clearInterval(tick);tick=setInterval(()=>{if(!document.body.contains(btn)){clearInterval(tick);tick=null;if(SP)SP.stop()}},500);draw();
@@ -435,7 +461,7 @@ function formLink(){
  const a=at,M=marks(),c=a.cfg,P=byId(c.p),d=dayNo(),nm=tidy(a.name,50),sc=clamp(M.score,0,99),of=M.of;
  const missed=k=>a.set[k].map((qi,i)=>M[k][i]?null:"Q"+(i+1)).filter(Boolean);
  const st=k=>`${STN[k]} ${M["s"+k]}/${a.set[k].length}${missed(k).length?" (missed "+missed(k).join(", ")+")":""}`;
- let det=[`ID ${c.id}`,`${D.LEVELS[P.lv].n} ${D.KINDS[P.kind].toLowerCase()} "${P.title}"`,st("pre"),st("wh"),st("post"),`${M.pc}% ${M.band}`,c.o?`lab marks ${M.scaled}/${c.o}`:"",c.au==="x"?"played for the room":`played ${a.plays} of ${c.pl}`,`voice ${ACN[accOf(a)]}`,`prediction ${a.pred===0?"right":a.pred==null?"none":"wrong"}`,`time ${Math.max(1,Math.round(((a.fin||Date.now())-a.started)/60000))} min`,`rules ${RULES}`].filter(Boolean).join("; ");
+ let det=[`ID ${c.id}`,`${D.LEVELS[P.lv].n} ${D.KINDS[P.kind].toLowerCase()} "${P.title}"`,st("pre"),st("wh"),st("post"),`${M.pc}% ${M.band}`,c.o?`lab marks ${M.scaled}/${c.o}`:"",c.au==="x"?"played for the room":`played ${a.plays} of ${c.pl}`,`voice ${vName(accOf(a))}`,`prediction ${a.pred===0?"right":a.pred==null?"none":"wrong"}`,`time ${Math.max(1,Math.round(((a.fin||Date.now())-a.started)/60000))} min`,`rules ${RULES}`].filter(Boolean).join("; ");
  const r=tidy(a.refl,400);if(r)det+=`; response (${wc(a.refl)} words): `+r;
  const test=c.exam?`Listening Test: ${kindName(c)} · ${tidy(c.t,50)}`:`Listening Test: Practice · ${D.LEVELS[P.lv].n} · ${D.KINDS[P.kind]}`;
  const w=a.who||{},packed=[tidy(a.roll,20),String(w.email||"").trim(),tidy(w.college,80),tidy(w.branch,40),YEARS.includes(w.year)?w.year:""].join(" | ");
@@ -450,7 +476,7 @@ function drawResult(){
  const table=k=>`<h4 style="margin-top:18px">${STN[k]}</h4><table class="lxtbl"><thead><tr><th>Question</th><th>Your answer</th>${show?"<th>Right answer</th>":""}<th>Mark</th></tr></thead><tbody>${a.set[k].map((qi,i)=>{const q=P[k][qi];return`<tr><td>${esc(q.q)}${show&&!M[k][i]?`<br><small class="small">${esc(q.why)}</small>`:""}</td><td>${esc(ansText(q,a[k][i]))}</td>${show?`<td>${esc(keyText(q))}</td>`:""}<td class="m">${mk(M[k][i])}</td></tr>`}).join("")}</tbody></table>`;
  shell(head()+`<div class="lxcard" id="lxSheet">
  <div class="lxtop"><div class="lxbig">${M.score}<small> / ${M.of}</small></div><div><h3>${esc(c.exam?c.t:"Listening practice test")}</h3><p style="margin:4px 0 0"><b>${esc(a.name||"")}</b>${a.roll?" · Roll "+esc(a.roll):""}</p>${a.who?`<p class="small" style="margin:2px 0 0">${esc(a.who.branch)}, Year ${esc(a.who.year)} · ${esc(a.who.college)} · ${esc(a.who.email)}</p>`:""}<p class="small" style="margin:2px 0 0">${kindName(c)} · ${esc(pName(P))}: "${esc(P.title)}" · ${when.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})} · code ${esc(c.id)} · ${M.pc}% · <b>${esc(M.band)}</b>${M.scaled!=null?` · Lab marks <b>${M.scaled} / ${c.o}</b>`:""}</p></div></div>
- <div class="lxparts">${["pre","wh","post"].map(k=>`<div><b>${STN[k]}</b><span>${M["s"+k]}/${a.set[k].length}</span><small>${{pre:"Key words before listening.",wh:c.au==="x"?"Answered while the examiner played the recording.":`${esc(ACN[accOf(a)])}, played ${a.plays} of ${c.pl} time${c.pl>1?"s":""}.`,post:"Main idea, inference, purpose and attitude."}[k]} Marked exactly against the answer key.</small></div>`).join("")}</div>
+ <div class="lxparts">${["pre","wh","post"].map(k=>`<div><b>${STN[k]}</b><span>${M["s"+k]}/${a.set[k].length}</span><small>${{pre:"Key words before listening.",wh:c.au==="x"?"Answered while the examiner played the recording.":`${esc(vName(accOf(a)))}, played ${a.plays} of ${c.pl} time${c.pl>1?"s":""}.`,post:"Main idea, inference, purpose and attitude."}[k]} Marked exactly against the answer key.</small></div>`).join("")}</div>
  ${table("pre")}${table("wh")}${table("post")}
  <h4 style="margin-top:18px">Prediction (not marked)</h4><p style="margin:0">${a.pred==null?"No prediction made.":esc(P.pred.o[a.pred])} ${a.pred===0?`<span class="lxok">✓ right</span>`:a.pred==null?"":`<span class="small">(It was: ${esc(P.pred.o[0])})</span>`}</p>
  <h4 style="margin-top:18px">Response (not marked)</h4><p class="small" style="margin:0">${esc(P.refl)}</p><p style="margin:6px 0 0;white-space:pre-wrap">${a.refl?esc(a.refl):"–"}</p><p class="small" style="margin:2px 0 0">${wc(a.refl)} words</p>
@@ -478,7 +504,7 @@ root.addEventListener("click",e=>{
 function drawRoom(){
  if(room.bad){shell(`<div class="lxp"><h3>This link doesn't work</h3><p>Part of the link may be missing. Make the exam link again.</p></div>`);return}
  const P=byId(room.p);let used=0;
- shell(`<div class="lxp"><h3>Play for the room${room.t?": "+esc(room.t):""}</h3><p>${esc(pName(P))}: "<b>${esc(P.title)}</b>" · ${esc(D.LEVELS[P.lv].words)} · ${esc(ACN[room.v])}${room.v==="in"?" (this computer's own voice)":""}</p><p class="small">Check the speakers before the exam. Play the recording when the students reach While-listening. Each play from the start counts; pausing and carrying on does not. If something goes wrong, open this link again to reset the count. The transcript is kept hidden.</p></div>
+ shell(`<div class="lxp"><h3>Play for the room${room.t?": "+esc(room.t):""}</h3><p>${esc(pName(P))}: "<b>${esc(P.title)}</b>" · ${esc(D.LEVELS[P.lv].words)} · ${esc(vName(room.v))}${isIn(room.v)?", read by this computer":""}</p><p class="small">Check the speakers before the exam. Play the recording when the students reach While-listening. Each play from the start counts; pausing and carrying on does not. If something goes wrong, open this link again to reset the count. The transcript is kept hidden.</p></div>
  ${playerHTML(room.pl,0,(u,l)=>u>=l?`Played ${l} time${l>1?"s":""}.`:`Play ${Math.min(u+1,l)} of ${l}.`)}`);
  wireSource(P,room.v,{limit:room.pl,getUsed:()=>used,setUsed:v=>{used=v},label:(u,l,busy)=>busy?`Play ${u} of ${l}.`:u>=l?`Played ${l} time${l>1?"s":""}.`:`Play ${u+1} of ${l}.`});
 }
@@ -491,5 +517,5 @@ function start(){
  drawHome();
 }
 start();
-window.WWListen={audFile,accOpts,sentencesOf,makeSet,noteUsed,gapOk,marks,readCfg,b64e,b64d,pinHash,formLink:()=>formLink(),get at(){return at},get who(){return who},dayNo,SPLIT};
+window.WWListen={audFile,vName,normV,voiceSelect,sentencesOf,makeSet,noteUsed,gapOk,marks,readCfg,b64e,b64d,pinHash,formLink:()=>formLink(),get at(){return at},get who(){return who},dayNo,SPLIT};
 }
