@@ -251,7 +251,7 @@ function drawHome(){
  <div id="exOut"></div>
  <details style="margin-top:14px"><summary><b>Your own voice in the list</b></summary>
  <p class="small">Students' phones can't make a cloned voice while they listen: the voice model is large and needs a computer. So your cloned voice works as recordings made once, on your computer:</p>
- <ol class="small"><li>Download the passages below as a text file.</li><li>Open <a href="listen/" target="_blank" rel="noopener">Listen: Books Read Aloud</a> on your computer, make your cloned voice in My voice studio, add the text file as your own book, and make the audiobook pack.</li><li>Email the pack (the zip file) to yourself from your Gmail, and tell Claude. Your voice then becomes a choice in the list for every student.</li></ol>
+ <ol class="small"><li>Download the passages below as a text file.</li><li>Open <a href="listen/" target="_blank" rel="noopener">Listen: Books Read Aloud</a> on your computer, make your cloned voice in My voice studio, add the text file as your own book, and make the audiobook pack.</li><li>Send the pack (the zip file it saves, with one recording for each page) to Claude. Your voice then becomes a choice in the list for every student.</li></ol>
  <div class="lxfoot"><button type="button" class="btn alt" id="exTxt">Download the passages for the voice studio</button></div>
  <p class="small">${(TV.files||[]).length?`Your voice is ready for ${TV.files.length} of ${D.P.length} passages.`:"Your voice hasn't been recorded yet, so it shows as \"not recorded yet\" in the list."}</p></details></details>
  <div class="lxp"><h3>How the marks work</h3><p class="small">For the marks you choose above.</p><div id="rubBox">${rubric(pc.m,D.LEVELS[pp.lv].plays,pp.lv)}</div></div>`,true);
