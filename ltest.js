@@ -206,7 +206,7 @@ function passageInfo(lv,kd){const p=byId(pidOf(lv,kd));return p?`<b>${esc(p.titl
 function drawHome(){
  view="home";const lp=lastPractice(),pc=lp?lp.cfg:{m:10,p:"b-story"},pp=byId(pc.p)||byId("b-story");
  const lvO=LV.map(l=>[l,D.LEVELS[l].n]),kdO=KD.map(k=>[k,D.KINDS[k]]),mO=[[5,"5 marks"],[10,"10 marks"]];
- shell(`<p class="sub">Listen to a recorded story, news report or professional speech, and answer questions before, while and after you listen. Three levels: Basic, Moderate and Advanced. The test is out of 5 or 10 marks, 1 mark for each right answer. Teachers can set it up as an internal or external lab exam and send students the link.</p>
+ shell(`<p class="sub">Listen to a story, a news report, a professional speech or a curious-world talk, in an Indian, British or American English voice, and answer questions before, while and after you listen. Three levels: Basic, Moderate and Advanced. The test is out of 5 or 10 marks, 1 mark for each right answer. Teachers can set it up as an internal or external lab exam and send students the link.</p>
  ${!who||editing?loginBox():""}
  <div class="lxp"><h3>Practise the listening test</h3><p class="small">Use earphones or a quiet room. Choose the level, the kind of recording and the marks.</p>
  <div class="lxset">
