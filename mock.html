@@ -5,6 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="live.css?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: calm, encouraging coach for nervous students
@@ -157,6 +158,10 @@ details.cand[open]>summary{background:var(--tint)}
       <h2>Choose a round</h2>
       <div class="rounds" id="rounds"></div>
       <div id="rTips"></div>
+      <div class="lvMode" role="radiogroup" aria-label="Interview style">
+        <label><input type="radio" name="lvm" value="live" checked><b>Live interview with RR</b><span>RR asks each question aloud, listens to your spoken answer and asks follow-up questions, like a real interviewer. Use earphones in a quiet place.</span></label>
+        <label><input type="radio" name="lvm" value="self"><b>Practise at my own pace</b><span>Read each question on screen and type or voice-type your answer.</span></label>
+      </div>
       <div class="row" style="margin-top:16px"><button class="btn" type="button" id="start">Start interview</button><span class="err" id="sErr"></span></div>
     </div>
   </div>
@@ -179,6 +184,41 @@ details.cand[open]>summary{background:var(--tint)}
     <textarea id="ans" placeholder="Start answering as if the interviewer is in front of you."></textarea>
     <div class="row" style="justify-content:space-between"><div class="row"><button class="mic" id="mic" type="button" hidden>Speak answer</button><span class="small" id="wc">0 words</span></div><span class="live-txt" id="liveTxt"></span></div>
     <div class="row" style="justify-content:space-between"><a class="btn alt" href="#" target="_blank" rel="noopener" role="button" id="quit">End interview</a><div class="row"><a class="btn alt" href="#" target="_blank" rel="noopener" role="button" id="skip">Skip question</a><a class="btn" href="#" target="_blank" rel="noopener" role="button" id="next">Next question</a></div></div>
+  </div>
+</section>
+
+<!-- LIVE INTERVIEW: RR's talking photo asks aloud and listens (live.js) -->
+<section id="vLive" hidden>
+  <div class="lv">
+    <div class="lvBar"><b id="lvRound"></b><span id="lvCount"></span><span class="lvClock" id="lvClock"></span></div>
+    <div class="lvStage" id="lvStage">
+      <canvas id="lvFace" role="img" aria-label="RR, your interviewer"></canvas>
+      <div class="lvCall" id="lvCall" hidden><span>RR · Wisdom &amp; Words</span><b id="lvCallT">00:00</b></div>
+      <div class="lvSelf"><video id="lvSelf" autoplay playsinline muted hidden></video><span id="lvSelfOff">You</span></div>
+      <div class="lvTag"><span class="lvBars" aria-hidden="true"><i></i><i></i><i></i></span>RR · Interviewer</div>
+      <p class="lvCap" id="lvCap" aria-live="polite"></p>
+    </div>
+    <div class="lvSteps" id="lvSteps"></div>
+    <div class="lvYou">
+      <div class="lvState" id="lvState">RR is joining…</div>
+      <div class="lvMeter" title="Fills up while you are quiet. When it is full, RR takes your answer as finished."><i id="lvSil"></i></div>
+      <p class="lvHeard" id="lvHeard" aria-live="polite"></p>
+      <textarea id="lvType" hidden placeholder="Type your answer here, then tap I have finished my answer"></textarea>
+      <p class="small lvMsg" id="lvMsg"></p>
+    </div>
+    <div class="lvCtl" id="lvCtl">
+      <button class="btn" type="button" id="lvReady" hidden>Yes, let's begin</button>
+      <button class="btn" type="button" id="lvDone" disabled>I have finished my answer</button>
+      <button class="btn alt" type="button" id="lvRepeat" disabled>Repeat the question</button>
+      <button class="btn alt" type="button" id="lvTypeBtn">Type instead</button>
+      <button class="btn alt" type="button" id="lvCam">Camera off</button>
+      <a class="btn alt" href="#" target="_blank" rel="noopener" role="button" id="lvEnd">End interview</a>
+    </div>
+    <div class="lvFin" id="lvFin" hidden>
+      <p>Your interview is over. Tap below to see your score card. The same tap sends your score to your teacher.</p>
+      <a class="btn" href="#" target="_blank" rel="noopener" role="button" id="lvScore">See my score card</a>
+    </div>
+    <p class="small" style="margin:0;color:#a8958a">Your camera picture stays on your phone. It is not recorded or sent. RR's face and voice are made by computer from his own picture and voice.</p>
   </div>
 </section>
 
@@ -693,7 +733,7 @@ $("#start").addEventListener("click",async()=>{
   if(usedUp&&sample){const ak="wwi-aiq|"+candKey()+"|"+bankKey(round,prof.branch);$("#sErr").textContent="You have answered every question in this round. Writing new questions for you…";const ai=await aiQuestions(round,prof.branch,bankFor(round,prof.branch).map(b=>b[0]).concat(ls.get(ak,[])));if(ai){qs=ai;src="ai";ls.set(ak,ls.get(ak,[]).concat(ai.map(q=>q.text)).slice(-60))}}
   btn.disabled=false;$("#sErr").textContent="";
   S={round,qs,src,attempt:mem(round,prof.branch).tries||1,i:0,start:Date.now(),qStart:0,date:new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}),ai:null};
-  show2("room");askQ();
+  if(window.LIVE&&LIVE.on())LIVE.start();else{show2("room");askQ()}
 });
 
 /* ---------- interview ---------- */
@@ -810,7 +850,7 @@ function drawRes(){
     const sc=q.sc,avg=q.ans?Math.round(CATS.reduce((s,[k])=>s+sc[k],0)/5*10)/10:0,ai=S.ai&&S.ai.per[j];
     const qs=ai&&ai.score!=null?ai.score:avg;
     return`<div class="qres"><div class="row" style="justify-content:space-between"><b>Q${j+1}. ${esc(q.text)}</b><span class="pill ${cls(qs*10)}">${qs}/10</span></div>
-    ${q.ans?`<div class="ans">${esc(q.ans)}</div><div class="small">${sc.w} words · ${Math.round(q.secs)} sec of ${r.t}${sc.fill?" · "+sc.fill+" filler":""}${sc.hedge?" · "+sc.hedge+" unsure":""}</div>`:`<p class="small" style="margin:6px 0">Not answered.</p>`}
+    ${q.ans?`<div class="ans">${esc(q.ans)}</div><div class="small">${sc.w} words · ${Math.round(q.secs)} sec of ${r.t}${sc.fill?" · "+sc.fill+" filler":""}${sc.hedge?" · "+sc.hedge+" unsure":""}</div>${q.fu&&q.fu.length?`<div class="small" style="margin-top:4px">${q.fu.map(f=>"RR's follow-up: "+esc(f.q)+(f.a?"":" (not answered)")).join("<br>")}</div>`:""}`:`<p class="small" style="margin:6px 0">Not answered.</p>`}
     <div class="small" style="margin-top:6px">Points to cover:</div><div class="chips">${q.pts.map((p,i)=>`<span class="chip ${sc.hits&&sc.hits[i]?"hit":""}">${sc.hits&&sc.hits[i]?"✓ ":""}${esc(p)}</span>`).join("")}</div>
     ${ai?`<div class="ai">${ai.good?`<p style="margin:0 0 6px"><b>Went well:</b> ${esc(ai.good)}</p>`:""}${ai.improve?`<p style="margin:0 0 6px"><b>Improve:</b> ${esc(ai.improve)}</p>`:""}${ai.better?`<p style="margin:0"><b>A stronger answer:</b> ${esc(ai.better)}</p>`:""}</div>`:""}</div>`}).join("");
   const text=cardText();
@@ -959,6 +999,8 @@ rows=ls.get("wwi-results",[]);
   route();
 })();
 route();
+/* for live.js (the live interview with RR): the parts of this page it uses */
+window.WWI={get S(){return S},R,vMap,show2,scoreQ,finish,formLink,drawRes,esc,ls};
 }
 </script>
 
@@ -966,6 +1008,9 @@ route();
 /* On this website Claude isn't available, so the AI feedback card would only show a sign-in note: hide it. The instant score card is the full score. */
 if(!(window.claude&&window.claude.use)){const b=document.getElementById("aiBtn"),c=b&&b.closest(".card");if(c)c.hidden=true}
 </script>
+<script src="live-core.js?v=1"></script>
+<script src="live-face.js?v=1"></script>
+<script src="live.js?v=1"></script>
 <script src="student.js?v=4"></script>
 <script src="sitefoot.js?v=1"></script>
 </body></html>

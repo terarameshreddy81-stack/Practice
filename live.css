@@ -1,0 +1,55 @@
+/* Wisdom & Words: the live interview room (mock.html). A video-call look: RR large, the student small in the corner. */
+.lvMode{display:grid;gap:8px;margin:14px 0 4px}
+.lvMode label{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+.lvMode label:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}
+.lvMode input{grid-row:span 2;margin-top:4px;width:20px;height:20px;accent-color:var(--accent)}
+.lvMode span{font-size:15px;color:var(--soft)}
+#vLive{background:#140b0d;color:#f6ecdf;padding:10px 0 28px}
+.lv{max-width:980px;margin:0 auto;padding:0 12px;display:grid;gap:10px}
+.lvBar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;font-size:15px}
+.lvBar b{font-family:Cinzel,Georgia,serif;font-size:17px;color:#f1c96b}
+.lvClock{font-variant-numeric:tabular-nums;background:#2a1a1d;border-radius:20px;padding:2px 10px}
+.lvClock.over{background:#7a1b1b}
+.lvStage{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+@media (min-width:760px){.lvStage{aspect-ratio:16/10}}
+#lvFace{width:100%;height:100%;object-fit:cover;object-position:55% 40%;display:block}
+.lvStage.call{background:radial-gradient(circle at 50% 35%,#3b2026,#120709)}
+.lvStage.call #lvFace{width:46%;height:auto;aspect-ratio:1;border-radius:50%;margin:7% auto 0;object-position:60% 45%;border:3px solid #f1c96b}
+.lvStage.call.talk #lvFace{box-shadow:0 0 0 8px rgba(241,201,107,.25),0 0 0 16px rgba(241,201,107,.12)}
+.lvCall{position:absolute;left:0;right:0;top:62%;text-align:center;display:grid;gap:2px;font-size:16px}
+.lvCall b{font-variant-numeric:tabular-nums;font-weight:400;color:#d9c7b8}
+.lvSelf{position:absolute;right:10px;top:10px;width:27%;max-width:170px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.45);background:#2b2124;display:grid;place-items:center}
+.lvSelf video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.lvSelf span{position:absolute;font-size:14px;color:#cdb9ab}
+.lvStage.call .lvSelf{display:none}
+.lvTag{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.lvBars{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.lvBars i{width:3px;height:4px;background:#9be29b;border-radius:2px;transition:height .12s}
+.lvStage.talk .lvBars i{animation:lvb .5s ease-in-out infinite alternate}
+.lvStage.talk .lvBars i:nth-child(2){animation-delay:.15s}.lvStage.talk .lvBars i:nth-child(3){animation-delay:.3s}
+@keyframes lvb{from{height:3px}to{height:14px}}
+.lvCap{position:absolute;left:8px;right:8px;bottom:46px;margin:0;text-align:center;pointer-events:none}
+.lvCap:empty{display:none}
+.lvCap span{display:inline;background:rgba(0,0,0,.66);color:#fff;font-size:17px;line-height:1.6;padding:3px 8px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lvSteps{display:flex;gap:6px;justify-content:center}
+.lvSteps i{width:28px;height:6px;border-radius:3px;background:#3b2a2e}
+.lvSteps i.done{background:#c9a24a}.lvSteps i.on{background:#f1c96b;box-shadow:0 0 0 2px rgba(241,201,107,.3)}
+.lvYou{background:#1f1316;border:1px solid #3a2a2e;border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.lvState{font-weight:700;display:flex;gap:8px;align-items:center}
+.lvState.listen::before{content:"";width:12px;height:12px;border-radius:50%;background:#e24b4b;box-shadow:0 0 0 0 rgba(226,75,75,.6);animation:lvp 1.2s infinite}
+@keyframes lvp{70%{box-shadow:0 0 0 10px rgba(226,75,75,0)}100%{box-shadow:0 0 0 0 rgba(226,75,75,0)}}
+.lvMeter{height:4px;border-radius:2px;background:#3a2a2e;overflow:hidden}
+.lvMeter i{display:block;height:100%;width:0;background:#c9a24a;transition:width .2s linear}
+.lvHeard{margin:0;min-height:1.6em;color:#eadccd;font-size:17px}
+.lvHeard em{color:#a8958a;font-style:normal}
+#lvType{width:100%;min-height:110px;border-radius:8px;border:1.5px solid #4a3539;background:#140b0d;color:#f6ecdf;padding:10px}
+.lvMsg{margin:0;color:#d9b38a}
+.lvMsg:empty{display:none}
+.lvCtl{display:flex;flex-wrap:wrap;gap:8px}
+.lvCtl .btn{flex:1 1 auto}
+.lvCtl .btn.alt{background:#2a1a1d;color:#f6ecdf;border-color:#4a3539}
+.lvCtl .btn:disabled{opacity:.45}
+.lvFin{background:#1f1316;border:1px solid #c9a24a;border-radius:12px;padding:14px;display:grid;gap:10px;text-align:center}
+.lvFin p{margin:0}
+@media (max-width:600px){.lvCtl .btn{flex:1 1 45%;font-size:15px;padding-left:8px;padding-right:8px}.lvCap span{font-size:15px}}
+#vLive [hidden]{display:none!important}
