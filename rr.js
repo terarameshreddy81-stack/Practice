@@ -80,7 +80,7 @@
 
   function begin(withSound) {
     if (started) return; started = true;
-    if (!withSound && soundOn) $("sound").click();
+    if (!withSound === soundOn) $("sound").click();
     $("welcome").remove(); reply("hello"); $("q").focus({ preventScroll: true });
   }
   $("go").onclick = function () { begin(true); };
