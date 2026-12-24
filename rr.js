@@ -89,7 +89,7 @@
   // Speaking to RR.
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
-    var mic = $("mic"), rec = null; mic.hidden = false;
+    var mic = $("mic"), rec = null, micWarned = false; mic.hidden = false;
     mic.onclick = function () {
       if (rec) { rec.stop(); return; }
       stop();
@@ -97,7 +97,7 @@
       rec.lang = "en-IN"; rec.interimResults = true; rec.maxAlternatives = 1;
       var said = "";
       rec.onresult = function (ev) { said = ""; for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript; $("q").value = said; };
-      rec.onerror = function (ev) { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { add("rr", esc(C.answer("mic").text)); } };
+      rec.onerror = function (ev) { if (ev.error === "not-allowed" || ev.error === "service-not-allowed" || ev.error === "audio-capture") { if (!micWarned) { micWarned = true; add("rr", esc(C.answer("mic").text)); } else $("q").placeholder = "The microphone is off. Type to RR instead."; } };
       rec.onend = function () { mic.classList.remove("on"); rec = null; if (said.trim()) { $("q").value = ""; user(said); } };
       mic.classList.add("on"); rec.start();
     };
