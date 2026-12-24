@@ -39,7 +39,7 @@
   }
   if (window.speechSynthesis) try { speechSynthesis.onvoiceschanged = function () { vcache = null; }; } catch (e) {}
   function caption(t) { $("#lvCap").innerHTML = t ? "<span>" + esc(t) + "</span>" : ""; }
-  function talk(onOff) { $("#lvStage").classList.toggle("talk", onOff); if (face) face.speaking(onOff); }
+  function talk(onOff) { $("#lvStage").classList.toggle("talk", onOff); if (face) face.speaking(onOff); if (onOff) state("RR is speaking", false); }
   function stopVoice() {
     if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
     if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
@@ -207,6 +207,7 @@
     if (!SR) showType("This browser can't hear speech, so please type your answers below. Chrome on Android, Chrome or Edge on a computer, and Safari on iPhone can hear you.");
     steps(-1); caption(""); state("RR is joining…", false);
     show2("live"); camStart();
+    var top = $("#vLive").getBoundingClientRect().top + (window.scrollY || 0) - 6; try { window.scrollTo({ top: top }); } catch (e) {}
     setTimeout(function () { run(my); }, 900);
   }
 

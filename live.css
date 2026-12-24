@@ -53,3 +53,4 @@
 .lvFin p{margin:0}
 @media (max-width:600px){.lvCtl .btn{flex:1 1 45%;font-size:15px;padding-left:8px;padding-right:8px}.lvCap span{font-size:15px}}
 #vLive [hidden]{display:none!important}
+.lvClock:empty{display:none}

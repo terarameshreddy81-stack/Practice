@@ -26,16 +26,16 @@
 
     var img = new Image();
     img.onload = function () {
-      bctx.drawImage(img, 0, 0, W, H);
-      src0 = bctx.getImageData(rx0, ry0, rw, rh); out = fctx.createImageData(rw, rh);
+      bctx.drawImage(img, 0, 0, W, H); fctx.drawImage(base, 0, 0); ready = true;
+      try { src0 = bctx.getImageData(rx0, ry0, rw, rh); out = fctx.createImageData(rw, rh); } catch (e) { src0 = null; return; } // picture from another site: it stays still
       g.eyes.forEach(function (e) { // skin colour of the upper eyelid, for blinking
         var d = bctx.getImageData(Math.round(e.x - e.w * 0.2), Math.round(e.y - e.h * 1.25), Math.round(e.w * 0.4), 4).data, s = [0, 0, 0], n = 0;
         for (var i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; }
         lidCol.push("rgb(" + s.map(function (v) { return Math.round(v / n * 0.94); }).join(",") + ")");
       });
-      fctx.drawImage(base, 0, 0); ready = true; blinkAt = now() + 1500;
+      blinkAt = now() + 1500;
     };
-    img.src = src;
+    img.crossOrigin = "anonymous"; img.src = src;
 
     function now() { return performance.now() - t0; }
     function fx(dx) { var a = Math.abs(dx), inner = g.mhw * 1.1, outer = Math.max(inner + 4, dx < 0 ? jl : jr); if (a <= inner) return 1; if (a >= outer) return 0; return 0.5 + 0.5 * Math.cos(Math.PI * (a - inner) / (outer - inner)); }
@@ -84,11 +84,11 @@
       var target = speakOn ? (extLevel != null ? extLevel : synth(t)) : 0;
       level += (target - level) * 0.45; open = Math.max(0, Math.min(1, level));
       var A = open * MAXOPEN;
-      if (Math.abs(A - lastOpen) > 0.25 || lastOpen < 0) {
+      if (src0 && (Math.abs(A - lastOpen) > 0.25 || lastOpen < 0)) {
         if (A < 0.4) fctx.drawImage(base, rx0, ry0, rw, rh, rx0, ry0, rw, rh); else warp(A);
         lastOpen = A;
       }
-      var bt = t - blinkAt, b = 0;
+      var bt = src0 ? t - blinkAt : -1, b = 0;
       if (bt >= 0 && bt < 150) b = Math.sin(Math.PI * bt / 150);
       else if (bt >= 150) { blinkAt = t + 2600 + Math.random() * 3400; fctx.drawImage(base, 0, 0, W, LIDH, 0, 0, W, LIDH); }
       if (b > 0) { fctx.drawImage(base, 0, 0, W, LIDH, 0, 0, W, LIDH); blink(b); }
