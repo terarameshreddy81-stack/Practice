@@ -25,6 +25,8 @@
     r.checked = r.value === saved;
     r.addEventListener("change", function () { if (r.checked) ls.set(LSK, r.value); });
   });
+  var vidOpt = document.getElementById("lvVidOpt");
+  if (vidOpt) { vidOpt.checked = ls.get("wwi-video", true) !== false; vidOpt.addEventListener("change", function () { ls.set("wwi-video", vidOpt.checked); }); }
   function on() { var r = document.querySelector('input[name="lvm"]:checked'); return !!r && r.value === "live"; }
 
   /* ---------- RR speaks ---------- */
@@ -177,21 +179,33 @@
   }
 
   /* ---------- camera (shown to the student only) ---------- */
+  function camLabel() { $("#lvCam").textContent = camOn ? "Turn off my video" : "Turn on my video"; }
   async function camStart() {
-    var v = $("#lvSelf");
-    if (!camOn || W.S.round === "tele" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("#lvSelfOff").hidden = false; v.hidden = true; return; }
+    var v = $("#lvSelf"), off = $("#lvSelfOff");
+    camLabel();
+    if (!camOn || W.S.round === "tele") { off.innerHTML = "Your video is off<br>Tap to turn on"; off.hidden = false; v.hidden = true; return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camOn = false; camLabel(); off.innerHTML = "This browser can't show your video"; off.hidden = false; v.hidden = true; return; }
+    off.innerHTML = "Turning on your video…"; off.hidden = false;
     try {
       camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 640 } }, audio: false });
-      v.srcObject = camStream; v.hidden = false; $("#lvSelfOff").hidden = true; try { await v.play(); } catch (e) {}
-    } catch (e) { camOn = false; v.hidden = true; $("#lvSelfOff").hidden = false; $("#lvCam").textContent = "Camera on"; }
+      if (!camOn) { camStop(); return; }
+      v.srcObject = camStream; v.hidden = false; off.hidden = true; try { await v.play(); } catch (e) {}
+    } catch (e) {
+      camOn = false; camLabel(); v.hidden = true; off.hidden = false;
+      off.innerHTML = "Camera not allowed<br>Allow it in your browser, then tap here";
+      $("#lvMsg").textContent = $("#lvMsg").textContent || "To see your video, allow the camera for this site in your browser settings, then tap Turn on my video.";
+    }
   }
-  function camStop() { if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; } var v = $("#lvSelf"); v.srcObject = null; v.hidden = true; $("#lvSelfOff").hidden = false; }
-  $("#lvCam").addEventListener("click", function () { camOn = !camOn; $("#lvCam").textContent = camOn ? "Camera off" : "Camera on"; if (camOn) camStart(); else camStop(); });
+  function camStop() { if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; } var v = $("#lvSelf"); v.srcObject = null; v.hidden = true; $("#lvSelfOff").innerHTML = "Your video is off<br>Tap to turn on"; $("#lvSelfOff").hidden = false; }
+  function camToggle() { camOn = !camOn; ls.set("wwi-video", camOn); if (vidOpt) vidOpt.checked = camOn; camLabel(); if (camOn) camStart(); else camStop(); }
+  $("#lvCam").addEventListener("click", camToggle);
+  $("#lvSelfBox").addEventListener("click", camToggle);
   $("#lvTypeBtn").addEventListener("click", function () { recStop(); showType(""); $("#lvType").focus(); });
 
   /* ---------- the interview ---------- */
   function steps(i) { $("#lvSteps").innerHTML = W.S.qs.map(function (_, j) { return '<i class="' + (j < i ? "done" : j === i ? "on" : "") + '"></i>'; }).join(""); }
   function start() {
+    camOn = vidOpt ? vidOpt.checked : true;
     var my = ++token; fuCount = 0; stressUsed = 0; usedFU = {}; typing = false; micDenied = false;
     // sound and speech need this first tap on iPhone
     try { var AC = window.AudioContext || window.webkitAudioContext; if (AC && !actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 1024; analyser.connect(actx.destination); } if (actx && actx.resume) actx.resume(); } catch (e) { actx = null; }
@@ -202,7 +216,7 @@
     $("#lvCount").textContent = ""; $("#lvClock").textContent = ""; $("#lvClock").classList.remove("over");
     $("#lvFin").hidden = true; $("#lvMsg").textContent = ""; $("#lvType").hidden = true; $("#lvTypeBtn").hidden = false; $("#lvReady").hidden = true;
     $("#lvDone").hidden = false; $("#lvRepeat").hidden = false; $("#lvEnd").hidden = false; $("#lvCtl").hidden = false;
-    var call = W.S.round === "tele"; $("#lvStage").classList.toggle("call", call); $("#lvCall").hidden = !call;
+    var call = W.S.round === "tele"; $("#lvStage").classList.toggle("call", call); $("#lvCall").hidden = !call; $("#lvCam").hidden = call;
     clearInterval(callTick); if (call) { callT0 = Date.now(); callTick = setInterval(function () { var s = Math.floor((Date.now() - callT0) / 1000); $("#lvCallT").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 500); }
     if (!face) face = window.LiveFace($("#lvFace"), "interviewer.jpg");
     if (!SR) showType("This browser can't hear speech, so please type your answers below. Chrome on Android, Chrome or Edge on a computer, and Safari on iPhone can hear you.");

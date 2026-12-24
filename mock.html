@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="live.css?v=1">
+<link rel="stylesheet" href="live.css?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: calm, encouraging coach for nervous students
@@ -161,6 +161,7 @@ details.cand[open]>summary{background:var(--tint)}
       <div class="lvMode" role="radiogroup" aria-label="Interview style">
         <label><input type="radio" name="lvm" value="live" checked><b>Live interview with RR</b><span>RR asks each question aloud, listens to your spoken answer and asks follow-up questions, like a real interviewer. Use earphones in a quiet place.</span></label>
         <label><input type="radio" name="lvm" value="self"><b>Practise at my own pace</b><span>Read each question on screen and type or voice-type your answer.</span></label>
+        <label class="lvVid"><input type="checkbox" id="lvVidOpt" checked><b>Turn on my video</b><span>See yourself on screen during the live interview, as in a real video interview. Your video stays on your phone. It is not recorded or sent.</span></label>
       </div>
       <div class="row" style="margin-top:16px"><button class="btn" type="button" id="start">Start interview</button><span class="err" id="sErr"></span></div>
     </div>
@@ -194,7 +195,7 @@ details.cand[open]>summary{background:var(--tint)}
     <div class="lvStage" id="lvStage">
       <canvas id="lvFace" role="img" aria-label="RR, your interviewer"></canvas>
       <div class="lvCall" id="lvCall" hidden><span>RR · Wisdom &amp; Words</span><b id="lvCallT">00:00</b></div>
-      <div class="lvSelf"><video id="lvSelf" autoplay playsinline muted hidden></video><span id="lvSelfOff">You</span></div>
+      <button type="button" class="lvSelf" id="lvSelfBox" aria-label="Your video. Tap to turn it on or off."><video id="lvSelf" autoplay playsinline muted hidden></video><span id="lvSelfOff">Your video is off<br>Tap to turn on</span></button>
       <div class="lvTag"><span class="lvBars" aria-hidden="true"><i></i><i></i><i></i></span>RR · Interviewer</div>
     </div>
     <p class="lvCap" id="lvCap" aria-live="polite"></p>
@@ -211,7 +212,7 @@ details.cand[open]>summary{background:var(--tint)}
       <button class="btn" type="button" id="lvDone" disabled>I have finished my answer</button>
       <button class="btn alt" type="button" id="lvRepeat" disabled>Repeat the question</button>
       <button class="btn alt" type="button" id="lvTypeBtn">Type instead</button>
-      <button class="btn alt" type="button" id="lvCam">Camera off</button>
+      <button class="btn alt" type="button" id="lvCam">Turn off my video</button>
       <a class="btn alt" href="#" target="_blank" rel="noopener" role="button" id="lvEnd">End interview</a>
     </div>
     <div class="lvFin" id="lvFin" hidden>
@@ -1010,7 +1011,7 @@ if(!(window.claude&&window.claude.use)){const b=document.getElementById("aiBtn")
 </script>
 <script src="live-core.js?v=1"></script>
 <script src="live-face.js?v=1"></script>
-<script src="live.js?v=1"></script>
+<script src="live.js?v=2"></script>
 <script src="student.js?v=4"></script>
 <script src="sitefoot.js?v=1"></script>
 </body></html>
