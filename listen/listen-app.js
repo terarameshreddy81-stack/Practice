@@ -1455,7 +1455,7 @@
   function f5Details(where, force) {
     var d = $("f5Detail"), c = ST.consent;
     if (!F5.lastError && !force) { d.classList.add("hide"); return; }
-    d.classList.remove("hide");
+    d.classList.remove("hide"); d.open = true;
     $("f5DetailText").textContent = "Stopped at: " + where +
       "\nRecording language: " + recLang() + " (texts in " + textLang() + ")" +
       "\nConsent: " + (c ? "recorded in " + recTL(c) + ", words heard " + (c.score == null ? "not checked" : Math.round(c.score * 100) + "%") + ", own-voice box " + ($("ownVoice").checked ? "ticked" : "not ticked") + ", name " + (c.name === $("spName").value.trim() ? "matches" : "differs") : "none") +
@@ -1569,7 +1569,7 @@
     var r = C.clampRange(stBook, $("stFrom").value, $("stTo").value);
     var mins = C.minutesInRange(stBook, r.from, r.to);
     if (C.f5Lang(bookLang(stBook))) {
-      var parts = 0; for (var q = r.from; q <= r.to; q++) parts += C.chunkText(stBook.pages[q - 1], 700).length;
+      var parts = 0; for (var q = r.from; q <= r.to; q++) parts += C.chunkText(stBook.pages[q - 1], 300).length;
       $("stCost").textContent = "Pages " + r.from + " to " + r.to + ": about " + fmtMin(mins) + " of audio, sent to IndicF5 on Hugging Face in " + parts + (parts === 1 ? " part" : " parts") + ". It is free, but the free time each day covers only a few pages. If it runs out, the pages made so far are kept and you can go on the next day.";
       return;
     }
@@ -1577,13 +1577,14 @@
   }
   $("stBook").onchange = stPick; $("stFrom").onchange = $("stTo").onchange = stCost;
   function packKey(page) { var v = bookVoice(); return "page:" + (v && v.id) + ":" + stBook.id + ":" + page; }
-  function refreshPack() {
+  function refreshPack(keep) {
     if (!stBook) return;
     DB.keys().then(function (ks) {
       var v = bookVoice(), pre = "page:" + (v && v.id) + ":" + stBook.id + ":";
       var have = ks.filter(function (k) { return String(k).indexOf(pre) === 0; }).length;
       $("stPack").disabled = !have;
-      $("stState").textContent = have ? have + " of " + stBook.pages.length + " pages of this book are made in your voice." : "";
+      var made = have ? have + " of " + stBook.pages.length + " pages of this book are made in your voice." : "";
+      $("stState").textContent = keep ? keep + (made ? " " + made : "") : made;
     });
   }
   $("stMake").onclick = function () {
@@ -1625,7 +1626,11 @@
         .catch(function (e) {
           unlock();
           if (F5.lastError) { $("stDetail").classList.remove("hide"); $("stDetailText").textContent = "Stopped at: page " + page + "\nToken saved: " + (hfToken() ? "yes" : "no") + "\nMessage from Hugging Face: " + F5.lastError; }
-          timer.end((e && e.name === "AbortError" ? "Stopped" : "Stopped by a problem") + " after {t}."); ST.making = false; $("stStop").classList.add("hide"); $("stState").textContent = (e && e.name === "AbortError" ? "Stopped." : (e.message || "Something went wrong.")) + " Pages made so far are kept."; gate(); refreshPack(); });
+          var why = e && e.name === "AbortError" ? "Stopped." : (e && e.message) || "Something went wrong.";
+          if (!F5.lastError && !(e && e.name === "AbortError")) { $("stDetail").classList.remove("hide"); $("stDetailText").textContent = "Stopped at: page " + page + "\nMessage: " + f5Raw(e); }
+          $("stDetail").open = !$("stDetail").classList.contains("hide");
+          timer.end((e && e.name === "AbortError" ? "Stopped" : "Stopped by a problem") + " after {t}. " + (e && e.name === "AbortError" ? "" : why));
+          ST.making = false; $("stStop").classList.add("hide"); gate(); refreshPack(why + " Pages made so far are kept."); });
     })();
   };
   $("stStop").onclick = function () { ST.making = false; if (stAbort) stAbort.abort(); };
