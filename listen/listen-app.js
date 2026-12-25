@@ -1372,8 +1372,9 @@
     if (tok) opts.token = opts.hf_token = tok;
     f5Say("Connecting to IndicF5 on Hugging Face…");
     F5.conn = load.then(function (m) {
-      return m.Client.connect(F5.space, opts).catch(function (e1) {
-        return m.Client.connect(F5.url, opts).catch(function () { throw Object.assign(new Error("connect: " + ((e1 && e1.message) || e1)), { stage: "connect" }); });
+      function within(p, ms, what) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(what + " timed out")); }, ms); })]); }
+      return within(m.Client.connect(F5.space, opts), 90000, "connect").catch(function (e1) {
+        return within(m.Client.connect(F5.url, opts), 90000, "connect").catch(function () { throw Object.assign(new Error("connect: " + ((e1 && e1.message) || e1)), { stage: "connect" }); });
       }).then(function (c) { return { c: c, m: m }; });
     });
     F5.conn.catch(function () { F5.conn = null; });
@@ -1395,7 +1396,7 @@
   function f5Job(x, text, ref, signal) {
     return new Promise(function (resolve, reject) {
       var job = x.c.submit(F5.api, [text, x.m.handle_file(ref.wav), ref.text]), done = false;
-      var limit = setTimeout(function () { if (done) return; done = true; try { job.cancel(); } catch (e) {} reject(new Error("timed out after 4 minutes")); }, 240000);
+      var limit = setTimeout(function () { if (done) return; done = true; try { job.cancel(); } catch (e) {} reject(new Error("timed out after 2.5 minutes")); }, 150000);
       if (signal) signal.addEventListener("abort", function () { if (done) return; done = true; clearTimeout(limit); try { job.cancel(); } catch (e) {} reject(Object.assign(new Error("Stopped"), { name: "AbortError" })); });
       (function pump() {
         job.next().then(function (r) {
@@ -1433,10 +1434,19 @@
       var out = { samples: new Float32Array(ab.getChannelData(0)), sampleRate: ab.sampleRate }; if (ac.close) ac.close(); return out;
     });
   }
-  function f5Speak(text, ref, signal) {
-    var parts = C.chunkText(text, 700), outs = [], rate = 24000, chain = Promise.resolve();
-    parts.forEach(function (t) {
-      chain = chain.then(function () { return f5Once(t, ref, signal); }).then(function (a) { rate = a.sampleRate; outs.push(a.samples); outs.push(new Float32Array(Math.round(rate * 0.35))); });
+  // A page in short parts (about 300 characters each): short requests finish well inside
+  // Hugging Face's time limit per request, and a part that times out is tried once more.
+  function f5Speak(text, ref, signal, onPart) {
+    var parts = C.chunkText(text, 300), outs = [], rate = 24000, chain = Promise.resolve();
+    parts.forEach(function (t, i) {
+      chain = chain.then(function () {
+        if (onPart) onPart(i, parts.length, t.length);
+        return f5Once(t, ref, signal).catch(function (e) {
+          if ((e && e.name === "AbortError") || /quota|ZeroGPU|exceeded|IP-based/i.test(f5Raw(e))) throw e;
+          f5Say("No answer yet, trying this part once more…"); F5.conn = null;
+          return f5Once(t, ref, signal);
+        });
+      }).then(function (a) { rate = a.sampleRate; outs.push(a.samples); outs.push(new Float32Array(Math.round(rate * 0.3))); });
     });
     return chain.then(function () { return { samples: C.concatFloat(outs), sampleRate: rate }; })
       .catch(function (e) { if (e && e.name === "AbortError") throw e; throw new Error(f5Error(e)); });
@@ -1581,9 +1591,13 @@
     ST.making = true; gate(); $("stStop").classList.remove("hide");
     stAbort = window.AbortController ? new AbortController() : null;
     var total = C.charsInRange(stBook, r.from, r.to), doneChars = 0, stopped = false;
-    var timer = ConvTimer("stTimer", total, estimateSecs("cloned", C.minutesInRange(stBook, r.from, r.to)), "stWave");
+    var timer = ConvTimer("stTimer", total, C.f5Lang(bookLang(stBook)) ? null : estimateSecs("cloned", C.minutesInRange(stBook, r.from, r.to)), "stWave");
+    var lock = null; if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {});
+    function unlock() { if (lock) { try { lock.release(); } catch (e) {} lock = null; } F5.onStatus = null; }
+    $("stDetail").classList.add("hide");
     (function next() {
       if (!ST.making || p > r.to) {
+        unlock();
         if (p > r.to) timer.end("Finished all " + n + (n === 1 ? " page" : " pages") + " in {t}."); else timer.end("Stopped after {t}. Pages made so far are kept.");
         ST.making = false; $("stStop").classList.add("hide"); gate(); refreshPack(); return;
       }
@@ -1594,12 +1608,24 @@
         timer.progress(doneChars, "Page " + page + " of " + r.to);
         var text = stBook.pages[page - 1].replace(/^#+\s*/gm, "");
         var useF5 = C.f5Lang(bookLang(stBook));
-        if (useF5) { F5.lastError = ""; F5.onStatus = function (t) { $("stState").textContent = "Page " + page + ": " + t; }; }
+        var partNote = "";
+        if (useF5) { F5.lastError = ""; F5.onStatus = function (t) { $("stState").textContent = "Page " + page + partNote + ": " + t; }; }
         if (useF5 && /communicative\s+english|ksrm/i.test(stBook.title + " " + (stBook.author || ""))) throw new Error("This book is private to KSRM, so the app will not send its pages to Hugging Face.");
-        return (useF5 ? f5Ref(bookLang(stBook)).then(function (ref) { if (!ref) throw new Error("Make your " + C.lang(bookLang(stBook)).name + " cloned voice first (step 5b)."); return f5Speak(text, ref, stAbort && stAbort.signal); })
+        return (useF5 ? f5Ref(bookLang(stBook)).then(function (ref) {
+            if (!ref) throw new Error("Make your " + C.lang(bookLang(stBook)).name + " cloned voice first (step 5b).");
+            var partDone = 0;
+            return f5Speak(text, ref, stAbort && stAbort.signal, function (i, n, len) {
+              partNote = n > 1 ? ", part " + (i + 1) + " of " + n : "";
+              $("stState").textContent = "Page " + page + partNote + ": sending to IndicF5…";
+              timer.progress(doneChars + partDone, "Page " + page + partNote); partDone += len;
+            });
+          })
           : cloneSpeak(text, stAbort && stAbort.signal)).then(function (a) { timer.feed(a.samples); return mp3FromFloat(a.samples, a.sampleRate); }).then(function (b) { return DB.set(k, b); });
       }).then(function () { doneChars += stBook.pages[page - 1].length; timer.progress(doneChars); done++; $("stBar").style.width = (100 * done / n) + "%"; p++; next(); })
-        .catch(function (e) { timer.end((e && e.name === "AbortError" ? "Stopped" : "Stopped by a problem") + " after {t}."); ST.making = false; $("stStop").classList.add("hide"); $("stState").textContent = (e && e.name === "AbortError" ? "Stopped." : (e.message || "Something went wrong.")) + " Pages made so far are kept."; gate(); refreshPack(); });
+        .catch(function (e) {
+          unlock();
+          if (F5.lastError) { $("stDetail").classList.remove("hide"); $("stDetailText").textContent = "Stopped at: page " + page + "\nToken saved: " + (hfToken() ? "yes" : "no") + "\nMessage from Hugging Face: " + F5.lastError; }
+          timer.end((e && e.name === "AbortError" ? "Stopped" : "Stopped by a problem") + " after {t}."); ST.making = false; $("stStop").classList.add("hide"); $("stState").textContent = (e && e.name === "AbortError" ? "Stopped." : (e.message || "Something went wrong.")) + " Pages made so far are kept."; gate(); refreshPack(); });
     })();
   };
   $("stStop").onclick = function () { ST.making = false; if (stAbort) stAbort.abort(); };
