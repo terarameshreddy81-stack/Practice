@@ -1360,6 +1360,9 @@
   /* ---- IndicF5 (AI4Bharat, MIT) on its free Hugging Face app, for Telugu and Hindi ---- */
   var F5 = { space: "ai4bharat/IndicF5", url: "https://ai4bharat-indicf5.hf.space/", api: "/synthesize_speech", conn: null, rec: null, clip: null, onStatus: null, lastError: "" };
   function hfToken() { var t = LS.getItem("listen.hftoken") || ""; return /^hf_[A-Za-z0-9]{10,}$/.test(t) ? t : ""; }
+  // characters per request: short enough for Hugging Face's time per request, long enough to
+  // keep the number of requests (each one counts against the free daily limit) low
+  var F5_PART = 500;
   function f5Say(t) { if (F5.onStatus) F5.onStatus(t); }
   function f5Connect() {
     if (F5.conn) return F5.conn;
@@ -1388,7 +1391,10 @@
   }
   function f5Error(e) {
     var m = f5Raw(e); F5.lastError = m;
-    if (/quota|ZeroGPU|GPU task aborted|exceeded|IP-based/i.test(m)) return "Today's free Hugging Face time is used up. It comes back 24 hours after you first used it today" + (hfToken() ? "." : ", or sooner with your free Hugging Face account and token (see above).");
+    if (/quota|ZeroGPU|GPU task aborted|exceeded|IP-based|runs limit/i.test(m)) {
+      if (!hfToken() && $("hfBox")) $("hfBox").open = true;
+      return "Today's free Hugging Face time is used up. It comes back 24 hours after you first used it today" + (hfToken() ? "." : ". To go on sooner, make a free Hugging Face account and paste its Read token in step 5b, under \"Use your free Hugging Face account\" (now open).");
+    }
     if (/timed out|timeout/i.test(m)) return "IndicF5 on Hugging Face took too long to answer (it may be busy). Please try again in a few minutes.";
     if (/^connect|fetch|network|sleep|building|paused|not found|404|503|Failed to/i.test(m)) return "The page could not reach IndicF5 on Hugging Face. Check the internet connection and try again in a few minutes.";
     return "IndicF5 could not make the audio.";
@@ -1439,7 +1445,7 @@
   // A page in short parts (about 300 characters each): short requests finish well inside
   // Hugging Face's time limit per request, and a part that times out is tried once more.
   function f5Speak(text, ref, signal, onPart) {
-    var parts = C.chunkText(text, 300), outs = [], rate = 24000, chain = Promise.resolve();
+    var parts = C.chunkText(text, F5_PART), outs = [], rate = 24000, chain = Promise.resolve();
     parts.forEach(function (t, i) {
       chain = chain.then(function () {
         if (onPart) onPart(i, parts.length, t.length);
@@ -1571,7 +1577,7 @@
     var r = C.clampRange(stBook, $("stFrom").value, $("stTo").value);
     var mins = C.minutesInRange(stBook, r.from, r.to);
     if (C.f5Lang(bookLang(stBook))) {
-      var parts = 0; for (var q = r.from; q <= r.to; q++) parts += C.chunkText(stBook.pages[q - 1], 300).length;
+      var parts = 0; for (var q = r.from; q <= r.to; q++) parts += C.chunkText(stBook.pages[q - 1], F5_PART).length;
       $("stCost").textContent = "Pages " + r.from + " to " + r.to + ": about " + fmtMin(mins) + " of audio, sent to IndicF5 on Hugging Face in " + parts + (parts === 1 ? " part" : " parts") + ". It is free, but the free time each day covers only a few pages. If it runs out, the pages made so far are kept and you can go on the next day.";
       return;
     }

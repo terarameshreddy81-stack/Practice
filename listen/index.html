@@ -254,7 +254,7 @@ details summary{cursor:pointer;font-weight:700}
     <p>For Telugu and Hindi books, the app uses <b>IndicF5</b>, a free voice-cloning model made by AI4Bharat at IIT Madras. It runs on Hugging Face's free computers, not on this device.</p>
     <p class="note warnbox"><b>What is sent:</b> when you make this voice and when you make a book's audio, the short sentence you record below, its words and each page's text go to the IndicF5 app on Hugging Face. Your consent recording and your other samples stay on this device. Use it only for your own voice: IndicF5's terms allow cloning only with the speaker's permission.</p>
     <p class="note"><b>Free time:</b> Hugging Face gives about 2 minutes of computer time a day without an account and about 5 minutes with a free account. That is a few pages a day, so a whole book takes several days. When the day's time runs out, the app says so and keeps the pages already made.</p>
-    <details><summary>Use your free Hugging Face account (optional)</summary>
+    <details id="hfBox"><summary>Use your free Hugging Face account (optional)</summary>
       <p class="note">Make a free account at huggingface.co, then create an access token of the "Read" type in its settings and paste it here. It is kept only in this browser.</p>
       <div class="row"><label class="inl">Access token <input type="password" id="hfToken" autocomplete="off" spellcheck="false" placeholder="hf_..."></label><button class="btn ghost" id="hfSave">Save</button><button class="btn ghost" id="hfForget">Remove</button></div>
       <p class="note" id="hfState"></p>
@@ -312,7 +312,7 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <audio id="player" preload="auto"></audio>
 
-<script src="listen-core.js?v=20261225c"></script>
-<script src="listen-app.js?v=20261225c"></script>
+<script src="listen-core.js?v=20261225d"></script>
+<script src="listen-app.js?v=20261225d"></script>
 </body>
 </html>
