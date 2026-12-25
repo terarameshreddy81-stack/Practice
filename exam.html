@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Communicative English Lab · End Examination</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#170a0d);--paper:light-dark(#fff,#22121a);--ink:light-dark(#2a0f14,#f3e9dc);--soft:light-dark(#6e5a5d,#bba8a6);--accent:light-dark(#8c1427,#e8b04b);--on:light-dark(#fff,#1a0b0e);--gold:light-dark(#b8891f,#e8b04b);--line:light-dark(#ecdcc8,#3a2228);--tint:light-dark(#f8efe0,#2c1820);--good:light-dark(#0f7a3d,#5fd08c);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.15;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+.band{background:radial-gradient(120% 140% at 0% 0%,#a01b33 0%,#6e0c1c 55%,#4a0812 100%);color:#fff8ea;border-bottom:4px solid #f0cf7a;padding-block:18px}
+.brand{display:flex;gap:16px;align-items:center}.brand img{width:64px;height:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #f0cf7a}
+.eyebrow{font-weight:700;font-size:14px;color:#f0cf7a}.band h1{font-size:clamp(24px,4vw,34px);color:#fff}
+main{padding-block:22px 80px}
+.card{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+.card h2{font-size:22px;color:var(--accent);margin-bottom:6px}.card h3{font-size:18px;margin:16px 0 6px}
+.muted{color:var(--soft);font-size:15px}.err{color:var(--bad);font-weight:700}.ok{color:var(--good);font-weight:700}
+label.f{display:block;font-weight:700;margin:12px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}textarea.big{min-height:320px}textarea.mid{min-height:180px}
+button{font:inherit;font-weight:700;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on);padding:10px 18px;min-height:46px;cursor:pointer}
+button.alt{background:transparent;color:var(--accent)}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.who{display:flex;flex-wrap:wrap;gap:6px 10px}.who span{font-size:14px;font-weight:700;padding:3px 11px;border-radius:99px;background:var(--tint);border:1px solid var(--line)}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:14px}
+.clock{font-weight:700;font-variant-numeric:tabular-nums}
+.passage{background:var(--tint);border-radius:8px;padding:12px 16px}.passage p{margin:0 0 10px}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--tint)}
+.opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.opt input{margin-top:6px}
+.rec{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:8px}
+.rec .t{font-variant-numeric:tabular-nums;font-weight:700}.rec.on{border-color:var(--bad)}.dot{width:12px;height:12px;border-radius:50%;background:var(--bad);display:inline-block;animation:b 1s infinite}@keyframes b{50%{opacity:.2}}
+.ipa{font-size:26px;font-family:"Charis SIL","Doulos SIL","Gentium Plus","Noto Serif",serif}
+.wc{font-size:14px;color:var(--soft);text-align:right}
+.saveline{font-size:14px;color:var(--soft);margin-top:8px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap brand"><img src="logo.jpg" alt=""><div><div class="eyebrow">Communicative English Lab · R-26</div><h1 id="ttl">End Examination</h1></div></div></header>
+<main class="wrap" id="app"><div class="card"><p>Loading the exam…</p></div></main>
+<noscript><p class="wrap">This exam needs JavaScript turned on.</p></noscript>
+<script src="exam.js?v=1"></script>
+</body>
+</html>
