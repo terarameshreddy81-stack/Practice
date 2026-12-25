@@ -1365,7 +1365,8 @@
     if (F5.conn) return F5.conn;
     var load = window.ListenLoaders && window.ListenLoaders.gradio ? window.ListenLoaders.gradio() : import(new URL("vendor/gradio-client/index.min.js", location.href).href);
     var tok = hfToken();
-    var opts = { record_history: false, status_callback: function (st) {
+    // "status" must be asked for: without it the client hides errors and just ends the request
+    var opts = { record_history: false, events: ["data", "status"], status_callback: function (st) {
       if (st && /sleeping|starting|building/.test(st.status)) f5Say("IndicF5 is waking up on Hugging Face. This can take a minute or two…");
       if (st && (st.status === "space_error" || st.status === "paused")) f5Say("IndicF5 on Hugging Face says: " + (st.message || st.detail));
     } };
@@ -1401,9 +1402,10 @@
       (function pump() {
         job.next().then(function (r) {
           if (done) return;
-          if (r.done) { done = true; clearTimeout(limit); reject(new Error("IndicF5 ended without sending audio")); return; }
+          if (r.done) { done = true; clearTimeout(limit); reject(new Error("IndicF5 ended without sending audio" + (F5.lastStatus ? " (last status: " + F5.lastStatus + ")" : ""))); return; }
           var msg = r.value || {};
           if (msg.type === "status") {
+            F5.lastStatus = [msg.stage, msg.code, msg.title, msg.message].filter(Boolean).join(", ");
             if (msg.stage === "error") { done = true; clearTimeout(limit); reject(new Error(msg.message || msg.title || msg.original_msg || "error from IndicF5")); return; }
             if (msg.stage === "pending") f5Say(msg.position ? "Waiting in Hugging Face's queue (place " + (msg.position + 1) + ")…" : "Waiting for a free Hugging Face computer…");
             if (msg.stage === "generating") f5Say("IndicF5 is making the audio…");
