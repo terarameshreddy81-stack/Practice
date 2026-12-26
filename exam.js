@@ -218,6 +218,7 @@ function secA() {
   const L = P.q1;
   const plays = Number(LS.get(dkey("plays")) || 0);
   const pb = el("button", { id: "play" }, "Play the talk");
+  const pz = el("button", { id: "pause", class: "alt hide", type: "button" }, "Pause");
   const pinfo = el("span", { class: "muted", id: "pinfo" });
   const prog = el("progress", { max: 100, value: 0, style: "flex:1 1 160px" });
   let blobUrl = null, au = null, n = plays;
@@ -234,15 +235,22 @@ function secA() {
     n++; LS.set(dkey("plays"), String(n));
     au = new Audio(blobUrl);
     au.addEventListener("timeupdate", () => { if (au.duration) prog.value = 100 * au.currentTime / au.duration; });
-    au.addEventListener("ended", () => { prog.value = 100; pb.textContent = "Play again"; showN(); });
+    au.addEventListener("ended", () => { prog.value = 100; pz.classList.add("hide"); pb.textContent = "Play again"; showN(); });
+    pz.textContent = "Pause"; pz.classList.remove("hide");
     pb.textContent = "Playing…";
-    try { await au.play(); } catch (e) { n--; LS.set(dkey("plays"), String(n)); pb.disabled = false; pb.textContent = "Play the talk"; pinfo.textContent = "The browser blocked the sound. Press Play again."; }
+    try { await au.play(); } catch (e) { n--; LS.set(dkey("plays"), String(n)); pz.classList.add("hide"); pb.disabled = false; pb.textContent = "Play the talk"; pinfo.textContent = "The browser blocked the sound. Press Play again."; }
+  });
+  // Pause and carry on within the same play; it never counts as another play.
+  pz.addEventListener("click", async () => {
+    if (!au || au.ended) return;
+    if (au.paused) { try { await au.play(); pz.textContent = "Pause"; pb.textContent = "Playing…"; } catch (e) { pinfo.textContent = "The browser blocked the sound. Press Carry on again."; } }
+    else { au.pause(); pz.textContent = "Carry on"; pb.textContent = "Paused"; }
   });
   showN();
   out.push(el("div", { class: "card", id: "q1" },
     el("h2", null, "Question 1. Listening Comprehension and Note Taking (5 marks)"),
-    el("p", null, "You will hear a short talk" + (S.hasListen ? ". You can play it " + S.plays + " times" : " twice") + ". Take notes as you listen, then answer all parts."),
-    S.hasListen ? el("div", { class: "row" }, pb, prog, pinfo) : el("p", { class: "muted" }, "Your examiner will play the talk for the room."),
+    el("p", null, "You will hear a short talk" + (S.hasListen ? ". You can play it " + S.plays + " times, and pause it while you write" : " twice") + ". Take notes as you listen, then answer all parts."),
+    S.hasListen ? el("div", { class: "row" }, pb, pz, prog, pinfo) : el("p", { class: "muted" }, "Your examiner will play the talk for the room."),
     el("h3", null, "1. Make organised notes under these headings"),
     L.headings.map((h, i) => field("A", "q1.n" + i, h)),
     el("h3", null, "2. State the speaker's purpose and main idea in one or two sentences."), field("A", "q1.purpose", ""),
