@@ -19,6 +19,7 @@ let KEY=(()=>{let k=null;try{k=sessionStorage.getItem("wwroom-key")}catch(e){}if
 const setKey=k=>{KEY=k;try{sessionStorage.setItem("wwroom-key",k)}catch(e){}};
 const dbDay=()=>{const m=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.max(1,Math.round((m(new Date())-m(new Date(2026,11,31)))/864e5)+1)};
 const RUB=k=>k==="gd"?C.GD_RUB:C.DB_RUB;
+const HUB="https://claude.ai/artifact/FQS7mWReLqJtfVE5bheEhx"; // the Student Practice Hub, where the Live GD Room (#gdlive) and Live Debate Room (#debate) run with Claude
 const BANDS=G.BANDS;
 
 /* ---------- the network: PeerJS, or a stand-in that tests give ---------- */
@@ -127,10 +128,14 @@ function startSp(){unlock();const v=view();if(!v||v.phase!=="live"||v.floor)retu
 function startView(){
  const q=new URLSearchParams(location.search),rc=C.cleanCode(q.get("r")||""),h=ls.get("wwroom-host"),last=ls.get("wwroom-last");
  root.innerHTML=`<a class="back" href="index.html">&larr; All sections</a><h2>Live GD &amp; Debate Rooms</h2>
- <p class="sub">Hold a live group discussion or a debate with friends, each on their own phone. One person creates a room, the others join with its code. Everyone gets a scorecard and feedback at the end, out of 5 or 10 on your teacher's rubric.</p>
+ <p class="sub">Hold a live group discussion or a debate with friends, each on their own phone, or with AI classmates when no friend is free. In a room with friends, one person creates it and the others join with its code. Everyone gets a scorecard and feedback at the end.</p>
  ${netOK()?"":`<p class="msg bad">This browser can't run live rooms. Open this page in Chrome or Edge.</p>`}
  ${h&&Date.now()-h.at<6*3600e3?`<div class="panel"><h3>Your room ${esc(h.code)} is still open</h3><p>${esc(h.S.setup.topic)} · ${h.S.log.length} lines so far. Reopen it so your friends can carry on.</p><div class="acts"><button type="button" class="btn" data-a="reopen">Reopen room ${esc(h.code)}</button><button type="button" class="btn alt" data-a="drop">Close it</button></div></div>`:""}
  <div class="intro">
+ <div class="panel aipanel"><h3>No friend free? Practise with AI</h3>
+  <p>Hold a GD with 2 to 6 AI classmates played by Claude. They speak aloud, reply to what you say and invite you in. Or debate a motion against AI speakers. You can pause, resume or stop, and at the end Claude marks you on your teacher's rubric with feedback, and you can send the score to your teacher.</p>
+  <div class="acts"><a class="btn" href="${HUB}#gdlive" target="_blank" rel="noopener">GD with AI classmates</a><a class="btn alt" href="${HUB}#debate" target="_blank" rel="noopener">Debate with AI speakers</a></div>
+  <p class="small">These open the Student Practice Hub on claude.ai, because the AI classmates are Claude and Claude runs only there. Sign in to Claude (a free account works) and allow Claude when it asks. Each GD uses your own Claude limits, so a free account may run out after one or two long GDs in a day. For live words, open it in Chrome; in the Claude app, type or use your keyboard's microphone.</p></div>
  <div class="panel"><h3>Join a room</h3><p class="small">Type the code the room's creator gives you.</p>
   <div class="talkrow"><input id="rmCode" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="K7MPQ3" aria-label="Room code" value="${esc(rc)}" style="max-width:10em;text-transform:uppercase;font-size:22px;letter-spacing:.12em"><button type="button" class="btn" data-a="join">Join</button></div><p class="err" id="rmJoinErr" role="alert"></p></div>
  <div class="panel"><h3>Create a room</h3>
