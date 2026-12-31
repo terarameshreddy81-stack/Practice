@@ -14,7 +14,9 @@ const esc=G.esc,clamp=C.clamp,tidy=C.tidy,dur=C.dur2;
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const me=()=>{try{return(window.WWProfile&&window.WWProfile.get())||JSON.parse(localStorage.getItem("ww-student")||"{}")||{}}catch(e){return{}}};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const KEY=(()=>{let k=ls.get("wwroom-key");if(!k){k="k"+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);ls.set("wwroom-key",k)}return k})();
+/* one seat per tab: a reload keeps it, a second tab gets its own */
+let KEY=(()=>{let k=null;try{k=sessionStorage.getItem("wwroom-key")}catch(e){}if(!k){k="k"+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem("wwroom-key",k)}catch(e){}}return k})();
+const setKey=k=>{KEY=k;try{sessionStorage.setItem("wwroom-key",k)}catch(e){}};
 const dbDay=()=>{const m=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.max(1,Math.round((m(new Date())-m(new Date(2026,11,31)))/864e5)+1)};
 const RUB=k=>k==="gd"?C.GD_RUB:C.DB_RUB;
 const BANDS=G.BANDS;
@@ -73,7 +75,7 @@ function handleFx(fx,t){fx.forEach(e=>{
  else if(e==="timeup"||e==="bell2")beep(true);
  else if(e==="bell1")beep(false);
  else if(e==="next")beep(false);
- else if(e==="end"){S.el=Math.max(S.el,t);S.res=C.results(S);ls.set("wwroom-last",{at:Date.now(),code,S});}
+ else if(e==="end"){S.el=Math.max(S.el,t);S.res=C.results(S);ls.set("wwroom-last",{at:Date.now(),code,S,key:KEY});}
 });
 }
 function hostPause(){if(S.phase!=="live")return;hostAct(KEY,{t:"pause"})}
@@ -108,7 +110,7 @@ function onState(was){
  const v=V;if(!v)return;
  if(mic&&mic.on&&!(v.floor&&v.floor.who===KEY&&v.phase==="live"))mic.stop();
  if(v.floor&&v.floor.who===KEY&&v.phase==="live"&&mic&&!mic.on&&srOK)mic.start();
- const prev=was&&was.phase;if(prev!=="ended"&&v.phase==="ended")ls.set("wwroom-last",{at:Date.now(),code,S:v});
+ const prev=was&&was.phase;if(prev!=="ended"&&v.phase==="ended")ls.set("wwroom-last",{at:Date.now(),code,S:v,key:KEY});
  if(was&&was.ci!==v.ci&&v.kind==="debate")beep(false);
  if(was&&!was.closing&&v.closing)beep(true);
 }
@@ -130,7 +132,7 @@ function startView(){
  ${h&&Date.now()-h.at<6*3600e3?`<div class="panel"><h3>Your room ${esc(h.code)} is still open</h3><p>${esc(h.S.setup.topic)} · ${h.S.log.length} lines so far. Reopen it so your friends can carry on.</p><div class="acts"><button type="button" class="btn" data-a="reopen">Reopen room ${esc(h.code)}</button><button type="button" class="btn alt" data-a="drop">Close it</button></div></div>`:""}
  <div class="intro">
  <div class="panel"><h3>Join a room</h3><p class="small">Type the code the room's creator gives you.</p>
-  <div class="talkrow"><input id="rmCode" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="For example K7MPQ3" value="${esc(rc)}" style="max-width:12em;text-transform:uppercase;font-size:22px;letter-spacing:.12em"><button type="button" class="btn" data-a="join">Join</button></div><p class="err" id="rmJoinErr" role="alert"></p></div>
+  <div class="talkrow"><input id="rmCode" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="K7MPQ3" aria-label="Room code" value="${esc(rc)}" style="max-width:10em;text-transform:uppercase;font-size:22px;letter-spacing:.12em"><button type="button" class="btn" data-a="join">Join</button></div><p class="err" id="rmJoinErr" role="alert"></p></div>
  <div class="panel"><h3>Create a room</h3>
   <div class="modes"><label class="mode"><input type="radio" name="rmKind" value="gd" checked><span><b>Group discussion</b><span class="small">Everyone discusses a topic, 5 to 15 minutes.</span></span></label><label class="mode"><input type="radio" name="rmKind" value="debate"><span><b>Debate</b><span class="small">For and against a motion, with timed speeches.</span></span></label></div>
   <div id="rmSet"></div>
@@ -272,9 +274,9 @@ root.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)ret
  if(a==="join"){const c=C.cleanCode($("#rmCode").value),er=$("#rmJoinErr");if(c.length!==6){er.textContent="A room code has 6 letters and numbers.";return}if(!netOK()){er.textContent="This browser can't join rooms. Use Chrome or Edge.";return}unlock();startGuest(c)}
  else if(a==="create")create();
  else if(a==="pick"){const k=($("input[name=rmKind]:checked")||{}).value,L=k==="debate"?C.DB_MOTIONS:C.GD_TOPICS,i=$("#rmTopic");let t;do{t=L[Math.floor(Math.random()*L.length)]}while(L.length>1&&t===i.value);i.value=t}
- else if(a==="reopen"){const h=ls.get("wwroom-host");if(h){unlock();startHost(h.code,h.S)}}
+ else if(a==="reopen"){const h=ls.get("wwroom-host");if(h){unlock();setKey(h.S.people[0].id);startHost(h.code,h.S)}}
  else if(a==="drop"){ls.set("wwroom-host",null);startView()}
- else if(a==="last"){const l=ls.get("wwroom-last");if(l){code=l.code;role="viewer";V=l.S;results(V,true)}}
+ else if(a==="last"){const l=ls.get("wwroom-last");if(l){code=l.code;role="viewer";if(l.key)setKey(l.key);V=l.S;results(V,true)}}
  else if(a==="start"){hostAct(KEY,{t:"start"});const er=$("#rmErr");if(S.phase!=="live"&&er){er.textContent="Put at least one person on each side.";return}broadcast(true)}
  else if(a==="take")take();
  else if(a==="startsp")startSp();
@@ -290,6 +292,6 @@ root.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)ret
 });
 root.addEventListener("change",e=>{const s=e.target;if(s.dataset&&s.dataset.side){const id=s.dataset.side;if(role==="host")hostAct(KEY,{t:"side",id,side:s.value}),broadcast(true);else send({t:"side",side:s.value})}});
 addEventListener("pagehide",()=>{if(role==="guest"&&net)try{net.send({t:"bye"})}catch(e){}persistHost()});
-window.WWRoom={get state(){return view()},get role(){return role},get code(){return code},KEY};
+window.WWRoom={get state(){return view()},get role(){return role},get code(){return code},get KEY(){return KEY}};
 startView();
 })();
