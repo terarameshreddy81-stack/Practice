@@ -52,7 +52,7 @@ if(!saved.date){const d=new Date();saved.date=d.getFullYear()+"-"+String(d.getMo
 fill(saved);
 form.addEventListener("input",()=>{put(read());plan()});
 function msg(el,t,bad){el.textContent=t||"";el.classList.toggle("bad",!!bad)}
-$("siClear").addEventListener("click",()=>{if(!confirmClear.armed){confirmClear.armed=true;msg($("siMsg"),"Tap Clear my details again to empty every box.",true);setTimeout(()=>{confirmClear.armed=false},5000);return}
+$("siClear").addEventListener("click",()=>{if(!confirmClear.armed){confirmClear.armed=true;msg($("siMsg"),"Tap Clear my details again to empty every box.",true);setTimeout(()=>{confirmClear.armed=false},12000);return}
  confirmClear.armed=false;ids.forEach(id=>{$("si_"+id).value=""});put({});plan();msg($("siMsg"),"Cleared.")});
 const confirmClear={armed:false};
 $("siPrint").addEventListener("click",()=>window.print());
