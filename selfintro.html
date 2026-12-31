@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self Introduction: Wisdom &amp; Words</title>
-<meta name="claude:search" content="Self Introduction practice for students: fill in your teacher's Self-Introduction Template with your own details (name, hometown, course and branch, education, family, hobbies, strengths, achievements, goals and a unique line), see them as a speaking plan and in full sentences, then record yourself introducing yourself and listen back, with no time limit. Nothing is uploaded.">
+<meta name="claude:search" content="Self Introduction practice for students: fill in your teacher's Self-Introduction Template with your own details (name, hometown, course and branch, education, family, hobbies, strengths, achievements, goals and a unique line), see them as a speaking plan and in full sentences, record yourself with no time limit, then tap Submit for a scorecard out of 5 or 10 (details covered, organisation, fluency and pace) and send it to your teacher. The recording is not uploaded.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&family=Noto+Sans+Telugu:wght@600&display=swap" rel="stylesheet">
@@ -150,6 +150,22 @@ video{display:block;width:100%;max-height:62vh;background:#000;border-radius:10p
 .cue ul{margin:0;padding-left:18px}.cue li{margin:3px 0;overflow-wrap:anywhere}
 .sub3{font-size:21px;color:var(--accent);margin-top:22px}
 .gs h3.sub3::before{content:none;display:none}
+.crit{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:18px}
+.crh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.crh span{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:22px;color:var(--accent);white-space:nowrap}
+.crh small{font-size:14px;color:var(--soft)}
+.crb{height:10px;border-radius:5px;background:var(--tint);margin:4px 0}
+.crb i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--gold))}
+.cr p{margin:2px 0 0}
+@media(max-width:600px){.facts4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wordsfld{margin-top:14px}
+#siCard{margin-top:24px;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:14px;padding:clamp(16px,3vw,30px)}
+#siCard h3{font-size:clamp(24px,3vw,32px);color:var(--accent)}
+#siCard h3::before{content:none;display:none}
+#siCard h4{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--accent);margin:18px 0 6px}
+#siCard ul.tips{margin:0;padding-left:20px}#siCard ul.tips li{margin:4px 0}
+.rubw h3::before{content:none;display:none}
+
 #siRec{min-height:60px;font-size:19px}
 #siRec.live{background:#c0392b;color:#fff;animation:pulse 1.4s infinite}
 audio{display:block;width:100%;margin-top:14px}
@@ -188,8 +204,9 @@ audio{display:block;width:100%;margin-top:14px}
    <p>Introduce yourself aloud from the details you prepared. Use a simple order: who you are, your studies, your family, your interests and strengths, your goals, and a closing line. Keep it natural and truthful.</p>
    <div id="siPlan"></div>
    <details class="manual" id="siSampleBox"><summary><b>See your details as full sentences</b> <span class="small">(read it a few times, then try without looking)</span></summary><div id="siSample" class="sample"></div></details>
+   <div class="rubw"><h3>How you are marked</h3><p class="small">When you tap Submit, the page marks your recording on four parts. Each is judged from 1 to 10 on the bands Excellent (9–10), Good (7–8), Satisfactory (5–6) and Needs Improvement (1–4), and counts for an equal share of your 5 or 10 marks. There is no time limit.</p><div id="siMo"></div><div id="siMoTab"></div></div>
    <h3 class="sub3">Record yourself</h3>
-   <p class="small">Tap Start, introduce yourself, then tap Stop. Listen back and try again as often as you like. Your recording stays on this phone.</p>
+   <p class="small">Tap Start, introduce yourself, then tap Stop. Listen back and try again as often as you like. When you are happy with a recording, tap Submit to get your scorecard. Your recording stays on this phone.</p>
    <div class="talkrow">
     <button type="button" class="btn" id="siRec">&#127897; Start recording</button>
     <span class="small" id="siRecState"></span>
@@ -197,15 +214,18 @@ audio{display:block;width:100%;margin-top:14px}
    <p class="msg" id="siRecMsg" role="status"></p>
    <div id="siResult" hidden>
     <audio id="siAudio" controls></audio>
-    <div id="siWordsBox" hidden><h4>What the phone heard</h4><p id="siWords" class="heard"></p></div>
-    <div id="siCover" hidden><h4>Details you mentioned</h4><ul id="siCoverList" class="cover"></ul><p class="small">A tick means the phone heard words from that detail. It can miss words, so trust your own ears too.</p></div>
+    <div class="fld wordsfld"><label for="siWords">What you said <span class="small" id="siWordsHow"></span></label><textarea id="siWords" rows="5" maxlength="4000" placeholder="Type what you said in your introduction"></textarea></div>
+    <div class="acts"><button type="button" class="btn" id="siSubmit">Submit my self-introduction</button></div>
+    <p class="msg" id="siSubMsg" role="status"></p>
    </div>
+   <div id="siCard" hidden aria-live="polite"></div>
   </li>
  </ol>
 </section>
 <footer><div class="wrap">Your details and recordings stay on your device: nothing is uploaded. <a href="index.html">All practice sections</a></div></footer>
 <script src="student.js?v=4"></script>
-<script src="selfintro.js?v=2"></script>
+<script src="marks.js?v=1"></script>
+<script src="selfintro.js?v=3"></script>
 <script src="sitefoot.js?v=2"></script>
 </body>
 </html>
