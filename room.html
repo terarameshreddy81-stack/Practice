@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live GD &amp; Debate Rooms: Wisdom &amp; Words</title>
+<meta name="description" content="Live group discussion and debate rooms for students on separate phones: one student creates a room, friends join with a 6-letter code, everyone takes the floor from their own phone, every turn is written down with its time, and everyone gets a scorecard and feedback out of 5 or 10 on the teacher's rubric. Pause, resume and stop, timed debate speeches with bells, and DOs and DON'Ts.">
+<meta name="theme-color" content="#6e0c1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="logo.jpg">
+<style>
+.lv .intro{display:grid;gap:14px;margin-top:18px}
+.lv .panel{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:16px clamp(14px,2.4vw,24px)}
+.lv .panel h3{font-size:21px;color:var(--accent)}
+.lv .panel>p{margin:8px 0}
+.lv .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.lv .mode{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;background:var(--bg)}
+.lv .mode:has(input:checked){border-color:var(--accent);background:var(--tint)}
+.lv .mode input{width:22px;height:22px;min-height:0;flex:none;margin-top:3px;accent-color:var(--accent)}
+.lv .mode b{display:block}
+.lv .names{display:grid;gap:8px;margin-top:8px}
+.lv .nrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.lv .nrow select{width:auto}
+.lv .dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin-top:8px}
+.lv .dd h4{font-family:Cinzel,Georgia,serif;font-size:17px;margin:0 0 4px}
+.lv .dd .do h4{color:var(--good)}.lv .dd .dont h4{color:#c0392b}
+.lv .dd ul{margin:0;padding-left:20px}.lv .dd li{margin:4px 0}
+.lv .limits{margin:8px 0 0;padding-left:20px}.lv .limits li{margin:4px 0}
+.lv .top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--bg);padding:10px 0;border-bottom:2px solid var(--line);margin-top:14px}
+.lv .clock{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:28px;color:var(--accent);font-variant-numeric:tabular-nums}
+.lv .clock small{font-size:15px;color:var(--soft)}
+.lv .state{font-weight:700;font-size:14px;padding:3px 11px;border-radius:99px;background:var(--good);color:#fff}
+.lv .state.p{background:var(--gold);color:#1a0b0e}.lv .state.e{background:var(--soft)}
+.lv .top .ctl{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.lv .top .mini{min-height:46px}
+.lv .topic{font-weight:700;margin:10px 0 0;font-size:18px}
+.lv .seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.lv .seat{position:relative;display:grid;gap:2px;text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper);color:var(--ink);min-height:74px}
+.lv button.seat{cursor:pointer}
+.lv .seat b{font-size:17px;overflow-wrap:anywhere}
+.lv .seat span{font-size:13px;color:var(--soft)}
+.lv .seat.ai{background:var(--tint)}
+.lv .seat.on{border-color:#c0392b;box-shadow:0 0 0 4px rgb(192 57 43/.18)}
+.lv .seat.on::after{content:"Speaking";position:absolute;top:8px;right:10px;font-size:12px;font-weight:700;color:#fff;background:#c0392b;border-radius:99px;padding:1px 8px}
+.lv .seat.think::after{content:"Thinking…";position:absolute;top:8px;right:10px;font-size:12px;font-weight:700;color:#1a0b0e;background:var(--gold);border-radius:99px;padding:1px 8px}
+.lv .seat.side-P{border-left:6px solid #1f6f8b}.lv .seat.side-O{border-left:6px solid #b8461f}
+.lv .floor{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
+.lv .floor .btn{min-height:60px;font-size:19px}
+.lv .floor .btn.live{background:#c0392b;color:#fff;animation:pulse 1.4s infinite}
+.lv .status{font-weight:700;margin:10px 0 0;min-height:1.5em}
+.lv .typed{margin-top:10px}
+.lv .typed textarea{min-height:70px}
+.lv .trn{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;max-height:52vh;overflow-y:auto;border-top:2px solid var(--line);padding-top:10px}
+.lv .trn li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 10px;border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+.lv .trn li.ai{background:var(--tint)}
+.lv .trn li.mod{background:none;border-style:dashed}
+.lv .trn time{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px;padding-top:2px}
+.lv .trn b{font-size:15px}
+.lv .trn p{margin:0;grid-column:2}
+.lv .trn .tag{font-size:12px;font-weight:700;color:#c0392b;margin-left:6px}
+.lv .agenda{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.lv .agenda li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font-size:15px}
+.lv .agenda li.now{border:2px solid var(--accent);background:var(--tint);font-weight:700}
+.lv .agenda li.done{opacity:.6}
+.lv .agenda .t{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums}
+.lv .count{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:44px;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1}
+.lv .count.warn{color:#c0392b}
+.lv .dlg{margin-top:12px;border:2px solid var(--accent);border-radius:12px;padding:14px;background:var(--paper)}
+.lv .dlg p{margin:0 0 10px;font-weight:700}
+.lv .res{margin-top:22px;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:14px;padding:clamp(16px,3vw,30px)}
+.lv .res h3{font-size:clamp(24px,3vw,32px);color:var(--accent)}
+.lv .res h4{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--accent);margin:18px 0 6px}
+.lv .gtab{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+.lv .gtab th,.lv .gtab td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.lv .gtab td.n,.lv .gtab th.n{text-align:right;font-variant-numeric:tabular-nums}
+.lv .share{height:12px;border-radius:6px;background:var(--tint);overflow:hidden;min-width:60px}
+.lv .share i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold))}
+.lv .verdict{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--tint);border-left:5px solid var(--gold)}
+.lv .person .why{font-size:14px;color:var(--soft);margin:0 0 4px}
+.lv .sendrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em);gap:8px;margin-top:8px}
+.lv .hist{margin-top:12px}
+.lv .hist li{margin:6px 0}
+@media(max-width:600px){.lv .modes,.lv .dd{grid-template-columns:minmax(0,1fr)}.lv .top .ctl{margin-left:0;width:100%}.lv .top .ctl .mini{flex:1}.lv .seats{grid-template-columns:repeat(2,minmax(0,1fr))}.lv .gtab .hide{display:none}}
+@media(prefers-reduced-motion:reduce){.lv .floor .btn.live{animation:none}}
+.lv .bigcode{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:48px;letter-spacing:.14em;color:var(--accent);margin:4px 0 8px}
+.lv ul.who{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.lv ul.who li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.lv ul.who select{width:auto;min-height:40px;padding:4px 8px}
+.lv .seat.you{border-style:dashed}
+.lv .trn li.you{border-left:4px solid var(--gold)}
+.lv .gd>h2,.lv>h2{font-size:clamp(28px,4vw,42px);color:var(--accent);margin-top:6px}
+.lv .sub{font-size:18px;max-width:46em;margin:10px 0 0}
+.lv details.panel>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="brand"><img src="logo.jpg" alt="Wisdom &amp; Words logo"><div><div class="eyebrow">Wisdom &amp; Words · by RR</div><h1>Student Practice Hub</h1><div class="tagline">Learn. Speak. Grow.</div></div></div>
+ </div>
+</header>
+<section class="wrap gd lv" id="room" aria-label="Live GD and Debate Rooms"><p>Loading…</p></section>
+<footer><div class="wrap">Phones in a room talk to each other directly. The free PeerJS service only introduces them: it sees the room code and the phones' internet addresses, never what anyone says. No sound is recorded. <a href="index.html">All practice sections</a></div></footer>
+<script src="gdapi.js"></script>
+<script src="marks.js?v=1"></script>
+<script src="vendor/peerjs-1.5.5.min.js"></script>
+<script src="room-core.js?v=1"></script>
+<script src="room.js?v=1"></script>
+<script src="student.js?v=4"></script>
+<script src="sitefoot.js?v=1"></script>
+</body>
+</html>
