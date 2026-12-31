@@ -76,7 +76,8 @@ function handleFx(fx,t){fx.forEach(e=>{
  else if(e==="timeup"||e==="bell2")beep(true);
  else if(e==="bell1")beep(false);
  else if(e==="next")beep(false);
- else if(e==="end"){S.el=Math.max(S.el,t);S.res=C.results(S);ls.set("wwroom-last",{at:Date.now(),code,S,key:KEY});}
+ else if(e==="end"){S.el=Math.max(S.el,t);const b=camFinal();if(b!==undefined){S.body=S.body||{};S.body[KEY]=b}S.endAt=Date.now();S.res=C.results(S);ls.set("wwroom-last",{at:Date.now(),code,S,key:KEY});drawCam()}
+ else if(e==="rebody"){if(S.res&&S.endAt&&Date.now()-S.endAt<30000){S.res=C.results(S);ls.set("wwroom-last",{at:Date.now(),code,S,key:KEY})}}
 });
 }
 function hostPause(){if(S.phase!=="live")return;hostAct(KEY,{t:"pause"})}
@@ -89,7 +90,7 @@ function startHost(c,state){role="host";code=c;S=state;tAt=performance.now();war
    // a guest speaks only for their own seat: their key is fixed at hello
    if(m.t==="hello"){peers[id]=tidy(m.key,40)||id;hostAct(peers[id],m);net.send(id,{t:"state",s:C.snap(S,hostNow())});return}
    const k=peers[id];if(!k)return;if(m.t==="bye"){hostAct(k,m);return}
-   if(["side","take","startsp","final","part","done","endsp"].includes(m.t)){hostAct(k,m);if(m.t!=="part")broadcast()}},
+   if(["side","take","startsp","final","part","done","endsp","body"].includes(m.t)){hostAct(k,m);if(m.t!=="part")broadcast(m.t==="body")}},
   err(e){status0=e==="taken"?"Opening the room again… (this can take a minute after a reload)":e==="browser"?"This browser can't open rooms. Use Chrome or Edge.":"Can't reach the room service. Check the internet connection.";render()}});
  const peers={};
  clearInterval(loopT);loopT=setInterval(()=>{if(!S)return;const t=hostNow(),fx=C.tick(S,t,warned);if(fx.length){handleFx(fx,t);dirty=true}broadcast();tickUI()},250);
@@ -111,11 +112,29 @@ function onState(was){
  const v=V;if(!v)return;
  if(mic&&mic.on&&!(v.floor&&v.floor.who===KEY&&v.phase==="live"))mic.stop();
  if(v.floor&&v.floor.who===KEY&&v.phase==="live"&&mic&&!mic.on&&srOK)mic.start();
- const prev=was&&was.phase;if(prev!=="ended"&&v.phase==="ended")ls.set("wwroom-last",{at:Date.now(),code,S:v,key:KEY});
+ const prev=was&&was.phase;if(prev!=="ended"&&v.phase==="ended"){ls.set("wwroom-last",{at:Date.now(),code,S:v,key:KEY});const b=camFinal();if(b!==undefined&&net)net.send({t:"body",b});drawCam()}
  if(was&&was.ci!==v.ci&&v.kind==="debate")beep(false);
  if(was&&!was.closing&&v.closing)beep(true);
 }
 /* ---------- my actions, host or guest ---------- */
+/* ---------- the optional camera (roomcam.js): read on this phone, only numbers are shared ---------- */
+const CAM=window.RoomCam||null;let camT=null;
+function camState(){const v=view();return{live:!!v&&v.phase==="live",speaking:!!(v&&v.floor&&v.floor.who===KEY)}}
+function camFinal(){if(!CAM)return undefined;const st=CAM.state();if(st==="off")return undefined;const b=CAM.stats();CAM.stop();clearInterval(camT);camT=null;return b?C.cleanBody(b):null}
+function camOn(){if(!CAM)return;const v=view();if(v&&v.phase==="ended")return;CAM.start(camState).then(ok=>{drawCam();if(ok){clearInterval(camT);camT=setInterval(()=>{if(CAM.on()&&role==="guest"&&net)net.send({t:"body",b:CAM.stats()})},15000)}});drawCam()}
+function camOff(){if(!CAM)return;const had=CAM.state()!=="off";CAM.off();clearInterval(camT);camT=null;const v=view();if(had&&v&&v.phase!=="lobby")send({t:"body",b:null});camMsg="Camera off. Its numbers were deleted, and your marks come from your words and turns only.";drawCam()}
+let camMsg="";
+function drawCam(){const box=$("#rmCamBox");if(!box)return;const v=view(),st=CAM?CAM.state():"none",live=v&&v.phase!=="lobby";
+ let h;
+ if(!CAM||CAM.can()!=="ok")h=`<p class="small">${live?"":"<b>Camera:</b> "}This phone or browser has no camera this page can use, so you'll be marked on your words and turns.</p>`;
+ else if(st==="on")h=`<div class="camrow"><video id="rmSelf" class="selfv" muted playsinline></video><span class="small">Camera on. It is read on this phone only; just a few numbers go to the scorecard.</span><button type="button" class="mini" data-a="camoff">Turn camera off</button></div>`;
+ else if(st==="starting")h=`<p class="small">Starting the camera and the face reader… (the first time can take a little while)</p>`;
+ else if(st==="done")h=`<p class="small">The camera is off. Its numbers went to the scorecard.</p>`;
+ else h=live?`<div class="camrow"><button type="button" class="mini" data-a="camon">Turn on my camera</button><span class="small">${esc(CAM.why()||camMsg||"Optional. Counts head up, nods and smiles; read on this phone only.")}</span></div>`
+  :`<h3>Camera <span class="small">(optional, each person on their own phone)</span></h3>
+   <ul class="limits small"><li>Turn it on and this phone reads your face 4 times a second: is your face in view, is your head up or looking down, nods while others speak, smiles.</li><li>The video is never saved or sent. At the end, only those numbers go to the host's phone and the scorecard.</li><li>The numbers can move Clarity and Listening (in a debate, Language and Conduct) by 1 mark at most, and only when they are clear. With the camera off you are marked on words and turns, with nothing taken off.</li><li>It can't see where you look in the room, so it never judges eye contact. Keep the phone flat or propped up so it sees your face.</li></ul>
+   <div class="acts"><button type="button" class="mini" data-a="camon">Turn on my camera</button></div>${CAM.why()?`<p class="msg" role="status">${esc(CAM.why())}</p>`:camMsg?`<p class="msg" role="status">${esc(camMsg)}</p>`:""}`;
+ setH(box,h);const vv=$("#rmSelf");if(vv&&CAM&&CAM.stream()&&vv.srcObject!==CAM.stream()){vv.srcObject=CAM.stream();try{const p=vv.play();p&&p.catch&&p.catch(()=>{})}catch(e){}}}
 function send(m){if(role==="host")hostAct(KEY,m),broadcast(true);else net&&net.send(m)}
 function ensureMic(){if(!SR||!srOK)return;if(!mic)mic=Mic({final:t=>{send({t:"final",text:t})},partial:t=>{const n=performance.now();if(n-capT>300||!t){capT=n;send({t:"part",text:t})}showCap(KEY,(view().floor&&view().floor.text)||"",t)},state:s=>{if(s==="no"){const st=$("#rmStatus");if(st)st.textContent="This phone didn't let the page hear you. Type your words in the box, or tap the microphone on your keyboard, then tap Done."}}});mic.start()}
 let optAt=0;
@@ -148,7 +167,7 @@ function startView(){
   <li>Live words work in Chrome on Android and in Chrome or Edge on a computer. Elsewhere, type, or use the microphone on your phone's keyboard.</li>
   <li>Phones connect directly. A free public service (PeerJS) introduces them: it sees the room code and the phones' internet addresses, never the words. Phones on the same Wi-Fi connect best; some mobile networks block direct connections.</li>
   <li>No sound is recorded. The record is a transcript with times, kept on the phones in the room.</li>
-  <li>Marks come from the page's rules on the words, turns and timing, so parts judged from words stop at 8 of 10. Body language and voice can't be judged here.</li>
+  <li>Marks come from the page's rules on the words, turns and timing, so parts judged from words stop at 8 of 10. Voice can't be judged. Each person may turn on their own camera for a rough body-language check, read on their phone only.</li>
  </ul></div>
  ${last&&last.S&&last.S.res?`<div class="panel"><h3>Your last room</h3><p>${esc(last.S.setup.topic)}</p><button type="button" class="mini" data-a="last">Show its scorecards again</button></div>`:""}
  </div>`;
@@ -178,9 +197,9 @@ function create(){
 function render(){
  const v=view();
  if(!v){if(role==="guest"){root.innerHTML=`<a class="back" href="room.html">&larr; Leave</a><h2>Room ${esc(code)}</h2><p class="msg" role="status">${esc(status0)}</p>`;return}return}
- if(v.phase==="lobby")return lobby(v);
+ if(v.phase==="lobby"){lobby(v);drawCam();return}
  if(v.phase==="ended"&&v.res)return results(v);
- if(!$("#rmLive")||root.dataset.code!==code)liveView(v);
+ if(!$("#rmLive")||root.dataset.code!==code){liveView(v);drawCam()}
  drawLive(v);
 }
 let lobbyKey="";
@@ -197,6 +216,7 @@ function lobby(v){
   <ul class="who">${v.people.map((p,i)=>`<li><b>${esc(p.name)}</b>${p.id===KEY?" (you)":""}${i===0?" · host":""}${p.on===false?" · disconnected":""}${isGD?"":` · <span class="sd">${p.side==="P"?"For":p.side==="O"?"Against":"Watching"}</span>${host||p.id===KEY?` <select data-side="${esc(p.id)}" aria-label="${esc(p.name)}'s side"><option value="P"${p.side==="P"?" selected":""}>For</option><option value="O"${p.side==="O"?" selected":""}>Against</option><option value="X"${p.side==="X"?" selected":""}>Watch only</option></select>`:""}`}</li>`).join("")}</ul>
   ${isGD?"":`<p class="small">Up to 3 speakers a side speak in turn; the first speaker on each side also asks and answers in the question round and gives the reply speech.</p>`}
  </div>
+ <div class="panel" id="rmCamBox"></div>
  <details class="panel"><summary><b>DOs and DON'Ts</b></summary>${dosHTML(v.kind)}</details>
  ${host?`<div class="talkrow"><button type="button" class="btn" data-a="start"${v.people.length<2?" disabled":""}>Start the ${isGD?"GD":"debate"}</button><span class="small">${v.people.length<2?"Waiting for at least one friend to join.":""}</span><span class="err" id="rmErr" role="alert"></span></div>`:""}`;
 }
@@ -205,6 +225,7 @@ function liveView(v){
  root.innerHTML=`<div id="rmLive"><div class="top"><span class="clock" id="rmClock">0:00</span><span class="state" id="rmState">Live</span><span class="small">Room ${esc(code)}</span>
   ${host?`<span class="ctl"><button type="button" class="mini" data-a="pause" id="rmPause">Pause</button><button type="button" class="mini" data-a="stop">Stop and get scorecards</button></span>`:`<span class="ctl small">Only ${esc(v.people[0].name)} can pause or stop.</span>`}</div>
  <p class="topic">${isGD?"Topic":"Motion"}: ${esc(v.setup.topic)}</p>
+ <div id="rmCamBox"></div>
  ${isGD?"":`<ol class="agenda" id="rmAg"></ol><div class="talkrow"><span class="count" id="rmCount"></span><span class="small" id="rmCountL"></span></div>`}
  <div class="seats" id="rmSeats"></div>
  <div class="floor" id="rmFloor"></div>
@@ -243,7 +264,7 @@ function tickUI(){const v=view();if(!v||v.phase==="lobby"||v.phase==="ended")ret
 function linkFor(v,id,r,nm,roll){
  const kind=v.kind,T=C.total(kind,r),MO=v.setup.mo||10,pts=clamp(T.t,0,T.of),sc=WM?WM.conv(pts,T.of,MO):Math.round(pts/T.of*MO),m=v.res.M.P[id],n=tidy(nm,50),topic=tidy(v.setup.topic,60);
  const R=RUB(kind),L=R.filter(x=>r.cat[x.k]&&r.cat[x.k].s!=null),p=v.people.find(q=>q.id===id)||{};
- const det=(L.map(x=>x.short+" "+r.cat[x.k].s+"/10").join("; ")+(L.length<5?"; "+R.filter(x=>!L.includes(x)).map(x=>x.short).join(" and ")+" not marked":"")+"; rubric total "+pts+" of "+T.of+" = "+sc+" of "+MO+`; Live ${kind==="gd"?"GD":"debate"} room on separate phones, ${v.people.length} in the room; rules v1, page's own marks; spoke ${dur(m.sec)} in ${m.turns} ${m.turns===1?"turn":"turns"}, ${m.words} words, of a ${dur(v.res.M.dur)} ${kind==="gd"?"GD":"debate"}`+(p.side==="P"?"; side Proposition":p.side==="O"?"; side Opposition":"")+(r.good.length?"; Went well: "+r.good.join(" "):"")+(r.imp.length?" To improve: "+r.imp.join(" "):"")).slice(0,1600);
+ const det=(L.map(x=>x.short+" "+r.cat[x.k].s+"/10").join("; ")+(L.length<5?"; "+R.filter(x=>!L.includes(x)).map(x=>x.short).join(" and ")+" not marked":"")+"; rubric total "+pts+" of "+T.of+" = "+sc+" of "+MO+`; Live ${kind==="gd"?"GD":"debate"} room on separate phones, ${v.people.length} in the room; rules v1, page's own marks${r.body&&r.body.ok?" with camera numbers"+(Object.keys(r.body.adj).length?" ("+Object.keys(r.body.adj).map(k=>(r.body.adj[k]>0?"+1 ":"−1 ")+k).join(", ")+")":""):""}; spoke ${dur(m.sec)} in ${m.turns} ${m.turns===1?"turn":"turns"}, ${m.words} words, of a ${dur(v.res.M.dur)} ${kind==="gd"?"GD":"debate"}`+(p.side==="P"?"; side Proposition":p.side==="O"?"; side Opposition":"")+(r.good.length?"; Went well: "+r.good.join(" "):"")+(r.imp.length?" To improve: "+r.imp.join(" "):"")).slice(0,1600);
  const d=kind==="gd"?G.day():dbDay();
  const val=kind==="gd"?{test:"GD: "+topic+" (live room)",day:String(d),name:n,roll:tidy(roll,20),score:String(sc),of:String(MO),wrong:det,code:`GDS|${d}|${n}|${sc}/${MO}|W:|${G.ck(d+"|"+n.toLowerCase()+"|"+sc+"|","|gd-video")}`}
   :{test:"Debate: "+topic,day:String(d),name:n,roll:tidy(roll,20),score:String(sc),of:String(MO),wrong:det,code:`DBT|${d}|${n}|${sc}/${MO}|W:|${G.ck(d+"|"+n.toLowerCase()+"|"+sc+"|","|debate-live")}`};
@@ -254,6 +275,7 @@ function card(v,p,own){const r=v.res.marks[p.id]||{cat:{},good:[],imp:[]},T=C.to
  return`<div class="person${own?" me":""}"><div class="ph"><div><b>${esc(p.name)}${own?" (you)":""}</b>${p.side==="P"?' <span class="small">Proposition</span>':p.side==="O"?' <span class="small">Opposition</span>':""}<p class="small">${m.turns} ${m.turns===1?"turn":"turns"} · ${dur(m.sec)} · ${m.words} words${m.cut?` · cut in ${m.cut}×`:""}</p></div><span class="ptot">${T.of?sc:"–"}<small>/${MO}</small></span></div>
  ${T.of?`<span class="pill ${bc}">${bl}</span><p class="small">From the rubric: ${T.t} of ${T.of}${T.n<5?` (${T.n} of 5 criteria marked; the others are left out and these are scaled)`:""}</p>`:""}
  ${RUB(v.kind).map(x=>{const c=r.cat[x.k]||{};return`<div class="pm"><span>${esc(x.name)}</span><b>${c.s==null?"–<small> not marked</small>":c.s+"<small>/10</small>"}</b></div><p class="why">${esc(c.why||"")}</p>`}).join("")}
+ ${r.body?`<div class="fb camfb"><b>${r.body.ok?"Body language (camera on "+(own?"your":"their")+" phone)":"Camera"}</b>${r.body.lines.map(t=>`<span>${esc(t)}</span>`).join("")}<span class="small">Measured on the phone from face position only, so it can miss things; it can't see where you look in the room.</span></div>`:""}
  ${r.good.length||r.imp.length?`<div class="fb">${r.good.length?`<b>Went well</b>${r.good.map(t=>`<span>${esc(t)}</span>`).join("")}`:""}${r.imp.length?`<b>To improve</b>${r.imp.map(t=>`<span>${esc(t)}</span>`).join("")}`:""}</div>`:""}
  ${own&&T.of?`<div class="acts"><a class="btn" href="${esc(linkFor(v,p.id,r,pr.name||p.name,pr.roll||""))}" target="_blank" rel="noopener">Send my score to teacher</a></div><p class="small">Sends with your saved details. Everyone sends their own score from their own phone.</p>`:""}</div>`}
 let resShown=null;
@@ -271,7 +293,7 @@ function results(v,force){
   <h4>${mineP?"Your scorecard":"Scorecards"}</h4><div class="people">${mineP?card(v,mineP,true):""}${others.map(p=>card(v,p,false)).join("")}</div>
   <div class="acts"><button type="button" class="btn alt" data-a="copy">Copy the transcript</button><a class="btn" href="room.html" data-a="leave">New room</a></div><p class="msg" id="rmCopied" role="status"></p>
   <details class="panel" style="margin-top:14px"><summary><b>Full transcript</b></summary><ol class="trn">${v.log.map(x=>line(v,x)).join("")}</ol></details>
-  <p class="small hownote">Marked by the page's own rules from the transcript: turns, speaking time, cut-ins, timing, and simple word checks such as linking phrases, examples and fillers. Parts judged only from words stop at 8 of 10. For Claude's marking, use the Live GD Room in the Student Practice Hub on claude.ai.</p></div>`;
+  <p class="small hownote">Marked by the page's own rules from the transcript: turns, speaking time, cut-ins, timing, and simple word checks such as linking phrases, examples and fillers. Parts judged only from words stop at 8 of 10; a camera can add 1, up to 9. For Claude's marking, use the Live GD Room in the Student Practice Hub on claude.ai.</p></div>`;
 }
 
 /* ---------- taps ---------- */
@@ -283,6 +305,8 @@ root.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)ret
  else if(a==="drop"){ls.set("wwroom-host",null);startView()}
  else if(a==="last"){const l=ls.get("wwroom-last");if(l){code=l.code;role="viewer";if(l.key)setKey(l.key);V=l.S;results(V,true)}}
  else if(a==="start"){hostAct(KEY,{t:"start"});const er=$("#rmErr");if(S.phase!=="live"&&er){er.textContent="Put at least one person on each side.";return}broadcast(true)}
+ else if(a==="camon"){camMsg="";camOn()}
+ else if(a==="camoff")camOff();
  else if(a==="take")take();
  else if(a==="startsp")startSp();
  else if(a==="endsp")done();
@@ -293,10 +317,10 @@ root.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)ret
  else if(a==="copylink"){const t=location.origin+location.pathname+"?r="+code,o=$("#rmCopied");(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>o.textContent="Link copied.",()=>o.textContent="Copy it from above.")}
  else if(a==="copy"){const v=view();if(!v)return;const t=`${v.kind==="gd"?"GD":"Debate"}: ${v.setup.topic}\nRoom ${code}\n\n`+v.log.map(x=>`[${mmss(x.t0)}] ${who(x.who).name}: ${x.text}`).join("\n"),o=$("#rmCopied");(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>o.textContent="Transcript copied.",()=>o.textContent="This browser didn't allow copying.")}
  else if(a==="leave"){if(role==="guest"&&net){try{net.send({t:"bye"})}catch(x){}try{net.close()}catch(x){}}if(role==="host"&&S&&S.phase!=="ended"){e.preventDefault();const box=root.querySelector(".back");box.insertAdjacentHTML("afterend",`<div class="dlg"><p>You host this room. If you leave, it closes for everyone.</p><div class="acts"><button type="button" class="btn" data-a="closeroom">Close the room</button></div></div>`);return}}
- else if(a==="closeroom"){const n=net;role=null;S=null;net=null;clearInterval(loopT);ls.set("wwroom-host",null);try{n&&n.close()}catch(x){}location.href="room.html"}
+ else if(a==="closeroom"){if(CAM)CAM.off();const n=net;role=null;S=null;net=null;clearInterval(loopT);ls.set("wwroom-host",null);try{n&&n.close()}catch(x){}location.href="room.html"}
 });
 root.addEventListener("change",e=>{const s=e.target;if(s.dataset&&s.dataset.side){const id=s.dataset.side;if(role==="host")hostAct(KEY,{t:"side",id,side:s.value}),broadcast(true);else send({t:"side",side:s.value})}});
-addEventListener("pagehide",()=>{if(role==="guest"&&net)try{net.send({t:"bye"})}catch(e){}persistHost()});
+addEventListener("pagehide",()=>{if(role==="guest"&&net)try{net.send({t:"bye"})}catch(e){}if(CAM)CAM.off();persistHost()});
 window.WWRoom={get state(){return view()},get role(){return role},get code(){return code},get KEY(){return KEY}};
 startView();
 })();

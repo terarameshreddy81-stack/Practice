@@ -80,6 +80,7 @@ C.act=function(S,who,m,t){
  case"pause":if(host&&S.phase==="live"){S.phase="paused";fx.push("paused")}break;
  case"resume":if(host&&S.phase==="paused"){S.phase="live";fx.push("resumed")}break;
  case"stop":if(host&&(S.phase==="live"||S.phase==="paused")){endTurn(S,t,m.typed||"",true);S.phase="ended";fx.push("end")}break;
+ case"body":if(me&&S.phase!=="lobby"){S.body=S.body||{};S.body[who]=m.b?C.cleanBody(m.b):null;if(S.phase==="ended")fx.push("rebody")}break;
  case"take":{ // GD: take the floor
   if(S.kind!=="gd"||S.phase!=="live"||!me)break;
   if(S.floor&&S.floor.who===who)break;
@@ -143,6 +144,23 @@ function kw(topic){return[...new Set(words(topic).filter(w=>w.length>3&&!STOP.ha
 function hitsOf(m,topic){const k=kw(topic),all=words(m.txt);return{k,h:k.filter(w=>all.some(x=>x.startsWith(w.slice(0,Math.max(4,w.length-2))))).length}}
 function clarity(m){const tw=m.words,links=LINK.filter(l=>new RegExp("\\b"+l+"\\b","i").test(m.txt)).length,avg=m.ph?tw/m.ph:0,big=words(m.txt).filter(w=>w.length>3),vary=big.length?new Set(big).size/big.length:0;
  const f=((tw?Math.max(0,6-Math.max(0,m.fill/tw*100-2)):0)+Math.min(6,links*1.2)+(avg>=6&&avg<=25?4:avg<6?avg/1.5:2)+(vary>=0.6?4:vary/0.6*4))/20;return{f,links,vary}}
+// numbers from a student's own camera (roomcam.js): shares of the time 0..1 and counts; anything else is dropped
+C.cleanBody=function(b){if(!b||typeof b!=="object")return null;const n=x=>{x=+x;return Number.isFinite(x)?x:0},f=x=>clamp(Math.round(n(x)*100)/100,0,1),k=x=>clamp(Math.round(n(x)),0,100000);
+ const sp=b.spk||{},li=b.lis||{};return{n:k(b.n),seen:f(b.seen),smile:f(b.smile),spk:{n:k(sp.n),up:f(sp.up)},lis:{n:k(li.n),up:f(li.up),nods:clamp(k(li.nods),0,500),smile:f(li.smile)}}};
+// what the camera numbers change: at most +1 or -1 on two parts, only with clear numbers
+function applyBody(kind,c,good,imp,b){
+ if(!b)return null;const R={adj:{},lines:[],ok:true},pc=x=>Math.round(x*100)+"%",ks=kind==="gd"?"clarity":"lang",kl=kind==="gd"?"listen":"conduct";
+ if(b.n<40||b.seen<0.5){R.ok=false;R.lines.push(b.n<40?"The camera was on for too short a time to judge body language.":`Your face was in view only ${pc(b.seen)} of the time, so body language wasn't judged.`);if(b.n>=40)imp.push("If you use the camera, keep the phone where it can see your face.");return R}
+ R.lines.push(`Face in view ${pc(b.seen)} of the time.`);
+ const bump=(k,d,why)=>{const x=c[k];if(!x||x.s==null)return false;const s2=clamp(x.s+d,1,9);if(s2===x.s)return false;R.adj[k]=s2-x.s;x.s=s2;x.why=(x.why+" "+why).trim();return true};
+ if(b.spk.n>=20){R.lines.push(`While speaking: head up, not looking down, ${pc(b.spk.up)} of the time.`);
+  if(b.spk.up>=0.75){bump(ks,1,"Camera: head up while speaking, +1.");good.push("You kept your head up while speaking, which helps the group follow you.")}
+  else if(b.spk.up<0.35){bump(ks,-1,"Camera: looking down most of the time while speaking, −1.");imp.push("Look up at the group while you speak; glance at notes only briefly.")}}
+ if(b.lis.n>=20){R.lines.push(`While others spoke: head up ${pc(b.lis.up)} of the time${b.lis.nods?`, about ${b.lis.nods} ${b.lis.nods===1?"nod":"nods"}`:""}${b.lis.smile>=0.1?`, smiling ${pc(b.lis.smile)} of the time`:""}.`);
+  if(b.lis.up>=0.7&&(b.lis.nods>=2||b.lis.smile>=0.15)){bump(kl,1,"Camera: looked up and reacted while others spoke, +1.");good.push("While others spoke you looked up and reacted, which shows you were listening.")}
+  else if(b.lis.up<0.35){bump(kl,-1,"Camera: looking down most of the time while others spoke, −1.");imp.push("When others speak, look at them and nod; keep the phone flat on the table.")}}
+ return R}
+C.applyBody=applyBody;
 C.markGD=function(S,M){
  const out={},topic=S.setup.topic;
  S.people.forEach(p=>{const m=M.P[p.id],c={},r=m.share/m.fair,enough=m.words>=30,few="Not marked: too few words were captured for a fair mark.";
@@ -176,7 +194,8 @@ C.markGD=function(S,M){
   if(!m.invites&&m.turns)imp.push("Bring a quiet member in once: \"Ananya, what do you think?\"");
   if(!m.ex&&enough)imp.push("Add one example, figure or real case to each point.");
   if(enough&&m.fill/m.words>0.03)imp.push("Cut filler words like \"basically\" and \"um\": pause instead.");
-  out[p.id]={cat:c,good:good.slice(0,3),imp:imp.slice(0,3)};
+  const gb=good.length,ib=imp.length,body=applyBody("gd",c,good,imp,S.body&&S.body[p.id]);
+  out[p.id]={cat:c,good:[...good.slice(0,Math.min(gb,good.length>3?2:3)),...good.slice(gb)].slice(0,3),imp:[...imp.slice(0,Math.min(ib,imp.length>3?2:3)),...imp.slice(ib)].slice(0,3),body};
  });
  return out;
 };
@@ -205,7 +224,8 @@ C.markDebate=function(S,M){
   if(rb<2)imp.push("Answer the other side by name: \"The opposition says X, but this ignores Y.\"");
   if(m.rude)imp.push("Attack the argument, never the person.");
   if(enough&&m.fill/m.words>0.03)imp.push("Cut filler words: pause instead.");
-  out[p.id]={cat:c,good:good.slice(0,3),imp:imp.slice(0,3)};
+  const gb=good.length,ib=imp.length,body=applyBody("debate",c,good,imp,S.body&&S.body[p.id]);
+  out[p.id]={cat:c,good:[...good.slice(0,Math.min(gb,good.length>3?2:3)),...good.slice(gb)].slice(0,3),imp:[...imp.slice(0,Math.min(ib,imp.length>3?2:3)),...imp.slice(ib)].slice(0,3),body};
  });
  return out;
 };

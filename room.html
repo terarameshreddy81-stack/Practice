@@ -29,6 +29,9 @@
 .lv .dd .do h4{color:var(--good)}.lv .dd .dont h4{color:#c0392b}
 .lv .dd ul{margin:0;padding-left:20px}.lv .dd li{margin:4px 0}
 .lv .limits{margin:8px 0 0;padding-left:20px}.lv .limits li{margin:4px 0}
+.lv .selfv{display:block;width:96px;height:72px;object-fit:cover;border-radius:10px;background:#111;transform:scaleX(-1);border:2px solid var(--line)}
+.lv .camrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
+.lv .camfb span.small{color:var(--soft)}
 .lv .top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--bg);padding:10px 0;border-bottom:2px solid var(--line);margin-top:14px}
 .lv .clock{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:28px;color:var(--accent);font-variant-numeric:tabular-nums}
 .lv .clock small{font-size:15px;color:var(--soft)}
@@ -108,8 +111,9 @@
 <script src="gdapi.js"></script>
 <script src="marks.js?v=1"></script>
 <script src="vendor/peerjs-1.5.5.min.js"></script>
-<script src="room-core.js?v=1"></script>
-<script src="room.js?v=4"></script>
+<script src="roomcam.js?v=1"></script>
+<script src="room-core.js?v=2"></script>
+<script src="room.js?v=5"></script>
 <script src="student.js?v=4"></script>
 <script src="sitefoot.js?v=2"></script>
 </body>
