@@ -2,5 +2,41 @@
  "updated": "2026-12-31",
  "count": 8,
  "average": 4.4,
- "reviews": []
+ "reviews": [
+  {
+   "name": "A student",
+   "stars": 3,
+   "text": "Nice",
+   "page": "English Daily Test",
+   "date": "30 Dec 2026"
+  },
+  {
+   "name": "A student",
+   "stars": 4,
+   "text": "I LIKE THE TEACHING SKILL AND NO NEED TO CHANGE",
+   "page": "Roju English",
+   "date": "26 Dec 2026"
+  },
+  {
+   "name": "A student",
+   "stars": 4,
+   "text": "Nothing all is good",
+   "page": "Home",
+   "date": "25 Dec 2026"
+  },
+  {
+   "name": "A student",
+   "stars": 5,
+   "text": "The 25-question daily format is great for regular practice sir . The instant explanations for every answer are very useful and help me learn grammar rules clearly sir.Thank you sir for providing this practice section sir .",
+   "page": "English Daily Test",
+   "date": "25 Dec 2026"
+  },
+  {
+   "name": "A student",
+   "stars": 5,
+   "text": "These features help me learn new things daily. Thank you so much sir.",
+   "page": "Home",
+   "date": "24 Dec 2026"
+  }
+ ]
 }
