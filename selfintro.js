@@ -119,7 +119,7 @@ const BANDS=[{n:"Excellent",lo:9},{n:"Good",lo:7},{n:"Satisfactory",lo:5},{n:"Ne
 const bandOf=x=>x>=9?0:x>=7?1:x>=5?2:3;
 const HOW=[["Details covered","How many of the details in your template you mentioned. Needs your words."],["Organisation","An opening with your name, your details in a sensible order (who you are, studies, family, interests, goals), and a closing line. Needs your words."],["Fluency","Long pauses, measured from the sound, and fillers such as um and uh. Without your words it stops at 8 of 10."],["Pace","Your speed in words a minute (110 to 160 is easy to follow). Needs your words."]];
 const PART="If a part can't be marked, the others are scaled to the same total, and your result says so.";
-function drawRub(){if(!WM)return;$("siMoTab").innerHTML=WM.table(WM.get("selfintro"),HOW,{head:"Part",partial:PART})}
+function drawRub(){if(!WM)return;const MO=WM.get("selfintro");$("siMoTab").innerHTML=WM.table(MO,HOW,{head:"Part",partial:PART,total:`Each part is judged 1 to 10 on the bands above and counts for ${WM.each(MO,4)} ${WM.each(MO,4)==="1"?"mark":"marks"}. Add the 4 (40 in all), divide by ${40/MO} and round to a whole mark.`})}
 if(WM){WM.control($("siMo"),"selfintro",()=>{drawRub();if(last)drawCard(last)});drawRub()}
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fmt=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
