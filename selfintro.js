@@ -65,7 +65,7 @@ function familyLine(v){const p=[];if(v.father)p.push(`my father, ${dot(v.father)
  if(!p.length)return"";return `In my family, I have ${p.length>1?p.slice(0,-1).join(", ")+" and "+p[p.length-1]:p[0]}.`}
 const PLAN=[["Who you are",["name","home"]],["Your studies",["course","year","school","board","done","acad"]],["Your family",["family"]],["Interests and strengths",["hobby","strength","notable"]],["Your goals",["short","mid","long"]],["Close",["unique"]]];
 function plan(){const v=read(),byId=Object.fromEntries(F.map(f=>[f.id,f]));
- const rows=PLAN.map(([h,list])=>{const items=list.map(id=>{if(id==="family"){const t=[["Father",v.father],["Mother",v.mother],["Siblings",v.sib]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("; ");return t?`<li><b>Family:</b> ${esc(t)}</li>`:""}
+ const rows=PLAN.map(([h,list])=>{const items=list.map(id=>{if(id==="family")return [["Father",v.father],["Mother",v.mother],["Siblings",v.sib]].filter(x=>x[1]).map(x=>`<li><b>${x[0]}:</b> ${esc(x[1])}</li>`).join("");
    const f=byId[id];return v[id]?`<li><b>${esc(f.label)}:</b> ${esc(v[id])}</li>`:""}).join("");
   return items?`<div class="cue"><h4>${esc(h)}</h4><ul>${items}</ul></div>`:""}).join("");
  $("siPlan").innerHTML=rows?`<div class="cues">${rows}</div><p class="small">Your date of birth, gender, contact number, email and roll number stay on the form for your records.</p>`:'<p class="msg">Fill in your details above, and your speaking plan appears here.</p>';
