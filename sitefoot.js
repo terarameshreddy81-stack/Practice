@@ -5,7 +5,10 @@
    The service gets the usual details of any web request (IP address, browser) and this counter's name, nothing else.
    Feedback: a star rating and a comment go to the teacher's results sheet through the same Google Form as the
    scores, as test "Feedback: <page>", score = stars out of 5, comment in the Wrong questions column. Counting
-   started on 24 Dec 2026. */
+   started on 24 Dec 2026.
+   Reviews (31 Dec 2026): reviews.json, copied by hand or by a scheduled task from the results sheet, is shown as
+   "Student reviews" above the box: average stars and count from all feedback, and the comments (first name only)
+   of students who left "Show my review on this website" ticked. That choice travels in the code as W:P. */
 (()=>{if(window.WWFoot)return;window.WWFoot=1;
 const NS="terarameshreddy81-stack.github.io",KEY="practice-visits",API="https://abacus.jasoncameron.dev/";
 const FORM={url:"https://docs.google.com/forms/d/e/1FAIpQLSf27nGBTSaXPm3oNCUIg54UTl640V_PtsIEx2Mp-8rW4gA6oQ/formResponse",e:{test:"977527692",day:"1554008553",name:"1813018062",roll:"1110208532",score:"353327640",of:"594372418",wrong:"2007703375",code:"1942176083"}};
@@ -36,7 +39,18 @@ const CSS=`#wwFoot{border-top:3px solid var(--gold,#b8891f);margin-top:32px;padd
 #wwFoot .wwmsg{font-size:15px;margin-top:8px;min-height:1em}
 #wwFoot .wwmsg.bad{color:#b3261e}
 #wwFoot .small{font-size:13.5px;color:var(--soft,#6e5a5d)}
-#wwFoot.after{border-top:0;margin-top:0;padding-top:4px}`;
+#wwFoot.after{border-top:0;margin-top:0;padding-top:4px}
+#wwFoot .wwrev{max-width:900px}
+#wwFoot .wwavg{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+#wwFoot .wwavg b{font-size:34px;line-height:1;color:var(--accent,#8c1427)}
+#wwFoot .wwst{color:#e2a72e;letter-spacing:2px;font-size:20px;white-space:nowrap}
+#wwFoot .wwst i{color:#c9b8b0;font-style:normal}
+#wwFoot .wwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+#wwFoot .wwlist li{background:var(--paper,#fff);border:1px solid var(--line,#e3d6c6);border-radius:10px;padding:12px 14px}
+#wwFoot .wwlist q{display:block;margin:6px 0;font-size:15.5px;line-height:1.45;quotes:none;overflow-wrap:anywhere}
+#wwFoot .wwmore{margin-top:10px;font:inherit;font-weight:700;font-size:15px;border-radius:8px;padding:8px 14px;cursor:pointer;border:2px solid var(--accent,#8c1427);background:transparent;color:var(--accent,#8c1427)}
+#wwFoot .wwpub{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px}
+#wwFoot .wwpub input{width:auto;flex:none;margin-top:4px}`;
 
 function build(){
  if(document.getElementById("wwFoot"))return;
@@ -44,13 +58,15 @@ function build(){
  const box=document.createElement("section");box.id="wwFoot";box.setAttribute("aria-label","Visits and feedback");
  box.innerHTML=`<div class="wwfw">
  <div class="wwvis" id="wwVis" aria-live="polite"><span>Visits to this website:</span> <b id="wwVisN">…</b></div>
+ <section class="wwrev" id="wwRev" aria-labelledby="wwRevH" hidden><h2 id="wwRevH">Student reviews</h2><div id="wwRevBody"></div></section>
  <form class="wwfb" id="wwFb" novalidate>
   <h2>Your feedback</h2>
-  <p>Tell your teacher what helps you and what could be better. Your feedback goes only to your teacher.</p>
+  <p>Tell your teacher what helps you and what could be better.</p>
   <fieldset class="wwstars" id="wwStars"><legend>How useful is this website? <span class="small">(tap a star)</span></legend>
    ${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} star${n>1?"s":""}" aria-pressed="false">★</button>`).join("")}</fieldset>
   <label for="wwFbText">Your comments <span class="small">(optional)</span></label>
   <textarea id="wwFbText" rows="3" maxlength="350" placeholder="What did you like? What should be improved?"></textarea>
+  <label class="wwpub"><input type="checkbox" id="wwFbPub" checked> <span>Show my stars, comment and first name in Student reviews on this website. <span class="small">Untick to send it to your teacher only.</span></span></label>
   <div id="wwFbWho"></div>
   <button type="submit" class="wwsend" id="wwFbGo">Send feedback</button>
   <div class="wwmsg" id="wwFbMsg" role="status"></div>
@@ -58,8 +74,8 @@ function build(){
  const ft=document.querySelector("body > footer, footer");
  if(ft&&ft.parentNode)ft.parentNode.insertBefore(box,ft.nextSibling);else document.body.appendChild(box);
  if(ft&&ft.parentNode)box.classList.add("after");
- // keep the box clear of a bar fixed to the bottom of the screen (the Submit bar on the daily tests)
- const pad=()=>{let h=0;document.querySelectorAll("body *").forEach(e=>{if(box.contains(e))return;const c=getComputedStyle(e);if(c.position==="fixed"&&c.display!=="none"&&c.visibility!=="hidden"){const r=e.getBoundingClientRect();if(r.height>0&&r.height<200&&r.width>innerWidth*.6&&Math.abs(r.bottom-innerHeight)<4)h=Math.max(h,r.height)}});box.style.paddingBottom=h?(h+30)+"px":""};
+ // keep the box clear of anything fixed to the bottom of the screen (the Submit bar on the daily tests, the Chat with RR button)
+ const pad=()=>{let h=0;document.querySelectorAll("body *").forEach(e=>{if(box.contains(e))return;const c=getComputedStyle(e);if(c.position==="fixed"&&c.display!=="none"&&c.visibility!=="hidden"){const r=e.getBoundingClientRect();if(r.height>0&&r.height<200&&r.width>60&&innerHeight-r.bottom>=-2&&innerHeight-r.bottom<48)h=Math.max(h,r.height+(innerHeight-r.bottom))}});box.style.paddingBottom=h?(h+30)+"px":""};
  setTimeout(pad,300);setTimeout(pad,2000);addEventListener("resize",()=>setTimeout(pad,100));
  let stars=0;const sb=[...box.querySelectorAll("#wwStars button")];
  const paint=()=>sb.forEach(b=>{const on=+b.dataset.n<=stars;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(+b.dataset.n===stars))});
@@ -76,16 +92,29 @@ function build(){
   const sig=[pg,stars,text].join("|");try{const l=JSON.parse(localStorage.getItem(FKEY)||"{}");if(l.s===sig&&Date.now()-l.t<6e5){msg("Thank you. This feedback was already sent.");return}}catch(x){}
   const parts=[tidy(v.roll,20),v.email||"",tidy(v.college,80)];if(v.branch||v.year)parts.push(tidy(v.branch,40),["I","II","III","IV"].includes(v.year)?v.year:"");
   const roll=(v.email||v.college)?parts.join(" | "):tidy(v.roll,20);
-  const vals={test:"Feedback: "+pg,day:d,name,roll,score:stars,of:5,wrong:text,code:`FDB|${d}|${name}|${stars}/5|W:|${ck(d+"|"+name.toLowerCase()+"|"+stars+"|","|site-feedback")}`};
+  const pub=box.querySelector("#wwFbPub").checked?"P":"";
+  const vals={test:"Feedback: "+pg,day:d,name,roll,score:stars,of:5,wrong:text,code:`FDB|${d}|${name}|${stars}/5|W:${pub}|${ck(d+"|"+name.toLowerCase()+"|"+stars+"|"+pub,"|site-feedback")}`};
   const q=new URLSearchParams();for(const k in vals)q.append("entry."+FORM.e[k],vals[k]);
   const go=box.querySelector("#wwFbGo");go.disabled=true;msg("Sending…");
   try{await fetch(FORM.url,{method:"POST",mode:"no-cors",body:q});
    try{localStorage.setItem(FKEY,JSON.stringify({s:sig,t:Date.now()}))}catch(x){}
-   msg("Thank you. Your feedback has been sent to your teacher.");box.querySelector("#wwFbText").value="";stars=0;paint()}
+   msg(pub?"Thank you. Your feedback has been sent to your teacher. Your review shows in Student reviews once it has been checked, usually within a day.":"Thank you. Your feedback has been sent to your teacher only.");box.querySelector("#wwFbText").value="";stars=0;paint()}
   catch(x){msg("It couldn't be sent. Check your internet connection and try again.",true)}
   finally{go.disabled=false}});
- count();
+ count();reviews();
 }
+/* Student reviews: reviews.json lists only reviews whose writers chose to show them, with first names only. */
+const STAR=n=>{n=Math.max(0,Math.min(5,Math.round(n)));return `<span class="wwst" aria-hidden="true">${"★".repeat(n)}<i>${"★".repeat(5-n)}</i></span>`};
+async function reviews(){const sec=document.getElementById("wwRev"),body=document.getElementById("wwRevBody");if(!sec)return;
+ let j;try{const r=await fetch("reviews.json?t="+Math.floor(Date.now()/6e5),{cache:"no-store"});if(!r.ok)throw 0;j=await r.json()}catch(e){return}
+ const list=(Array.isArray(j.reviews)?j.reviews:[]).filter(x=>x&&x.stars>=1&&x.stars<=5).slice(0,60),n=+j.count||0,avg=+j.average||0;
+ if(!n&&!list.length)return;
+ const card=x=>`<li>${STAR(x.stars)}<span class="small"> ${esc(x.stars)} of 5</span>${x.text?`<q>${esc(String(x.text).slice(0,350))}</q>`:""}<div class="small"><b>${esc(String(x.name||"A student").slice(0,30))}</b>${x.page?" · "+esc(String(x.page).slice(0,40)):""}${x.date?" · "+esc(String(x.date).slice(0,20)):""}</div></li>`;
+ const SHOW=3;
+ body.innerHTML=(n?`<div class="wwavg"><b>${avg.toFixed(1)}</b><span>${STAR(avg)}<br><span class="small">Average of ${n} student rating${n>1?"s":""}</span></span></div>`:"")+
+  (list.length?`<ul class="wwlist" id="wwRevList">${list.slice(0,SHOW).map(card).join("")}</ul>${list.length>SHOW?`<button type="button" class="wwmore" id="wwRevMore">Show all ${list.length} reviews</button>`:""}`:`<p class="small">Comments that students choose to share will show here once they have been checked.</p>`);
+ const mb=document.getElementById("wwRevMore");if(mb)mb.addEventListener("click",()=>{document.getElementById("wwRevList").innerHTML=list.map(card).join("");mb.remove()});
+ sec.hidden=false}
 async function count(){const n=document.getElementById("wwVisN"),vis=document.getElementById("wwVis");
  let first=false;try{first=!sessionStorage.getItem(SKEY)}catch(e){first=true}
  try{const r=await fetch(API+(first?"hit/":"get/")+NS+"/"+KEY,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
