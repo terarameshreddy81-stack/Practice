@@ -14,16 +14,22 @@
       say: "Roju English is a 60-day spoken English course, ten minutes a day, with Telugu help. Listen, repeat, take a quick quiz and do a speaking task every day." },
     { id: "mock", name: "Mock Interviews", url: "mock.html", words: "interview mock placement hr technical job panel telephonic stress",
       say: "Mock Interviews prepare you for placements. There are seven rounds, from HR to Stress, with a timer for each question and a score out of 100." },
+    { id: "selfintro", name: "Self Introduction", url: "selfintro.html", words: "self introduction introduce myself intro template yourself",
+      say: "Self Introduction helps you prepare your introduction with your teacher's template: studies, family, hobbies, strengths and goals. Then record yourself and tap Submit for a scorecard out of 5 or 10." },
     { id: "gd", name: "GD Video Scorecard", url: "index.html#gd", words: "gd group discussion video",
       say: "The GD Video Scorecard marks your group discussion video against your teacher's rubric. Open your video on this phone. Nothing is uploaded." },
     { id: "jam", name: "JAM & Impromptu Scorecard", url: "index.html#jam", words: "jam just a minute impromptu extempore speech",
       say: "The JAM Scorecard marks a one to three minute video of you speaking. It measures your speaking time, pauses and speed from the sound." },
+    { id: "rooms", name: "Live GD & Debate Rooms", url: "room.html", words: "live group discussion debate room rooms friends classmates ai code together",
+      say: "In the Live GD and Debate Rooms, you hold a group discussion or a debate with friends, each on their own phone. One student creates a room and the others type its code. No friend free? Practise with AI classmates, and get a scorecard at the end." },
     { id: "read", name: "Reading & News Pronunciation", url: "reading.html", words: "reading read aloud news pronunciation pronounce passage",
       say: "In Reading and News Pronunciation, you read a passage aloud and get marks for pace, pausing, intonation, rhythm and clarity, with help for every hard word." },
     { id: "phon", name: "Phonetics Lab", url: "phonetics.html", words: "phonetics sounds symbols ipa transcription stress intonation vowel consonant",
       say: "The Phonetics Lab teaches the 44 sounds of English with their symbols. Listen, record yourself, and practise transcription, stress and intonation." },
-    { id: "plab", name: "Phonetics Lab Exam", url: "lab.html", words: "lab exam internal external speak smart examiner",
+    { id: "plab", name: "Phonetics Lab Exam", url: "lab.html", words: "lab exam internal speak smart examiner phonetic transcription",
       say: "The Phonetics Lab Exam is a marked lab test from the SPEAK SMART list of 100 words. Your examiner checks it with a PIN." },
+    { id: "labexam", name: "Lab End Examination", url: "exam.html?s=AKfycbwc-qWJjS-QoQkwm_Zyqz2tO8NtBx5iARWpZq_36X-SauP6zs3nGupdagBdq44f75-2DQ", words: "end examination external final semester lab end exam r26 section sections headset",
+      say: "The Lab End Examination is the Communicative English lab external exam. Sign in with your roll number and the exam code your examiner gives you. Type Section A and record Section B with a headset. Your answers go only to your examiner." },
     { id: "ltest", name: "Listening Skills Test", url: "listening.html", words: "listening listen test audio recording",
       say: "The Listening Skills Test plays a story, a news report or a talk, and asks questions before, while and after you listen. Choose basic, moderate or advanced." },
     { id: "story", name: "Reading Comprehension", url: "story.html", words: "comprehension story stories passage questions",
@@ -34,14 +40,16 @@
       say: "The Question Bank Answers are for KSRM students. Ask your English teacher for the class code to open them." }
   ];
 
-  // Other things RR can talk about. chips: the choices shown after the answer.
+  // Other things RR can talk about. chips: the choices shown after the answer. open: an optional page to link.
   var TOPICS = [
     { id: "hello", words: "hi hello hey namaste good morning afternoon evening", say: "Hello! I'm RR, from Wisdom and Words. What would you like to practise today? Tap a choice, type, or speak to me." },
     { id: "who", words: "who rr your name about teacher sir", say: "I'm RR. I made this practice hub so that you can learn, speak and grow a little every day. Ask me about any test, and I'll take you there." },
     { id: "menu", words: "menu sections options what can do help list all practise practice", say: "Here is everything you can practise. Tap one and I'll tell you about it." },
     { id: "details", words: "details name email roll number college branch year profile register", say: "Before your first test, give your full name, email, college, branch and year once. Your phone remembers them, and every score you send carries them." },
-    { id: "marks", words: "marks score result results send sent teacher sheet submit", say: "Tests are marked the moment you submit, and the same tap sends your score to your teacher's results sheet." },
-    { id: "mic", words: "mic microphone record recording allow permission voice not working camera", say: "To speak or record, allow the microphone when your phone asks. If you said no by mistake, open the site settings in Chrome and turn the microphone on." },
+    { id: "marks", words: "marks score result results send sent teacher sheet submit", say: "Tests are marked the moment you submit, and the same tap sends your score to your teacher's results sheet. To see how each section is marked, open How your marks are worked out.",
+      open: { name: "How your marks are worked out", url: "marking.html" } },
+    { id: "feedback", words: "feedback review reviews rating rate stars star comment opinion", say: "At the foot of every practice page you can give that page one to five stars and a comment. It goes to your teacher, and if you leave the box ticked, your first name and comment can show in Student reviews once they have been checked." },
+    { id: "mic", words: "mic microphone record recording allow permission voice not working camera", say: "To speak or record, allow the microphone when your phone asks. If you said no by mistake, open the site settings in Chrome and turn the microphone on. The camera in the live rooms is optional." },
     { id: "again", words: "again retake repeat second attempt another try", say: "Yes, you can take a test again. Every attempt you send reaches your teacher, so do your best each time." },
     { id: "net", words: "internet offline data network wifi", say: "You need the internet to open a test and to send your score. Your progress stays on this phone." },
     { id: "tip", words: "tip tips advice improve suggestion how better", say: "" },
@@ -89,13 +97,13 @@
     var s = section(item.id);
     var chips = s ? ["menu", "marks", "tip"] : item.id === "menu" ? SECTIONS.map(function (x) { return x.id; }) :
       item.id === "bye" ? ["hello"] : START_CHIPS.filter(function (c) { return c !== item.id; });
-    return { id: item.id, text: item.say, chips: chips, open: s ? { name: s.name, url: s.url } : null };
+    return { id: item.id, text: item.say, chips: chips, open: s ? { name: s.name, url: s.url } : item.open || null };
   }
 
   function chipLabel(id) {
     var s = section(id); if (s) return s.name;
     return { menu: "Show all sections", tip: "Give me a tip", marks: "How do marks reach my teacher?", details: "My details", mic: "Microphone help",
-      again: "Can I take a test again?", hello: "Start again", who: "Who is RR?", thanks: "Thank you", bye: "Bye" }[id] || id;
+      again: "Can I take a test again?", hello: "Start again", who: "Who is RR?", thanks: "Thank you", bye: "Bye", feedback: "Reviews and feedback" }[id] || id;
   }
 
   // Every line RR can say, in a fixed order: the order of pages in the file for making RR's voice.
