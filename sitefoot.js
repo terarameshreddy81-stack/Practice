@@ -110,16 +110,17 @@ const STAR=n=>{n=Math.max(0,Math.min(5,Math.round(n)));return `<span class="wwst
    "Public reviews" tab. It is read here through Google's sheet feed, so a new shared review shows within minutes.
    If the feed can't be read, the page falls back to reviews.json. */
 const LIVE_SHEET="1WO-navKsJm8u3fzFwPkGY7H_vCKkxOWYRq9B8cxMvXY";
-function liveReviews(){return new Promise(res=>{let done=false;const cb="wwRevCb"+Date.now().toString(36),sc=document.createElement("script");
- const end=v=>{if(done)return;done=true;try{delete window[cb]}catch(e){window[cb]=undefined}sc.remove();res(v)};
- window[cb]=o=>{try{if(!o||o.status!=="ok"||!o.table)return end(null);const lab=o.table.cols.map(c=>String(c.label||"").trim().toLowerCase());
-   const ix=k=>lab.indexOf(k),I={date:ix("date"),page:ix("page"),name:ix("name"),stars:ix("stars"),comment:ix("comment")};if(I.stars<0||I.comment<0)return end(null);
-   const val=(r,k)=>{const c=I[k]>=0&&r.c?r.c[I[k]]:null;return c&&c.v!=null?c.v:""};
-   const rows=(o.table.rows||[]).map(r=>({date:String(val(r,"date")).slice(0,20),page:String(val(r,"page")).slice(0,40),name:String(val(r,"name")).slice(0,30),stars:Math.round(+val(r,"stars")),text:String(val(r,"comment")).slice(0,350)})).filter(x=>x.stars>=1&&x.stars<=5);
-   if(!rows.length)return end(null);const avg=Math.round(rows.reduce((t,x)=>t+x.stars,0)/rows.length*10)/10;
-   end({count:rows.length,average:avg,reviews:rows.filter(x=>x.text||x.name).map(x=>({...x,name:x.name||"A student"}))})}catch(e){end(null)}};
- sc.src="https://docs.google.com/spreadsheets/d/"+LIVE_SHEET+"/gviz/tq?sheet=reviews&headers=1&tqx=out:json;responseHandler:"+cb+"&t="+Math.floor(Date.now()/6e4);
- sc.onerror=()=>end(null);setTimeout(()=>end(null),7000);document.head.appendChild(sc)})}
+async function liveReviews(){
+ const ac=typeof AbortController!=="undefined"?new AbortController():null,tm=setTimeout(()=>ac&&ac.abort(),6000);
+ try{const r=await fetch("https://docs.google.com/spreadsheets/d/"+LIVE_SHEET+"/gviz/tq?sheet=reviews&headers=1&tqx=out:json&t="+Math.floor(Date.now()/6e4),{cache:"no-store",credentials:"omit",signal:ac?ac.signal:undefined});
+  if(!r.ok)return null;const t=await r.text(),a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)return null;const o=JSON.parse(t.slice(a,b+1));
+  if(!o||o.status!=="ok"||!o.table)return null;const lab=o.table.cols.map(c=>String(c.label||"").trim().toLowerCase());
+  const ix=k=>lab.indexOf(k),I={date:ix("date"),page:ix("page"),name:ix("name"),stars:ix("stars"),comment:ix("comment")};if(I.stars<0||I.comment<0)return null;
+  const val=(r,k)=>{const c=I[k]>=0&&r.c?r.c[I[k]]:null;return c&&c.v!=null?c.v:""};
+  const rows=(o.table.rows||[]).map(r=>({date:String(val(r,"date")).slice(0,20),page:String(val(r,"page")).slice(0,40),name:String(val(r,"name")).slice(0,30),stars:Math.round(+val(r,"stars")),text:String(val(r,"comment")).slice(0,350)})).filter(x=>x.stars>=1&&x.stars<=5);
+  if(!rows.length)return null;const avg=Math.round(rows.reduce((t,x)=>t+x.stars,0)/rows.length*10)/10;
+  return {count:rows.length,average:avg,reviews:rows.filter(x=>x.text||x.name).map(x=>({...x,name:x.name||"A student"}))}}
+ catch(e){return null}finally{clearTimeout(tm)}}
 async function reviews(){const sec=document.getElementById("wwRev"),body=document.getElementById("wwRevBody");if(!sec)return;
  let j=await liveReviews();
  if(!j){try{const r=await fetch("reviews.json?t="+Math.floor(Date.now()/6e5),{cache:"no-store"});if(!r.ok)throw 0;j=await r.json()}catch(e){return}}
